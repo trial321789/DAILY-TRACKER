@@ -109,6 +109,43 @@ Output: `android/app/build/outputs/apk/debug/app-debug.apk`.
 
 ---
 
+## 4b. Low-resource / shared machine
+
+The build is a short CPU/RAM spike, not a permanent change. On a shared
+8 GB Windows machine (this one: i5-12400, 8 GB, ~19 GB free on the
+238 GB SSD, used by five people):
+
+| Activity | Cost | Notes |
+|---|---|---|
+| `node --test` / `build:web` | a few hundred MB, seconds | safe any time |
+| Gradle APK build | 2–4 GB peak, 1–3 min | the main contention point |
+| Android SDK | ~3–6 GB disk | install once, share via `ANDROID_HOME` |
+| Gradle caches | ~2–3 GB disk | per user by default |
+| JDK 21 | ~300 MB disk | can coexist with the installed Java 8 |
+| Android emulator | 8–10 GB disk + 2–4 GB RAM | **skip it**, use a USB phone |
+
+Recommendations:
+
+- Install the SDK once in a shared location (e.g. `C:\Android\Sdk`) and
+  set `ANDROID_HOME` machine-wide, instead of per user.
+- Do not install emulator system images; test on a physical device over
+  USB (ADB) or just build the APK and copy it.
+- Build with reduced parallelism and without a lingering daemon:
+
+  ```powershell
+  cd android
+  .\gradlew assembleDebug --no-daemon --max-workers=2
+  ```
+
+- `android/gradle.properties` already caps the Gradle JVM at
+  `-Xmx1536m`; `--max-workers=2` limits the extra compiler workers.
+- Run the build when the other users are not doing heavy work; 8 GB
+  shared five ways is the bottleneck, not the CPU.
+- Keep Java 8 as the system default if other apps need it and point
+  `JAVA_HOME` at JDK 21 only for the Gradle command.
+
+---
+
 ## 5. Getting data into the app
 
 First launch has an empty database. Import a backup from the UI:
