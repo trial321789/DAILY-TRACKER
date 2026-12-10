@@ -160,14 +160,25 @@ export function renderFood(view) {
               ${item.kolambu ? `<span class="muted"> · ${esc(item.kolambu)}</span>` : ''}
               ${item.side1 ? `<span class="muted"> · ${esc(item.side1)}</span>` : ''}
               ${item.side2 ? `<span class="muted"> · ${esc(item.side2)}</span>` : ''}
+              <div class="muted">
+                ${item.time ? `${esc(item.time)} · ` : ''}${calories(item.calories)} cal · ${item.protein} g
+              </div>
             </div>
-            <div class="muted">
-              ${item.time ? `${esc(item.time)} · ` : ''}${calories(item.calories)} cal · ${item.protein} g
-            </div>
+            <button class="note-delete" data-action="food-delete" data-id="${esc(item.id)}"
+                    title="Delete entry">×</button>
           </div>`
               )
               .join('')
           : '<p class="muted">Nothing logged.</p>'}
+        <form class="food-add" data-form="food-add" data-meal="${esc(meal.meal)}">
+          ${meal.options.length
+            ? `<select name="food">${meal.options
+                .map((option) => `<option value="${esc(option.name)}">${esc(option.name)} · ${esc(option.slot)}</option>`)
+                .join('')}</select>
+               <input name="qty" type="number" min="0.5" step="0.5" value="1" aria-label="Quantity">
+               <button type="submit">+</button>`
+            : '<span class="muted">No foods for this meal.</span>'}
+        </form>
       </section>`
     )
     .join('');
@@ -205,14 +216,26 @@ export function renderNotes(view) {
         ${category.items.length
           ? category.items
               .map(
-                (item) => `
+                (item, position) => `
           <div class="note ${item.status ? `note-${item.status}` : ''}">
-            <span class="note-status">${item.status === 'done' ? '✓' : item.status === 'pending' ? '✕' : item.status === 'ignored' ? '⊘' : '·'}</span>
-            <span>${esc(item.text)}</span>
+            <button class="note-status" data-action="note-toggle"
+                    data-category="${esc(category.key)}" data-position="${position}"
+                    title="Cycle status">${item.status === 'done' ? '✓' : item.status === 'pending' ? '✕' : item.status === 'ignored' ? '⊘' : '·'}</button>
+            <input class="note-text" value="${esc(item.text)}"
+                   data-action="note-edit"
+                   data-category="${esc(category.key)}" data-position="${position}"
+                   aria-label="${esc(category.label)} item ${position + 1}">
+            <button class="note-delete" data-action="note-delete"
+                    data-category="${esc(category.key)}" data-position="${position}"
+                    title="Delete">×</button>
           </div>`
               )
               .join('')
           : '<p class="muted">Nothing yet.</p>'}
+        <form class="note-add" data-form="note-add" data-category="${esc(category.key)}">
+          <input name="text" placeholder="Add to ${esc(category.label)}" maxlength="300">
+          <button type="submit">+</button>
+        </form>
       </section>`
     )
     .join('');

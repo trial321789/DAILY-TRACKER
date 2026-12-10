@@ -213,6 +213,21 @@ export function createLegacyRepository(api, options = {}) {
     }));
   };
 
+  const foods = () =>
+    Object.entries((payload && payload.foodDb) || {})
+      .map(([name, food]) => ({
+        name,
+        meal_types: text(food.mealType),
+        category: text(food.category),
+        sub_category: text(food.subCategory),
+        calories: num(food.calories, 0),
+        protein: num(food.protein, 0),
+        default_qty: num(food.defaultQty, 1),
+        is_default: food.isDefault ? 1 : 0,
+        updated_at: ''
+      }))
+      .sort((a, b) => a.name.localeCompare(b.name));
+
   const nutrition = (iso) => {
     if (!payload || iso !== date) return null;
     const totals = sumFoodEntries(foodEntries(iso));
@@ -466,6 +481,49 @@ export function createLegacyRepository(api, options = {}) {
     return next[category];
   }
 
+  const entryToLegacy = (entry) => ({
+    meal: entry.meal,
+    slot: entry.slot,
+    mainFood: entry.main_food,
+    mainQty: entry.main_qty,
+    kolambu: entry.kolambu,
+    kolambuQty: entry.kolambu_qty,
+    side1: entry.side1,
+    side1Qty: entry.side1_qty,
+    side2: entry.side2,
+    side2Qty: entry.side2_qty,
+    time: entry.time,
+    calories: entry.calories,
+    protein: entry.protein
+  });
+
+  async function addFoodEntry(entry) {
+    const iso = entry.date || date;
+    const rows = foodEntries(iso);
+    const row = {
+      id: foodEntryId(iso, rows.length),
+      date: iso,
+      meal: '', slot: 'main', main_food: '', main_qty: 1,
+      kolambu: '', kolambu_qty: 1, side1: '', side1_qty: 1,
+      side2: '', side2_qty: 1, time: '', calories: 0, protein: 0,
+      sort_order: rows.length,
+      created_at: '', updated_at: '',
+      ...entry
+    };
+
+    const legacy = [...rows, row].map(entryToLegacy);
+    await api.saveFood(iso, legacy);
+    if (payload) payload.foodLog = legacy;
+    return row;
+  }
+
+  async function deleteFoodEntry(id) {
+    const rows = foodEntries(date).filter((entry) => entry.id !== id);
+    const legacy = rows.map(entryToLegacy);
+    await api.saveFood(date, legacy);
+    if (payload) payload.foodLog = legacy;
+  }
+
   return {
     // meta
     get date() { return date; },
@@ -487,6 +545,7 @@ export function createLegacyRepository(api, options = {}) {
     streak,
     streakOverrides,
     foodEntries,
+    foods,
     nutrition,
     workDay,
     workDays,
@@ -503,6 +562,8 @@ export function createLegacyRepository(api, options = {}) {
     abandonDay,
     clearAbandon,
     saveHealth,
-    saveNotes
+    saveNotes,
+    addFoodEntry,
+    deleteFoodEntry
   };
 }

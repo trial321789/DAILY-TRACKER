@@ -55,6 +55,15 @@ export function nextStatus(status) {
   return 'YES';
 }
 
+/** Note statuses cycle like the legacy prefixes: '' -> done -> pending -> ignored -> ''. */
+export function nextNoteStatus(status) {
+  const key = String(status || '');
+  if (key === 'done') return 'pending';
+  if (key === 'pending') return 'ignored';
+  if (key === 'ignored') return '';
+  return 'done';
+}
+
 /** Percentage as an integer, 0 when the denominator is empty. */
 export function pct(part, total) {
   const p = Number(part) || 0;

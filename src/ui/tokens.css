@@ -351,6 +351,7 @@ h2 { font-size: 0.95rem; color: var(--muted); text-transform: uppercase; letter-
 .note {
   display: flex;
   gap: var(--space-2);
+  align-items: center;
   padding: var(--space-2) var(--space-3);
   background: var(--bg);
   border-radius: var(--radius-sm);
@@ -361,7 +362,67 @@ h2 { font-size: 0.95rem; color: var(--muted); text-transform: uppercase; letter-
 .note-pending { border-left-color: var(--no); }
 .note-ignored { border-left-color: var(--dim); opacity: 0.7; }
 
-.note-status { width: 1.2em; text-align: center; }
+.note-status {
+  width: 1.6em;
+  flex: 0 0 1.6em;
+  text-align: center;
+  background: transparent;
+  border: 0;
+  color: inherit;
+  font-size: 1rem;
+  cursor: pointer;
+}
+
+.note-text {
+  flex: 1;
+  min-width: 0;
+  background: transparent;
+  border: 0;
+  color: var(--text);
+  font: inherit;
+  padding: var(--space-1) 0;
+}
+
+.note-text:focus {
+  outline: 1px solid var(--accent);
+  border-radius: 4px;
+}
+
+.note-delete {
+  background: transparent;
+  border: 0;
+  color: var(--dim);
+  font-size: 1.1rem;
+  cursor: pointer;
+}
+
+.note-add {
+  display: flex;
+  gap: var(--space-2);
+  margin-top: var(--space-1);
+}
+
+.note-add input {
+  flex: 1;
+  min-width: 0;
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  color: var(--text);
+  padding: var(--space-2);
+  font: inherit;
+}
+
+.note-add button {
+  background: var(--accent);
+  border: 0;
+  border-radius: var(--radius-sm);
+  color: #fff;
+  font: inherit;
+  font-weight: 700;
+  padding: 0 var(--space-3);
+  cursor: pointer;
+}
 
 /* ── food ──────────────────────────────────────────────────── */
 .meal h2 {
@@ -382,6 +443,37 @@ h2 { font-size: 0.95rem; color: var(--muted); text-transform: uppercase; letter-
 
 .food-item:last-child { border-bottom: none; }
 .food-main { min-width: 0; }
+
+.food-add {
+  display: flex;
+  gap: var(--space-2);
+  margin-top: var(--space-2);
+}
+
+.food-add select,
+.food-add input {
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  color: var(--text);
+  padding: var(--space-2);
+  font: inherit;
+  min-width: 0;
+}
+
+.food-add select { flex: 1; }
+.food-add input { width: 72px; }
+
+.food-add button {
+  background: var(--accent);
+  border: 0;
+  border-radius: var(--radius-sm);
+  color: #fff;
+  font: inherit;
+  font-weight: 700;
+  padding: 0 var(--space-3);
+  cursor: pointer;
+}
 
 /* ── reminders / countdown / aims ─────────────────────────── */
 .reminder,

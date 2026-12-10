@@ -5,8 +5,8 @@ import { readFileSync } from 'node:fs';
 import { createStore } from '../src/ui/store.js';
 import { parseRoute, toHash, sameRoute, TABS } from '../src/ui/router.js';
 import {
-  dateLabel, statusGlyph, statusLabel, nextStatus, pct, progressText,
-  stripEmoji, calories, escapeHtml
+  dateLabel, statusGlyph, statusLabel, nextStatus, nextNoteStatus, pct,
+  progressText, stripEmoji, calories, escapeHtml
 } from '../src/ui/format.js';
 import {
   buildRoutineView, buildHealthView, buildNotesView, buildFoodView,
@@ -113,6 +113,16 @@ test('status cycles through every state and back', () => {
   assert.deepEqual(order, ['YES', 'NO', 'PARTIAL', '']);
 });
 
+test('note status cycles through the legacy prefixes and back', () => {
+  const order = [];
+  let status = '';
+  for (let i = 0; i < 4; i++) {
+    status = nextNoteStatus(status);
+    order.push(status);
+  }
+  assert.deepEqual(order, ['done', 'pending', 'ignored', '']);
+});
+
 /* ── view models against the fixture ─────────────────────────── */
 
 test('routine view groups tasks by head and reports the day', () => {
@@ -194,6 +204,17 @@ test('food view groups entries by meal and shows stored nutrition', () => {
   assert.equal(breakfast.items.length, 1);
   assert.equal(breakfast.totals.calories, 300);
   assert.equal(lunch.items[0].kolambu, 'Sambar');
+
+  // Add-form options come from the catalogue, per meal and slot.
+  assert.deepEqual(
+    breakfast.options.map((o) => [o.name, o.slot]),
+    [['Idli', 'main']]
+  );
+  assert.deepEqual(
+    lunch.options.map((o) => [o.name, o.slot]),
+    [['Rice', 'main'], ['Sambar', 'kolambu']]
+  );
+  assert.deepEqual(view.meals.find((m) => m.meal === 'Morning Break').options, []);
 
   assert.deepEqual(view.totals, { calories: 800, protein: 20, count: 2 });
   assert.equal(view.nutrition.source, 'stored');
@@ -324,6 +345,20 @@ test('renderers escape user text', () => {
   assert.match(html, /&lt;img/);
 });
 
+test('notes editor renders item controls and per-category add forms', () => {
+  const { repo } = demo();
+  const html = renderApp(
+    buildRouteView(repo, { tab: 'notes', date: '2026-12-10' }),
+    { tab: 'notes', date: '2026-12-10' }
+  );
+
+  assert.match(html, /data-action="note-toggle"/);
+  assert.match(html, /data-action="note-edit"/);
+  assert.match(html, /data-action="note-delete"/);
+  assert.match(html, /data-form="note-add" data-category="positive"/);
+  assert.match(html, /value="Morning walk"/);
+});
+
 test('demo writes mutate only the in-memory tables', () => {
   const { repo, tables } = demo();
   const before = tables.tracker_entries.length;
@@ -341,6 +376,19 @@ test('demo writes mutate only the in-memory tables', () => {
 
   repo.clearAbandon('2026-12-11');
   assert.equal(repo.abandon('2026-12-11'), null);
+
+  const addedFood = repo.addFoodEntry({
+    date: '2026-10-01',
+    meal: 'Dinner',
+    main_food: 'Roti',
+    calories: 200,
+    protein: 6
+  });
+  assert.equal(repo.foodEntries('2026-10-01').length, 3);
+  assert.equal(addedFood.id, 'fe_2026-10-01_2');
+
+  repo.deleteFoodEntry(addedFood.id);
+  assert.equal(repo.foodEntries('2026-10-01').length, 2);
 });
 
 test('abandon and health controls render for each state', () => {

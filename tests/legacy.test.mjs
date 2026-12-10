@@ -118,6 +118,10 @@ const LEGACY = {
     foodLog: [
       { meal: 'Breakfast', slot: 'main', mainFood: 'Idli', mainQty: 2, calories: 300, protein: 8 }
     ],
+    foodDb: {
+      Idli: { mealType: 'Breakfast', category: 'Main', calories: 150, protein: 4, defaultQty: 2, isDefault: true },
+      Sambar: { mealType: 'Lunch,Dinner', category: 'Gravy', subCategory: 'Kolambu', calories: 120, protein: 5, defaultQty: 1, isDefault: true }
+    },
     workoutBurn: 120,
     healthHabits: {
       hasRow: true,
@@ -221,6 +225,14 @@ test('legacy load maps to the repository read interface', async () => {
   assert.equal(food.length, 1);
   assert.equal(food[0].main_food, 'Idli');
 
+  assert.deepEqual(
+    repo.foods().map((f) => [f.name, f.meal_types, f.category, f.calories]),
+    [
+      ['Idli', 'Breakfast', 'Main', 150],
+      ['Sambar', 'Lunch,Dinner', 'Gravy', 120]
+    ]
+  );
+
   const nutrition = repo.nutrition('2026-12-10');
   assert.equal(nutrition.food_consumed, 300);
   assert.equal(nutrition.workout_burn, 120);
@@ -271,6 +283,25 @@ test('legacy writes send the full legacy payloads', async () => {
   assert.equal(abandonCall.body.data.reason, 'Travel');
   // abandonDay refreshes afterwards
   assert.ok(fetchImpl.calls.filter((c) => c.body.action === 'load').length >= 2);
+
+  await repo.addFoodEntry({
+    date: '2026-12-10',
+    meal: 'Breakfast',
+    slot: 'main',
+    main_food: 'Idli',
+    main_qty: 2,
+    calories: 300,
+    protein: 8
+  });
+  const foodCalls = fetchImpl.calls.filter((c) => c.body.action === 'save-food');
+  assert.equal(foodCalls.length, 1);
+  assert.equal(foodCalls[0].body.data.entries.length, 2, 'the whole day is sent');
+  assert.equal(foodCalls[0].body.data.entries[0].mainFood, 'Idli');
+  assert.equal(foodCalls[0].body.data.entries[1].mainFood, 'Idli');
+
+  await repo.deleteFoodEntry('fe_2026-12-10_0');
+  const afterDelete = fetchImpl.calls.filter((c) => c.body.action === 'save-food').at(-1);
+  assert.equal(afterDelete.body.data.entries.length, 1);
 });
 
 test('legacy reads for another date return empty, not stale data', async () => {

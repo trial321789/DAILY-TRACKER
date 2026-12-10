@@ -116,16 +116,17 @@ submissions, and date changes reload through the hash router.
 | App shell, tab bar, hash routing, date picker | done |
 | Routine | done (grouped tasks, status cycling, abandon/undo, streak) |
 | Health | done (habits with targets, ± counters, activity stats) |
-| Food | done (meals, per-meal totals, stored/computed nutrition) |
-| Notes | done (categories, prefix statuses, progress) |
+| Food | done (meals, per-meal totals, stored/computed nutrition, add/delete) |
+| Notes | done (categories, prefix statuses, progress, toggle/edit/delete/add) |
 | Reminders | done (upcoming/past, relative days, recurrence hint) |
 | Countdown | done (days left, past deadlines) |
 | Aims | done (countdown link, entries) |
 | Dashboard | done (streak, completion by head, nutrition, health, notes) |
 
-Writes wired so far: routine status cycling, abandon/undo, health counters.
-Every other screen is read-only until its next slice (notes editor, food
-add/delete, reminders/countdown/aim editors).
+Writes wired so far: routine status cycling, abandon/undo, health
+counters, notes toggle/edit/delete/add, food add/delete. Every write goes
+through the same repository method on all three adapters. Remaining
+editors: reminders, countdown, aims.
 
 ## 7. Test coverage
 

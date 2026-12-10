@@ -22,7 +22,8 @@ import { importBundle } from '../data/importers.js';
 import { createDemoRepository } from './demo-repository.js';
 import { createLegacyApi } from '../data/legacy-api.js';
 import { createLegacyRepository } from './legacy-repository.js';
-import { nextStatus } from './format.js';
+import { nextStatus, nextNoteStatus } from './format.js';
+import { slotForFood } from '../domain/food.js';
 import { todayISO } from '../core/datetime.js';
 
 const root = document.getElementById('app');
@@ -186,6 +187,41 @@ root.addEventListener('click', async (event) => {
     } catch (error) {
       showError(error);
     }
+    return;
+  }
+
+  if (action === 'note-toggle' || action === 'note-delete') {
+    const { repo, route } = store.get();
+    const { category, position } = target.dataset;
+    const items = (repo.notes(route.date)[category] || []).slice();
+    const index = Number(position);
+    if (!items[index]) return;
+
+    if (action === 'note-toggle') {
+      items[index] = { ...items[index], status: nextNoteStatus(items[index].status) };
+    } else {
+      items.splice(index, 1);
+    }
+
+    try {
+      clearError();
+      await repo.saveNotes(route.date, category, items);
+      store.set({ revision: store.get().revision + 1 });
+    } catch (error) {
+      showError(error);
+    }
+    return;
+  }
+
+  if (action === 'food-delete') {
+    const { repo, route } = store.get();
+    try {
+      clearError();
+      await repo.deleteFoodEntry(target.dataset.id);
+      store.set({ revision: store.get().revision + 1 });
+    } catch (error) {
+      showError(error);
+    }
   }
 });
 
@@ -194,11 +230,12 @@ root.addEventListener('submit', async (event) => {
   if (!form.dataset.form) return;
   event.preventDefault();
 
+  const { repo, route } = store.get();
+
   if (form.dataset.form === 'abandon') {
     const reason = String(new FormData(form).get('reason') || '').trim();
     if (!reason) return;
 
-    const { repo, route } = store.get();
     try {
       clearError();
       await repo.abandonDay(route.date, reason);
@@ -206,13 +243,81 @@ root.addEventListener('submit', async (event) => {
     } catch (error) {
       showError(error);
     }
+    return;
+  }
+
+  if (form.dataset.form === 'note-add') {
+    const category = form.dataset.category;
+    const text = String(new FormData(form).get('text') || '').trim();
+    if (!text) return;
+
+    const items = (repo.notes(route.date)[category] || []).slice();
+    items.push({ text, status: '' });
+
+    try {
+      clearError();
+      await repo.saveNotes(route.date, category, items);
+      store.set({ revision: store.get().revision + 1 });
+    } catch (error) {
+      showError(error);
+    }
+    return;
+  }
+
+  if (form.dataset.form === 'food-add') {
+    const meal = form.dataset.meal;
+    const data = new FormData(form);
+    const name = String(data.get('food') || '');
+    const qty = Number(data.get('qty')) || 1;
+    const food = (repo.foods ? repo.foods() : []).find((item) => item.name === name);
+    if (!food) return;
+
+    const slot = slotForFood(food) || 'main';
+    const entry = {
+      date: route.date,
+      meal,
+      slot,
+      calories: (Number(food.calories) || 0) * qty,
+      protein: (Number(food.protein) || 0) * qty
+    };
+    entry[slot === 'main' ? 'main_food' : slot] = name;
+    entry[`${slot}_qty`] = qty;
+
+    try {
+      clearError();
+      await repo.addFoodEntry(entry);
+      store.set({ revision: store.get().revision + 1 });
+    } catch (error) {
+      showError(error);
+    }
   }
 });
 
-root.addEventListener('change', (event) => {
+root.addEventListener('change', async (event) => {
   const target = event.target;
+
   if (target.dataset.action === 'change-date' && target.value) {
     navigate({ date: target.value });
+    return;
+  }
+
+  if (target.dataset.action === 'note-edit') {
+    const { repo, route } = store.get();
+    const { category, position } = target.dataset;
+    const items = (repo.notes(route.date)[category] || []).slice();
+    const index = Number(position);
+    if (!items[index] || items[index].text === target.value) return;
+
+    items[index] = { ...items[index], text: target.value };
+
+    try {
+      clearError();
+      // saveNotes drops empty text, so clearing the field deletes the item.
+      await repo.saveNotes(route.date, category, items);
+      store.set({ revision: store.get().revision + 1 });
+    } catch (error) {
+      showError(error);
+    }
   }
 });
 

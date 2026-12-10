@@ -10,7 +10,7 @@
  */
 
 import { dateLabel, statusGlyph, statusLabel, pct, counter, progressText } from './format.js';
-import { MEALS, mealTotals } from '../domain/food.js';
+import { MEALS, mealTotals, slotForFood } from '../domain/food.js';
 import { sumFoodEntries, nutritionDay } from '../domain/nutrition.js';
 import { isTaskVisible } from '../domain/schedule.js';
 import { parseISO, diffDays } from '../core/datetime.js';
@@ -155,10 +155,31 @@ export function buildNotesView(repo, iso) {
 export function buildFoodView(repo, iso) {
   const entries = repo.foodEntries(iso);
   const totals = sumFoodEntries(entries);
+  const catalogue = typeof repo.foods === 'function' ? repo.foods() : [];
+
+  const optionsFor = (meal) =>
+    catalogue
+      .filter((food) =>
+        String(food.meal_types || '')
+          .split(',')
+          .map((name) => name.trim())
+          .includes(meal)
+      )
+      .map((food) => ({
+        name: food.name,
+        slot: slotForFood(food) || 'main',
+        calories: Number(food.calories) || 0,
+        protein: Number(food.protein) || 0
+      }));
 
   const meals = MEALS.map((meal) => {
     const items = entries.filter((entry) => entry.meal === meal);
-    return { meal, items, totals: mealTotals(items) };
+    return {
+      meal,
+      items,
+      totals: mealTotals(items),
+      options: optionsFor(meal)
+    };
   });
 
   const stored = repo.nutrition(iso);

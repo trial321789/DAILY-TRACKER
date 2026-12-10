@@ -11,7 +11,7 @@
  * same fixture the migration tests use.
  */
 
-import { trackerEntryId, noteItemId } from '../data/ids.js';
+import { trackerEntryId, noteItemId, foodEntryId } from '../data/ids.js';
 import { completionFromStatuses, completionByHead } from '../domain/tracker.js';
 import { buildStreakWindow } from '../domain/streak.js';
 import { noteProgress } from '../domain/notes.js';
@@ -192,6 +192,26 @@ export function createDemoRepository(tables) {
     return notes(iso)[category];
   };
 
+  const addFoodEntry = (entry) => {
+    tables.food_entries = tables.food_entries || [];
+    const position = tables.food_entries.filter((e) => e.date === entry.date).length;
+    const row = {
+      meal: '', slot: 'main', main_food: '', main_qty: 1, kolambu: '', kolambu_qty: 1,
+      side1: '', side1_qty: 1, side2: '', side2_qty: 1, time: '', calories: 0, protein: 0,
+      ...entry,
+      id: entry.id || foodEntryId(entry.date, position),
+      sort_order: position,
+      created_at: now(),
+      updated_at: now()
+    };
+    tables.food_entries.push(row);
+    return row;
+  };
+
+  const deleteFoodEntry = (id) => {
+    tables.food_entries = (tables.food_entries || []).filter((entry) => entry.id !== id);
+  };
+
   return {
     // reads
     tasks,
@@ -235,6 +255,8 @@ export function createDemoRepository(tables) {
     abandonDay,
     clearAbandon,
     saveHealth,
-    saveNotes
+    saveNotes,
+    addFoodEntry,
+    deleteFoodEntry
   };
 }
