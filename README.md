@@ -101,9 +101,9 @@ node tools/perf-baseline.mjs    # size + shape baseline
 Expected contract output: `RESULT: PASS (0 errors, 2 warnings)` — the
 warnings are intentional (see below).
 
-`node --test` runs 88 tests: 17 for the date layer, 4 for the contract,
+`node --test` runs 89 tests: 17 for the date layer, 4 for the contract,
 19 for the domain layer, 14 for migration/CLI, 14 for the repository and
-export round trip, plus 20 for the UI core.
+export round trip, 20 for the UI core, and 1 cross-adapter contract test.
 
 ---
 

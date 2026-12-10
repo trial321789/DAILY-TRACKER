@@ -106,3 +106,9 @@ paths outside the root.
 model against the fixture, HTML escaping, and the demo adapter's
 in-memory writes. Nothing in `render.js` depends on a browser, so the
 same tests run in CI with `node --test`.
+
+`tests/repository-contract.test.mjs` runs the shared read interface
+against **both** adapters (SQLite repository and demo repository) and
+requires identical results. It already caught two drifts (archived task
+filtering and missing join fields), which is exactly why the preview is
+not allowed to be a separate implementation of the data rules.

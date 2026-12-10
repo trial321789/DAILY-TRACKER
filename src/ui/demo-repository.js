@@ -31,9 +31,9 @@ export function createDemoRepository(tables) {
     return Number.isFinite(n) ? n : fallback;
   };
 
-  const tasks = () =>
+  const tasks = ({ archived = false } = {}) =>
     (tables.tasks || [])
-      .filter((t) => !t.archived)
+      .filter((t) => (archived ? t.archived : !t.archived))
       .slice()
       .sort((a, b) => a.sort_order - b.sort_order || a.area.localeCompare(b.area));
 
@@ -49,6 +49,8 @@ export function createDemoRepository(tables) {
         area: task ? task.area : entry.task_id,
         head: task ? task.head : '',
         archived: task ? task.archived : 0,
+        sub_category: task ? task.sub_category : '',
+        task_planned_time: task ? task.planned_time : '',
         sort_order: task ? task.sort_order : 9999
       });
     }
@@ -205,6 +207,8 @@ export function createDemoRepository(tables) {
     foodEntries: (iso) => (tables.food_entries || []).filter((f) => f.date === iso),
     nutrition: (iso) => (tables.nutrition_days || []).find((n) => n.date === iso) || null,
     workDay: (iso) => (tables.work_days || []).find((w) => w.date === iso) || null,
+    workDays: () => (tables.work_days || []).slice().sort((a, b) => a.date.localeCompare(b.date)),
+    foods: () => (tables.foods || []).slice().sort((a, b) => a.name.localeCompare(b.name)),
     timeSkips: (iso) => (tables.time_skips || []).filter((t) => t.date === iso),
     calendarItems: () => (tables.calendar_items || []).slice(),
     countdowns: () => (tables.countdowns || []).slice(),
