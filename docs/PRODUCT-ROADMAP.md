@@ -117,6 +117,13 @@ Goal: same information architecture, maintainable components.
 Exit: feature parity checklist signed off; no screen regressions in a
 side-by-side test.
 
+Progress (first slice): design tokens extracted; framework-free shell
+with store + hash router; Routine, Health, Notes and Dashboard views
+driven by the shared view models; in-memory preview adapter
+(`docs/UI-ARCHITECTURE.md`). Remaining: wire the runtime SQLite driver,
+then rebuild Food → Reminders → Countdown → Aims, and cut interactions
+over to the repository.
+
 ### Phase 3 — Accounts + sync (optional per user)
 
 Goal: multi-device for people who want it; local-only remains valid.

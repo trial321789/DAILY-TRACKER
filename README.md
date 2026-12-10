@@ -46,6 +46,16 @@ src/domain/           Pure business rules
   burn.js             Workout + watch burn
   food.js             Meal slots + catalogue defaults
   notes.js            Status-prefix round-trip + progress
+src/ui/               Phase 2 frontend (framework-free)
+  index.html          Preview shell
+  tokens.css          Design tokens from the live UI
+  app.js              Store + router + delegated events
+  store.js            Tiny observable store
+  router.js           #tab/date hash routes
+  format.js           Display formatting
+  view-model.js       Read data → formatted view state
+  render.js           View state → escaped HTML
+  demo-repository.js  In-memory adapter over the fixture (preview only)
 migration/            Git-ignored: real exports, lifeos.db, reports
 tests/                Node built-in test runner, no npm install
   datetime.test.mjs
@@ -58,6 +68,7 @@ tools/
   check-contract.mjs  Static frontend↔backend API drift checker
   perf-baseline.mjs   Size / shape / throughput measurements
   migrate.mjs         Export bundle → SQLite CLI (--dry-run/--strict)
+  serve.mjs           Zero-dependency static server for the UI preview
   appsscript/export.gs  One-off sheet exporter (paste, do not clasp push)
 docs/                 See the index at the bottom
 ```
@@ -90,9 +101,22 @@ node tools/perf-baseline.mjs    # size + shape baseline
 Expected contract output: `RESULT: PASS (0 errors, 2 warnings)` — the
 warnings are intentional (see below).
 
-`node --test` runs 68 tests: 17 for the date layer, 4 for the contract,
-19 for the domain layer, 14 for migration/CLI and 14 for the repository
-and export round trip.
+`node --test` runs 82 tests: 17 for the date layer, 4 for the contract,
+19 for the domain layer, 14 for migration/CLI, 14 for the repository and
+export round trip, plus 14 for the UI core.
+
+---
+
+## UI preview (Phase 2)
+
+```powershell
+node tools/serve.mjs
+# open http://localhost:8787/src/ui/
+```
+
+Framework-free shell with Routine, Health, Notes and Dashboard screens,
+running on the fixture through an in-memory adapter. The same view
+models run on SQLite in production; see `docs/UI-ARCHITECTURE.md`.
 
 ---
 
@@ -224,6 +248,7 @@ Full detail: `docs/DATA-INVENTORY.md` §6 and `docs/DATE-FORMATS.md` §4.
 | `docs/API-CONTRACT.md` | All 35 actions, request/response shapes, caching, failure modes. |
 | `docs/DATE-FORMATS.md` | Accepted formats, legacy semantics to preserve, the 10 known date defects, migration mapping. |
 | `docs/SCHEMA.md` | v1 SQLite tables, ids, invariants, rejects/warnings, migration runbook, deferred work. |
+| `docs/UI-ARCHITECTURE.md` | Phase 2 frontend layers, routing/state, preview vs product, slice status. |
 | `docs/PERFORMANCE-BASELINE.md` | Measured sizes/counts, where latency comes from, prioritised fixes, product budgets. |
 | `docs/PRODUCT-ROADMAP.md` | Phase 1–7 plan, decision gates, pricing hypothesis, risks. |
 

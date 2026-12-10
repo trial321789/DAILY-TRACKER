@@ -155,7 +155,7 @@ export function createRepository(db, options = {}) {
     entriesForDate(iso) {
       return all(
         db,
-        `SELECT e.*, t.area, t.head, t.sub_category, t.sort_order,
+        `SELECT e.*, t.area, t.head, t.sub_category, t.sort_order, t.archived,
                 t.planned_time AS task_planned_time
            FROM tracker_entries e
            JOIN tasks t ON t.id = e.task_id

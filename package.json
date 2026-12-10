@@ -9,6 +9,7 @@
     "check:contract": "node tools/check-contract.mjs",
     "perf": "node tools/perf-baseline.mjs",
     "migrate": "node tools/migrate.mjs",
+    "serve": "node tools/serve.mjs",
     "verify": "node tools/check-contract.mjs && node --test"
   },
   "engines": {

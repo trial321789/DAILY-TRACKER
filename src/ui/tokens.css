@@ -1,0 +1,307 @@
+/* ────────────────────────────────────────────────────────────────
+   Design tokens
+   Extracted from the live index.html :root so the new UI keeps the
+   same visual language. New tokens (radius, spacing, type) are added
+   below the legacy ones.
+   ──────────────────────────────────────────────────────────────── */
+:root {
+  /* legacy palette */
+  --bg: #0f172a;
+  --card: #1e293b;
+  --card2: #252550;
+  --text: #f1f5f9;
+  --muted: #94a3b8;
+  --dim: #64748b;
+  --border: #334155;
+  --accent: #3b82f6;
+  --yes: #4ade80;
+  --no: #f87171;
+  --gold: #fbbf24;
+  --em: #60a5fa;
+  --mo: #fbbf24;
+  --af: #4ade80;
+  --ev: #fb923c;
+  --ni: #a78bfa;
+
+  /* product tokens */
+  --radius: 12px;
+  --radius-sm: 8px;
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 24px;
+  --font: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --shadow: 0 8px 24px rgba(0, 0, 0, 0.25);
+}
+
+* { box-sizing: border-box; }
+
+html, body {
+  margin: 0;
+  padding: 0;
+  background: var(--bg);
+  color: var(--text);
+  font-family: var(--font);
+  -webkit-font-smoothing: antialiased;
+}
+
+h1, h2 { margin: 0; font-weight: 700; }
+h1 { font-size: 1.1rem; letter-spacing: 0.04em; }
+h2 { font-size: 0.95rem; color: var(--muted); text-transform: uppercase; letter-spacing: 0.05em; }
+
+/* ── layout ─────────────────────────────────────────────────── */
+.app {
+  max-width: 860px;
+  margin: 0 auto;
+  padding: var(--space-3) var(--space-3) 80px;
+}
+
+.content { display: flex; flex-direction: column; gap: var(--space-3); }
+
+.card {
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: var(--space-4);
+  box-shadow: var(--shadow);
+}
+
+.view-title { font-size: 1.05rem; text-transform: none; color: var(--text); }
+
+.muted { color: var(--muted); font-size: 0.85rem; }
+
+.empty {
+  color: var(--muted);
+  text-align: center;
+  padding: var(--space-5);
+}
+
+/* ── header ─────────────────────────────────────────────────── */
+.hdr {
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: var(--space-3) var(--space-4);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.hdr-row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  flex-wrap: wrap;
+}
+
+.meta { color: var(--muted); font-size: 0.85rem; }
+.pct { font-variant-numeric: tabular-nums; min-width: 7ch; }
+
+.date-picker {
+  background: var(--bg);
+  color: var(--text);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  padding: var(--space-1) var(--space-2);
+  font: inherit;
+}
+
+.pbar {
+  flex: 1;
+  height: 8px;
+  min-width: 120px;
+  background: var(--bg);
+  border-radius: 999px;
+  overflow: hidden;
+}
+
+.pfill {
+  height: 100%;
+  background: linear-gradient(90deg, var(--accent), var(--yes));
+  border-radius: inherit;
+  transition: width 0.2s ease;
+}
+
+.abandon-banner {
+  background: rgba(248, 113, 113, 0.12);
+  border: 1px solid var(--no);
+  color: var(--no);
+  border-radius: var(--radius-sm);
+  padding: var(--space-2) var(--space-3);
+  font-size: 0.9rem;
+}
+
+/* ── tabs ───────────────────────────────────────────────────── */
+.tabbar {
+  position: sticky;
+  top: 0;
+  z-index: 5;
+  display: flex;
+  gap: var(--space-1);
+  overflow-x: auto;
+  padding: var(--space-2) 0;
+  background: var(--bg);
+  border-bottom: 1px solid var(--border);
+  margin-bottom: var(--space-3);
+  scrollbar-width: none;
+}
+
+.tabbar::-webkit-scrollbar { display: none; }
+
+.tab {
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  background: transparent;
+  color: var(--muted);
+  border: 1px solid transparent;
+  border-radius: var(--radius-sm);
+  padding: var(--space-2) var(--space-3);
+  font: inherit;
+  font-size: 0.85rem;
+  cursor: pointer;
+}
+
+.tab span { display: none; }
+
+.tab.active {
+  background: var(--card);
+  border-color: var(--border);
+  color: var(--text);
+}
+
+@media (min-width: 640px) {
+  .tab span { display: inline; }
+}
+
+/* ── routine ────────────────────────────────────────────────── */
+.group { display: flex; flex-direction: column; gap: var(--space-2); }
+
+.task {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-3);
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-left: 4px solid var(--dim);
+  border-radius: var(--radius-sm);
+}
+
+.task-yes { border-left-color: var(--yes); }
+.task-no { border-left-color: var(--no); }
+.task-partial { border-left-color: var(--gold); }
+
+.task-status {
+  width: 40px;
+  height: 40px;
+  flex: 0 0 40px;
+  border-radius: 50%;
+  border: 1px solid var(--border);
+  background: var(--card);
+  color: var(--muted);
+  font-size: 1.1rem;
+  cursor: pointer;
+}
+
+.task-yes .task-status { color: var(--yes); border-color: var(--yes); }
+.task-no .task-status { color: var(--no); border-color: var(--no); }
+.task-partial .task-status { color: var(--gold); border-color: var(--gold); }
+
+.task-main { flex: 1; min-width: 0; }
+
+.task-area { font-weight: 600; }
+
+.task-time, .task-reason {
+  color: var(--muted);
+  font-size: 0.8rem;
+  margin-top: 2px;
+  overflow-wrap: anywhere;
+}
+
+.task-reason { color: var(--gold); }
+
+.task-label {
+  color: var(--dim);
+  font-size: 0.75rem;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.streak {
+  display: flex;
+  align-items: baseline;
+  gap: var(--space-3);
+}
+
+.streak-current { font-size: 1.3rem; font-weight: 700; color: var(--gold); }
+
+/* ── health ────────────────────────────────────────────────── */
+.habit {
+  display: flex;
+  gap: var(--space-3);
+  align-items: center;
+  padding: var(--space-2) 0;
+}
+
+.habit-icon { font-size: 1.3rem; width: 32px; text-align: center; }
+.habit-body { flex: 1; display: flex; flex-direction: column; gap: var(--space-1); }
+.habit-top { display: flex; justify-content: space-between; }
+
+.stats, .dash-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(100px, 1fr));
+  gap: var(--space-3);
+}
+
+.stat {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-1);
+  padding: var(--space-3);
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+}
+
+.stat-icon { font-size: 1.2rem; }
+.stat-value { font-size: 1.4rem; font-weight: 700; font-variant-numeric: tabular-nums; }
+
+/* ── notes ─────────────────────────────────────────────────── */
+.note-category { display: flex; flex-direction: column; gap: var(--space-2); }
+
+.note {
+  display: flex;
+  gap: var(--space-2);
+  padding: var(--space-2) var(--space-3);
+  background: var(--bg);
+  border-radius: var(--radius-sm);
+  border-left: 3px solid var(--dim);
+}
+
+.note-done { border-left-color: var(--yes); }
+.note-pending { border-left-color: var(--no); }
+.note-ignored { border-left-color: var(--dim); opacity: 0.7; }
+
+.note-status { width: 1.2em; text-align: center; }
+
+/* ── dashboard ─────────────────────────────────────────────── */
+.head-row {
+  display: grid;
+  grid-template-columns: minmax(90px, 1fr) auto 2fr;
+  gap: var(--space-3);
+  align-items: center;
+  padding: var(--space-2) 0;
+}
+
+.head-name { font-weight: 600; }
+
+.status-line { margin: var(--space-2) 0 0; font-weight: 600; }
+
+@media (prefers-color-scheme: light) {
+  /* The product is dark-first; this is a deliberate no-op reminder
+     that light mode is a Phase 2 design decision. */
+}
