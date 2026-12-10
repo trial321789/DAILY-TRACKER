@@ -38,6 +38,7 @@ src/data/             v1 storage layer
   migrate.js          Import → write → validate → parity report
   export.js           SQLite → legacy bundle (backup/round trip)
   repository.js       Driver-agnostic data API used by the UI
+  legacy-api.js       Transport for the existing Apps Script backend
 src/domain/           Pure business rules
   schedule.js         Alternate days + legacy week parity
   tracker.js          Completion %, grouped by head
@@ -56,6 +57,7 @@ src/ui/               Phase 2 frontend (framework-free)
   view-model.js       Read data → formatted view state
   render.js           View state → escaped HTML
   demo-repository.js  In-memory adapter over the fixture (preview only)
+  legacy-repository.js  Adapter over the live Apps Script backend
 migration/            Git-ignored: real exports, lifeos.db, reports
 tests/                Node built-in test runner, no npm install
   datetime.test.mjs
@@ -101,9 +103,10 @@ node tools/perf-baseline.mjs    # size + shape baseline
 Expected contract output: `RESULT: PASS (0 errors, 2 warnings)` — the
 warnings are intentional (see below).
 
-`node --test` runs 89 tests: 17 for the date layer, 4 for the contract,
-19 for the domain layer, 14 for migration/CLI, 14 for the repository and
-export round trip, 20 for the UI core, and 1 cross-adapter contract test.
+`node --test` runs 96 tests: 17 for the date layer, 4 for the contract,
+19 for the domain layer, 15 for migration/CLI, 13 for the repository,
+20 for the UI core, 1 cross-adapter contract test, and 7 for the legacy
+backend adapter.
 
 ---
 
@@ -111,13 +114,16 @@ export round trip, 20 for the UI core, and 1 cross-adapter contract test.
 
 ```powershell
 node tools/serve.mjs
-# open http://localhost:8787/src/ui/
+# demo data (fixture):   http://localhost:8787/src/ui/
+# live backend:          http://localhost:8787/src/ui/?api=<web-app-url>
 ```
 
 Framework-free shell with Routine, Health, Food, Notes, Reminders,
-Countdown, Aims and Dashboard screens, running on the fixture through an
-in-memory adapter. The same view models run on SQLite in production; see
-`docs/UI-ARCHITECTURE.md`.
+Countdown, Aims and Dashboard screens. The `?api=` URL is stored in
+localStorage and can be cleared by the browser; without it the UI runs on
+the fixture through an in-memory adapter. The SQLite repository is the
+product data path; the legacy adapter keeps the new UI usable on real
+data during the transition. See `docs/UI-ARCHITECTURE.md`.
 
 ---
 

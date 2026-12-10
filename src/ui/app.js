@@ -1,13 +1,17 @@
 /**
  * Browser entry for the Phase 2 UI preview.
  * ═══════════════════════════════════════════════════════════════════
- * Runs the new UI against the test fixture through the demo repository
- * (no SQLite driver in the browser yet). The same view models will run
- * against `createRepository()` once the driver is wired.
+ * Two data sources behind the same repository interface:
+ *
+ *   - default: the test fixture through `demo-repository` (no backend)
+ *   - live:    the existing Apps Script backend through `legacy-api`,
+ *              enabled with  ?api=<web-app-url>  (stored in
+ *              localStorage as `lifeos.apiUrl`)
  *
  * Serve the repo root and open /src/ui/:
  *   node tools/serve.mjs
  *   http://localhost:8787/src/ui/
+ *   http://localhost:8787/src/ui/?api=https://script.google.com/.../exec
  */
 
 import { createStore } from './store.js';
@@ -16,16 +20,50 @@ import { buildRouteView } from './view-model.js';
 import { renderApp } from './render.js';
 import { importBundle } from '../data/importers.js';
 import { createDemoRepository } from './demo-repository.js';
+import { createLegacyApi } from '../data/legacy-api.js';
+import { createLegacyRepository } from './legacy-repository.js';
 import { nextStatus } from './format.js';
 import { todayISO } from '../core/datetime.js';
 
 const root = document.getElementById('app');
+const errorBox = document.getElementById('error');
+
 const store = createStore({
   route: parseRoute(window.location.hash),
   repo: null,
   ready: false,
   revision: 0
 });
+
+/* ── configuration ───────────────────────────────────────────── */
+
+function resolveApiUrl() {
+  const fromQuery = new URLSearchParams(window.location.search).get('api');
+  try {
+    if (fromQuery) {
+      window.localStorage.setItem('lifeos.apiUrl', fromQuery);
+      return fromQuery;
+    }
+    return window.localStorage.getItem('lifeos.apiUrl') || '';
+  } catch (_) {
+    return fromQuery || '';
+  }
+}
+
+function showError(error) {
+  console.error(error);
+  if (!errorBox) return;
+  errorBox.textContent = `⚠ ${error.message || error}`;
+  errorBox.hidden = false;
+}
+
+function clearError() {
+  if (!errorBox) return;
+  errorBox.hidden = true;
+  errorBox.textContent = '';
+}
+
+/* ── boot ───────────────────────────────────────────────────── */
 
 function defaultDate(tables) {
   const today = todayISO();
@@ -36,20 +74,32 @@ function defaultDate(tables) {
 }
 
 async function boot() {
-  const url = new URL('../../tests/fixtures/export-sample.json', import.meta.url);
-  const response = await fetch(url);
-  if (!response.ok) throw new Error(`Could not load demo data: ${response.status}`);
+  const apiUrl = resolveApiUrl();
+  const route = { ...store.get().route };
+  let repo;
 
-  const bundle = await response.json();
-  const imported = importBundle(bundle, { now: new Date().toISOString() });
-  const repo = createDemoRepository(imported.tables);
+  if (apiUrl) {
+    repo = createLegacyRepository(createLegacyApi({ url: apiUrl }));
+    if (!route.date) route.date = todayISO();
+    await repo.refresh(route.date);
+    await repo.refreshAux();
+  } else {
+    const url = new URL('../../tests/fixtures/export-sample.json', import.meta.url);
+    const response = await fetch(url);
+    if (!response.ok) throw new Error(`Could not load demo data: ${response.status}`);
 
-  const route = store.get().route;
-  if (!route.date) route.date = defaultDate(imported.tables);
+    const bundle = await response.json();
+    const imported = importBundle(bundle, { now: new Date().toISOString() });
+    repo = createDemoRepository(imported.tables);
+
+    if (!route.date) route.date = defaultDate(imported.tables);
+  }
+
   window.location.replace(toHash(route));
-
   store.set({ repo, ready: true, route });
 }
+
+/* ── render ─────────────────────────────────────────────────── */
 
 function render(state) {
   if (!state.ready) return;
@@ -63,13 +113,33 @@ function navigate(patch) {
   window.location.hash = toHash(route);
 }
 
+async function applyRoute(next) {
+  const state = store.get();
+  if (sameRoute(next, state.route)) return;
+
+  const repo = state.repo;
+  if (repo && typeof repo.refresh === 'function') {
+    // The legacy adapter caches one date at a time; load the new one
+    // before rendering so a date change never shows stale rows.
+    try {
+      await repo.refresh(next.date || todayISO());
+      if (!next.date) next.date = todayISO();
+    } catch (error) {
+      showError(error);
+      return;
+    }
+  }
+
+  store.set({ route: next });
+}
+
 store.subscribe(render);
 
 window.addEventListener('hashchange', () => {
-  store.set({ route: parseRoute(window.location.hash) });
+  applyRoute(parseRoute(window.location.hash));
 });
 
-root.addEventListener('click', (event) => {
+root.addEventListener('click', async (event) => {
   const target = event.target.closest('[data-action]');
   if (!target) return;
 
@@ -82,9 +152,13 @@ root.addEventListener('click', (event) => {
 
   if (action === 'cycle-status') {
     const { task, date, status } = target.dataset;
-    const next = nextStatus(status);
-    store.get().repo.saveEntry(date, task, { status: next });
-    store.set({ revision: store.get().revision + 1 });
+    try {
+      clearError();
+      await store.get().repo.saveEntry(date, task, { status: nextStatus(status) });
+      store.set({ revision: store.get().revision + 1 });
+    } catch (error) {
+      showError(error);
+    }
   }
 });
 

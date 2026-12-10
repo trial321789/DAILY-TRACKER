@@ -21,15 +21,19 @@ src/ui/
   format.js         display helpers (pure)
   view-model.js     read data -> formatted view state (pure)
   render.js         view state -> HTML strings (pure)
-  demo-repository.js  in-memory adapter over the fixture (preview only)
+  demo-repository.js    in-memory adapter over the fixture (preview)
+  legacy-repository.js  adapter over the live Apps Script backend
 ```
+
+`src/data/legacy-api.js` is the transport for the live backend
+(`POST { action, date, data }` as text/plain, JSON in, JSON out).
 
 Data flows one way:
 
 ```
-repository (SQLite or demo) ──► view-model ──► render ──► innerHTML
-        ▲                                                │
-        └──────────── delegated events (data-action) ────┘
+repository (SQLite | legacy | demo) ──► view-model ──► render ──► innerHTML
+        ▲                                                          │
+        └────────────── delegated events (data-action) ───────────┘
 ```
 
 - **View models never touch the DOM.** They are tested in Node against
@@ -37,9 +41,10 @@ repository (SQLite or demo) ──► view-model ──► render ──► inne
 - **Renderers never read the database.** They only interpolate a view
   model, and every value is escaped.
 - **The repository interface is the seam.** Production uses
-  `createRepository()` from `src/data/repository.js`; the preview uses
+  `createRepository()` from `src/data/repository.js`; the live preview
+  uses `createLegacyRepository()`; the offline preview uses
   `createDemoRepository()` over `importBundle(fixture)`. Same reads, so
-  the same views drive both.
+  the same views drive all three.
 
 ## 2. Why not a framework now
 
@@ -64,27 +69,45 @@ repository (SQLite or demo) ──► view-model ──► render ──► inne
 
 ## 4. Preview vs product
 
-| | Preview (`src/ui/`) | Product |
-|---|---|---|
-| Data | fixture JSON via `fetch` | SQLite via `createRepository()` |
-| Persistence | none (in-memory writes) | database file |
-| Writes | `saveEntry`, `abandonDay`, `saveHealth`, `saveNotes` | full repository API |
-| Purpose | visual/behaviour check | actual app |
+Three adapters implement the same read interface:
 
-The preview is explicitly not shipped and not tested for persistence;
-`demo-repository.js` says so at the top. It exists so the UI can be
-checked without a browser SQLite driver.
+| | Demo (`demo-repository.js`) | Legacy (`legacy-repository.js`) | Product (`repository.js`) |
+|---|---|---|---|
+| Data | fixture JSON | live Apps Script backend | SQLite |
+| Persistence | none (in-memory) | Google Spreadsheet | database file |
+| Needs network | no | yes | no |
+| Writes | in-memory only | real legacy actions | SQL |
+| Purpose | visual check | transition / real data now | actual app |
+
+The preview defaults to the demo adapter. Passing
+`?api=<web-app-url>` (stored in `localStorage.lifeos.apiUrl`) switches to
+the legacy adapter: `refresh(date)` loads one day and caches it,
+`refreshAux()` loads countdowns, aims and time skips, and every write goes
+straight to the existing backend. Date changes reload before rendering,
+so stale rows are never shown.
+
+The demo adapter is explicitly not shipped and not tested for
+persistence; `demo-repository.js` says so at the top. It exists so the
+UI can be checked without a browser SQLite driver.
 
 ## 5. Running it
 
 ```powershell
 node tools/serve.mjs          # or: npm run serve
-# open http://localhost:8787/src/ui/
+# demo
+#   http://localhost:8787/src/ui/
+# live backend
+#   http://localhost:8787/src/ui/?api=https%3A%2F%2Fscript.google.com%2F...%2Fexec
 ```
 
 The server is zero-dependency and serves the repo root (so the UI can
 load modules and the fixture). It only allows GET/HEAD and refuses
 paths outside the root.
+
+The live adapter was checked against the real deployment: the `load`
+payload matches `docs/API-CONTRACT.md` §4.1 (47 tasks, 6 heads, health
+counts/targets, calendar items), task listing works with zero
+submissions, and date changes reload through the hash router.
 
 ## 6. What this slice covers
 
@@ -112,3 +135,11 @@ against **both** adapters (SQLite repository and demo repository) and
 requires identical results. It already caught two drifts (archived task
 filtering and missing join fields), which is exactly why the preview is
 not allowed to be a separate implementation of the data rules.
+
+`tests/legacy.test.mjs` covers the live adapter with an injected `fetch`:
+the request envelope (`text/plain`, `dd-MMM-yyyy` date, action/data),
+error handling (API error, HTTP error, HTML instead of JSON), the
+`load` → repository mapping (tasks, submissions, health, notes, streak,
+food, nutrition, calendar, countdowns, aims, time skips), and the write
+payloads (`save-tracker` sends the whole day, `save-health-habits`,
+`save-notes`, `abandon-day`).

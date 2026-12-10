@@ -120,9 +120,10 @@ side-by-side test.
 Progress (first slice): design tokens extracted; framework-free shell
 with store + hash router; all eight tabs render from the shared view
 models (Routine, Health, Food, Notes, Reminders, Countdown, Aims,
-Dashboard); in-memory preview adapter (`docs/UI-ARCHITECTURE.md`).
-Remaining: wire the runtime SQLite driver, replace the preview adapter
-with the repository, and add the write interactions each tab needs.
+Dashboard); in-memory preview adapter; live adapter over the existing
+Apps Script backend (`docs/UI-ARCHITECTURE.md`). Remaining: wire the
+runtime SQLite driver, then replace the transition adapters with the
+repository and finish the write interactions each tab needs.
 
 ### Phase 3 — Accounts + sync (optional per user)
 

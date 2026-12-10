@@ -123,12 +123,18 @@ test('routine view groups tasks by head and reports the day', () => {
   assert.equal(view.header.text, '3 / 4 · 75%');
   assert.equal(view.header.abandoned, false);
 
+  // Every visible task is listed. Walk is `MON|WeekA`, so it is absent
+  // on a Thursday but present on a Monday in week A.
   assert.deepEqual(view.groups.map((g) => g.head), ['Morning', 'Work']);
   assert.deepEqual(view.groups[0].tasks.map((t) => [t.area, t.status, t.glyph]), [
     ['Wake up', 'YES', '✓'],
     ['Bath', 'YES', '✓']
   ]);
   assert.equal(view.groups[1].tasks[0].statusLabel, 'Missed');
+
+  const monday = buildRoutineView(repo, '2026-12-07');
+  assert.ok(monday.groups.some((g) => g.tasks.some((t) => t.area === 'Walk')));
+
   assert.equal(view.streak.current, 1);
 });
 

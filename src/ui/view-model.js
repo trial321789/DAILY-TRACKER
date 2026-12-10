@@ -12,6 +12,7 @@
 import { dateLabel, statusGlyph, statusLabel, pct, counter, progressText } from './format.js';
 import { MEALS, mealTotals } from '../domain/food.js';
 import { sumFoodEntries, nutritionDay } from '../domain/nutrition.js';
+import { isTaskVisible } from '../domain/schedule.js';
 import { parseISO, diffDays } from '../core/datetime.js';
 
 export const NOTE_LABELS = Object.freeze({
@@ -52,30 +53,48 @@ export function buildHeaderView(repo, iso) {
 /* ── routine ───────────────────────────────────────────────────── */
 
 export function buildRoutineView(repo, iso) {
+  const entries = repo.entriesForDate(iso);
+  const byTask = new Map(entries.map((entry) => [entry.task_id, entry]));
   const groups = [];
   const index = new Map();
+  const seen = new Set();
 
-  for (const entry of repo.entriesForDate(iso)) {
-    // Archived tasks are kept in the database for history but are not
-    // part of today's routine list.
-    if (entry.archived) continue;
-
-    const head = entry.head || 'Other';
+  const push = (head, task) => {
     if (!index.has(head)) {
       const group = { head, tasks: [] };
       index.set(head, group);
       groups.push(group);
     }
-    index.get(head).tasks.push({
-      id: entry.task_id,
-      area: entry.area,
-      status: entry.status || '',
-      glyph: statusGlyph(entry.status),
-      statusLabel: statusLabel(entry.status),
-      planned: entry.planned_time || '',
-      actual: entry.actual_time || '',
-      reason: entry.reason || ''
-    });
+    index.get(head).tasks.push(task);
+  };
+
+  const row = (id, area, entry = {}) => ({
+    id,
+    area,
+    status: entry.status || '',
+    glyph: statusGlyph(entry.status),
+    statusLabel: statusLabel(entry.status),
+    planned: entry.planned_time || '',
+    actual: entry.actual_time || '',
+    reason: entry.reason || ''
+  });
+
+  // Every visible task is listed, even with no status yet: that is what
+  // the legacy routine screen showed. Entries only overlay the status.
+  const catalogue = typeof repo.tasks === 'function' ? repo.tasks() : [];
+  const civil = parseISO(iso);
+
+  for (const task of catalogue) {
+    if (task.archived) continue;
+    if (civil && !isTaskVisible(task, civil)) continue;
+    seen.add(task.id);
+    push(task.head || 'Other', row(task.id, task.area, byTask.get(task.id)));
+  }
+
+  // Entries without a catalogue task (archived-zone history, orphans).
+  for (const entry of entries) {
+    if (seen.has(entry.task_id) || entry.archived) continue;
+    push(entry.head || 'Other', row(entry.task_id, entry.area, entry));
   }
 
   return {

@@ -132,6 +132,17 @@ h2 { font-size: 0.95rem; color: var(--muted); text-transform: uppercase; letter-
   font-size: 0.9rem;
 }
 
+.error-banner {
+  position: sticky;
+  top: 0;
+  z-index: 20;
+  background: rgba(248, 113, 113, 0.15);
+  border-bottom: 1px solid var(--no);
+  color: var(--no);
+  padding: var(--space-2) var(--space-4);
+  font-size: 0.85rem;
+}
+
 /* ── tabs ───────────────────────────────────────────────────── */
 .tabbar {
   position: sticky;
