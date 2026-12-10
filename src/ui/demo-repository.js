@@ -157,6 +157,10 @@ export function createDemoRepository(tables) {
     return abandon(iso);
   };
 
+  const clearAbandon = (iso) => {
+    tables.day_abandons = (tables.day_abandons || []).filter((a) => a.date !== iso);
+  };
+
   const saveHealth = (iso, values = {}) => {
     tables.health_days = tables.health_days || [];
     const index = tables.health_days.findIndex((h) => h.date === iso);
@@ -229,6 +233,7 @@ export function createDemoRepository(tables) {
     // writes (in-memory)
     saveEntry,
     abandonDay,
+    clearAbandon,
     saveHealth,
     saveNotes
   };

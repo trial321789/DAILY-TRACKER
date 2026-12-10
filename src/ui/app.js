@@ -159,6 +159,53 @@ root.addEventListener('click', async (event) => {
     } catch (error) {
       showError(error);
     }
+    return;
+  }
+
+  if (action === 'health-inc') {
+    const { key, delta } = target.dataset;
+    const { repo, route } = store.get();
+    const current = repo.health(route.date);
+    const next = Math.max(0, (Number(current[key]) || 0) + Number(delta));
+    try {
+      clearError();
+      await repo.saveHealth(route.date, { [key]: next });
+      store.set({ revision: store.get().revision + 1 });
+    } catch (error) {
+      showError(error);
+    }
+    return;
+  }
+
+  if (action === 'clear-abandon') {
+    const { repo, route } = store.get();
+    try {
+      clearError();
+      await repo.clearAbandon(route.date);
+      store.set({ revision: store.get().revision + 1 });
+    } catch (error) {
+      showError(error);
+    }
+  }
+});
+
+root.addEventListener('submit', async (event) => {
+  const form = event.target;
+  if (!form.dataset.form) return;
+  event.preventDefault();
+
+  if (form.dataset.form === 'abandon') {
+    const reason = String(new FormData(form).get('reason') || '').trim();
+    if (!reason) return;
+
+    const { repo, route } = store.get();
+    try {
+      clearError();
+      await repo.abandonDay(route.date, reason);
+      store.set({ revision: store.get().revision + 1 });
+    } catch (error) {
+      showError(error);
+    }
   }
 });
 

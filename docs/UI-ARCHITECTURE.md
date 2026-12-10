@@ -114,14 +114,18 @@ submissions, and date changes reload through the hash router.
 | Screen | Status |
 |---|---|
 | App shell, tab bar, hash routing, date picker | done |
-| Routine | done (grouped tasks, status cycling, abandon banner, streak) |
-| Health | done (habits with targets, activity stats) |
+| Routine | done (grouped tasks, status cycling, abandon/undo, streak) |
+| Health | done (habits with targets, ± counters, activity stats) |
 | Food | done (meals, per-meal totals, stored/computed nutrition) |
 | Notes | done (categories, prefix statuses, progress) |
 | Reminders | done (upcoming/past, relative days, recurrence hint) |
 | Countdown | done (days left, past deadlines) |
 | Aims | done (countdown link, entries) |
 | Dashboard | done (streak, completion by head, nutrition, health, notes) |
+
+Writes wired so far: routine status cycling, abandon/undo, health counters.
+Every other screen is read-only until its next slice (notes editor, food
+add/delete, reminders/countdown/aim editors).
 
 ## 7. Test coverage
 

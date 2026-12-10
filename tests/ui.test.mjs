@@ -338,4 +338,33 @@ test('demo writes mutate only the in-memory tables', () => {
   assert.equal(repo.abandon('2026-12-11').reason, 'Travel');
   assert.equal(repo.entriesForDate('2026-12-11').length, 4);
   assert.ok(tables.tracker_entries.length > before);
+
+  repo.clearAbandon('2026-12-11');
+  assert.equal(repo.abandon('2026-12-11'), null);
+});
+
+test('abandon and health controls render for each state', () => {
+  const { repo } = demo();
+
+  const open = renderApp(
+    buildRouteView(repo, { tab: 'routine', date: '2026-12-10' }),
+    { tab: 'routine', date: '2026-12-10' }
+  );
+  assert.match(open, /data-form="abandon"/);
+  assert.match(open, /data-action="cycle-status"/);
+
+  const abandoned = renderApp(
+    buildRouteView(repo, { tab: 'routine', date: '2026-12-09' }),
+    { tab: 'routine', date: '2026-12-09' }
+  );
+  assert.match(abandoned, /data-action="clear-abandon"/);
+  assert.match(abandoned, /Sick day/);
+
+  const health = renderApp(
+    buildRouteView(repo, { tab: 'health', date: '2026-12-10' }),
+    { tab: 'health', date: '2026-12-10' }
+  );
+  assert.match(health, /data-action="health-inc"/);
+  assert.match(health, /data-key="water"/);
+  assert.match(health, /data-key="break_count"/);
 });

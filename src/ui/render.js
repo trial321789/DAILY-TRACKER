@@ -40,6 +40,15 @@ function header(view) {
         <input type="date" class="date-picker" value="${esc(view.date)}"
                data-action="change-date" aria-label="Date">
         <span class="meta">${esc(view.label)}</span>
+        ${view.abandoned
+          ? `<button class="ghost" data-action="clear-abandon">↩ Undo abandon</button>`
+          : `<details class="abandon-menu">
+               <summary>⚠️ Abandon</summary>
+               <form class="abandon-form" data-form="abandon">
+                 <input name="reason" placeholder="Reason" required maxlength="200">
+                 <button type="submit">Confirm</button>
+               </form>
+             </details>`}
       </div>
       <div class="hdr-row">
         <span class="pct">${esc(view.text)}</span>
@@ -104,6 +113,12 @@ export function renderHealth(view) {
             <span class="muted">${habit.value} / ${habit.target}</span>
           </div>
           ${bar(habit.pct)}
+        </div>
+        <div class="habit-controls">
+          <button data-action="health-inc" data-key="${esc(habit.key)}" data-delta="-1"
+                  aria-label="Decrease ${esc(habit.label)}">−</button>
+          <button data-action="health-inc" data-key="${esc(habit.key)}" data-delta="1"
+                  aria-label="Increase ${esc(habit.label)}">+</button>
         </div>
       </div>`
     )
