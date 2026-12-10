@@ -1,0 +1,11 @@
+{
+  "appId": "com.lifeos.tracker",
+  "appName": "LifeOS Tracker",
+  "webDir": "dist",
+  "server": {
+    "androidScheme": "https"
+  },
+  "android": {
+    "allowMixedContent": false
+  }
+}

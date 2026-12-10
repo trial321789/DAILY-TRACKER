@@ -503,5 +503,14 @@ export function renderApp(routeView, route) {
       <main class="content" data-tab="${esc(route.tab)}">
         ${renderView(routeView, route)}
       </main>
+      <footer class="app-footer">
+        <details>
+          <summary>Data</summary>
+          <label class="import-label">
+            Import backup (JSON)
+            <input type="file" accept=".json,application/json" data-action="import-bundle">
+          </label>
+        </details>
+      </footer>
     </div>`;
 }

@@ -1,12 +1,14 @@
 /**
- * Browser entry for the Phase 2 UI preview.
+ * Browser entry for the new UI.
  * ═══════════════════════════════════════════════════════════════════
- * Two data sources behind the same repository interface:
+ * Three data sources behind the same repository interface:
  *
- *   - default: the test fixture through `demo-repository` (no backend)
- *   - live:    the existing Apps Script backend through `legacy-api`,
- *              enabled with  ?api=<web-app-url>  (stored in
- *              localStorage as `lifeos.apiUrl`)
+ *   - Capacitor (native): SQLite is hydrated at boot, the UI runs on the
+ *     synchronous memory repository, and writes are flushed back to
+ *     SQLite in the background.
+ *   - live web: the existing Apps Script backend through `legacy-api`,
+ *     enabled with  ?api=<web-app-url>  (stored in localStorage).
+ *   - default web: the test fixture through the memory repository.
  *
  * Serve the repo root and open /src/ui/:
  *   node tools/serve.mjs
@@ -19,9 +21,11 @@ import { parseRoute, toHash, sameRoute } from './router.js';
 import { buildRouteView } from './view-model.js';
 import { renderApp } from './render.js';
 import { importBundle } from '../data/importers.js';
-import { createDemoRepository } from './demo-repository.js';
+import { createMemoryRepository } from '../data/memory-repository.js';
 import { createLegacyApi } from '../data/legacy-api.js';
 import { createLegacyRepository } from './legacy-repository.js';
+import { TABLE_ORDER, TABLE_COLUMNS } from '../data/tables.js';
+import { applySchema, loadTables, createPersistence } from '../data/capacitor-sqlite.js';
 import { nextStatus, nextNoteStatus } from './format.js';
 import { slotForFood } from '../domain/food.js';
 import { todayISO } from '../core/datetime.js';
@@ -32,6 +36,8 @@ const errorBox = document.getElementById('error');
 const store = createStore({
   route: parseRoute(window.location.hash),
   repo: null,
+  tables: null,
+  persistence: null,
   ready: false,
   revision: 0
 });
@@ -74,30 +80,85 @@ function defaultDate(tables) {
   return sorted.length ? sorted[sorted.length - 1] : today;
 }
 
+function isNativePlatform() {
+  return Boolean(
+    globalThis.Capacitor &&
+    typeof globalThis.Capacitor.isNativePlatform === 'function' &&
+    globalThis.Capacitor.isNativePlatform()
+  );
+}
+
+/**
+ * Capacitor path: open SQLite, apply the schema, hydrate every table,
+ * then let the synchronous memory repository drive the UI while the
+ * persistence queue writes changes back.
+ */
+async function bootNative() {
+  const [
+    { CapacitorSQLite, SQLiteConnection },
+    { default: schemaSql }
+  ] = await Promise.all([
+    import('@capacitor-community/sqlite'),
+    import('../data/schema.sql')
+  ]);
+
+  const sqlite = new SQLiteConnection(CapacitorSQLite);
+  const existing = await sqlite.isConnection('lifeos', false);
+  const db = existing.result
+    ? await sqlite.retrieveConnection('lifeos', false)
+    : await sqlite.createConnection('lifeos', false, 'no-encryption', 1, false);
+  await db.open();
+  await applySchema(db, schemaSql);
+
+  await db.run(
+    'INSERT OR REPLACE INTO schema_migrations (version, name, applied_at) VALUES (?, ?, ?)',
+    [1, 'capacitor-boot', new Date().toISOString()]
+  );
+
+  const tables = await loadTables(db, TABLE_ORDER);
+  const persistence = createPersistence({
+    db,
+    tables,
+    columns: TABLE_COLUMNS,
+    onError: showError
+  });
+  const repo = createMemoryRepository(tables, { onChange: persistence.onChange });
+
+  return { repo, tables, persistence };
+}
+
 async function boot() {
-  const apiUrl = resolveApiUrl();
   const route = { ...store.get().route };
   let repo;
+  let tables = null;
+  let persistence = null;
 
-  if (apiUrl) {
-    repo = createLegacyRepository(createLegacyApi({ url: apiUrl }));
-    if (!route.date) route.date = todayISO();
-    await repo.refresh(route.date);
-    await repo.refreshAux();
+  if (isNativePlatform()) {
+    ({ repo, tables, persistence } = await bootNative());
+    if (!route.date) route.date = defaultDate(tables);
   } else {
-    const url = new URL('../../tests/fixtures/export-sample.json', import.meta.url);
-    const response = await fetch(url);
-    if (!response.ok) throw new Error(`Could not load demo data: ${response.status}`);
+    const apiUrl = resolveApiUrl();
+    if (apiUrl) {
+      repo = createLegacyRepository(createLegacyApi({ url: apiUrl }));
+      if (!route.date) route.date = todayISO();
+      await repo.refresh(route.date);
+      await repo.refreshAux();
+    } else {
+      const url = new URL('../../tests/fixtures/export-sample.json', import.meta.url);
+      const response = await fetch(url);
+      if (!response.ok) throw new Error(`Could not load demo data: ${response.status}`);
 
-    const bundle = await response.json();
-    const imported = importBundle(bundle, { now: new Date().toISOString() });
-    repo = createDemoRepository(imported.tables);
+      const bundle = await response.json();
+      const imported = importBundle(bundle, { now: new Date().toISOString() });
+      tables = imported.tables;
+      repo = createMemoryRepository(tables);
 
-    if (!route.date) route.date = defaultDate(imported.tables);
+      if (!route.date) route.date = defaultDate(tables);
+    }
   }
 
   window.location.replace(toHash(route));
-  store.set({ repo, ready: true, route });
+  store.set({ repo, tables, persistence, ready: true, route });
 }
 
 /* ── render ─────────────────────────────────────────────────── */
@@ -112,6 +173,37 @@ function navigate(patch) {
   const route = { ...store.get().route, ...patch };
   if (sameRoute(route, store.get().route)) return;
   window.location.hash = toHash(route);
+}
+
+/**
+ * Load a LifeOS JSON backup (the bundle from tools/appsscript/export.gs)
+ * into the current tables. In native mode the whole database is then
+ * written back to SQLite.
+ */
+async function importBundleFile(file) {
+  const state = store.get();
+  if (!state.tables) {
+    showError(new Error('Import is not available in this mode'));
+    return;
+  }
+
+  let bundle;
+  try {
+    bundle = JSON.parse(await file.text());
+  } catch (_) {
+    showError(new Error('That file is not valid JSON'));
+    return;
+  }
+
+  try {
+    clearError();
+    const imported = importBundle(bundle, { now: new Date().toISOString() });
+    for (const table of TABLE_ORDER) state.tables[table] = imported.tables[table];
+    if (state.persistence) await state.persistence.flushAll();
+    store.set({ revision: state.revision + 1 });
+  } catch (error) {
+    showError(error);
+  }
 }
 
 async function applyRoute(next) {
@@ -420,6 +512,12 @@ root.addEventListener('change', async (event) => {
 
   if (target.dataset.action === 'change-date' && target.value) {
     navigate({ date: target.value });
+    return;
+  }
+
+  if (target.dataset.action === 'import-bundle' && target.files && target.files[0]) {
+    await importBundleFile(target.files[0]);
+    target.value = '';
     return;
   }
 

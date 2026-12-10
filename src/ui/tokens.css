@@ -615,6 +615,26 @@ h2 { font-size: 0.95rem; color: var(--muted); text-transform: uppercase; letter-
   cursor: pointer;
 }
 
+/* ── footer / backup ──────────────────────────────────────── */
+.app-footer {
+  margin-top: var(--space-4);
+  padding-top: var(--space-3);
+  border-top: 1px solid var(--border);
+  color: var(--muted);
+  font-size: 0.8rem;
+}
+
+.app-footer summary { cursor: pointer; }
+
+.import-label {
+  display: inline-flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  margin-top: var(--space-2);
+}
+
+.import-label input { color: var(--muted); font-size: 0.8rem; }
+
 /* ── dashboard ─────────────────────────────────────────────── */
 .head-row {
   display: grid;

@@ -21,8 +21,10 @@ src/ui/
   format.js         display helpers (pure)
   view-model.js     read data -> formatted view state (pure)
   render.js         view state -> HTML strings (pure)
-  demo-repository.js    in-memory adapter over the fixture (preview)
   legacy-repository.js  adapter over the live Apps Script backend
+src/data/
+  memory-repository.js  synchronous table cache (demo + native runtime)
+  capacitor-sqlite.js   hydrate/write-through bridge (native)
 ```
 
 `src/data/legacy-api.js` is the transport for the live backend
@@ -42,9 +44,10 @@ repository (SQLite | legacy | demo) ──► view-model ──► render ──
   model, and every value is escaped.
 - **The repository interface is the seam.** Production uses
   `createRepository()` from `src/data/repository.js`; the live preview
-  uses `createLegacyRepository()`; the offline preview uses
-  `createDemoRepository()` over `importBundle(fixture)`. Same reads, so
-  the same views drive all three.
+  uses `createLegacyRepository()`; the offline preview and the native
+  runtime use `createMemoryRepository()` (on native, hydrated from
+  Capacitor SQLite with write-through). Same reads, so the same views
+  drive all of them.
 
 ## 2. Why not a framework now
 
@@ -71,13 +74,13 @@ repository (SQLite | legacy | demo) ──► view-model ──► render ──
 
 Three adapters implement the same read interface:
 
-| | Demo (`demo-repository.js`) | Legacy (`legacy-repository.js`) | Product (`repository.js`) |
-|---|---|---|---|
-| Data | fixture JSON | live Apps Script backend | SQLite |
-| Persistence | none (in-memory) | Google Spreadsheet | database file |
-| Needs network | no | yes | no |
-| Writes | in-memory only | real legacy actions | SQL |
-| Purpose | visual check | transition / real data now | actual app |
+| | Demo (`memory-repository.js`) | Legacy (`legacy-repository.js`) | Native (`memory-repository.js` + `capacitor-sqlite.js`) | Product (`repository.js`) |
+|---|---|---|---|---|
+| Data | fixture JSON | live Apps Script backend | SQLite on device | SQLite (Node) |
+| Persistence | none | Google Spreadsheet | SQLite | database file |
+| Needs network | no | yes | no | no |
+| Writes | in-memory only | real legacy actions | in-memory + write-through | SQL |
+| Purpose | visual check | transition / real data now | Android app | migration, tests |
 
 The preview defaults to the demo adapter. Passing
 `?api=<web-app-url>` (stored in `localStorage.lifeos.apiUrl`) switches to

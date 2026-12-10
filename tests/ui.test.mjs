@@ -15,7 +15,7 @@ import {
 } from '../src/ui/view-model.js';
 import { renderApp } from '../src/ui/render.js';
 import { importBundle } from '../src/data/importers.js';
-import { createDemoRepository } from '../src/ui/demo-repository.js';
+import { createMemoryRepository } from '../src/data/memory-repository.js';
 
 const bundle = JSON.parse(
   readFileSync(new URL('./fixtures/export-sample.json', import.meta.url), 'utf8')
@@ -24,7 +24,7 @@ const NOW = '2026-12-10T12:00:00.000Z';
 
 function demo() {
   const imported = importBundle(bundle, { now: NOW });
-  return { repo: createDemoRepository(imported.tables), tables: imported.tables };
+  return { repo: createMemoryRepository(imported.tables, { clock: () => NOW }), tables: imported.tables };
 }
 
 /* ── store ─────────────────────────────────────────────────────── */

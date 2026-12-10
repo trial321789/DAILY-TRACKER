@@ -4,13 +4,15 @@ A personal life tracker (routine, health, food, notes, reminders,
 countdowns, goals) that runs as a single HTML page against a Google
 Apps Script backend and a Google Spreadsheet.
 
-**Status: Phase 1 complete.** Phase 0 stabilised the repo; Phase 1 adds
+**Status: Phase 2 in progress.** Phase 0 stabilised the repo; Phase 1 added
 the v1 SQLite schema, a Sheets→SQLite migration with rejects/parity
-reporting, and a tested pure domain layer. The live app is untouched and
-still runs against Apps Script. Nothing has been pushed.
+reporting, and a tested pure domain layer. Phase 2 rebuilt the UI
+framework-free on top of a shared repository interface and wired
+Capacitor SQLite for the Android app. The live Apps Script app is untouched.
+Nothing has been pushed.
 
-> The new product code is in `src/`; the running app is still
-> `index.html` + `Code.js`. Phase 2 connects the two.
+> The new product is in `src/` (web) and `android/` (Capacitor wrapper);
+> the running legacy app is still `index.html` + `Code.js`.
 
 ---
 
@@ -39,6 +41,8 @@ src/data/             v1 storage layer
   export.js           SQLite → legacy bundle (backup/round trip)
   repository.js       Driver-agnostic data API used by the UI
   legacy-api.js       Transport for the existing Apps Script backend
+  memory-repository.js  Synchronous cache used by the UI and native app
+  capacitor-sqlite.js   Hydrate/write-through bridge to Capacitor SQLite
 src/domain/           Pure business rules
   schedule.js         Alternate days + legacy week parity
   tracker.js          Completion %, grouped by head
@@ -56,21 +60,27 @@ src/ui/               Phase 2 frontend (framework-free)
   format.js           Display formatting
   view-model.js       Read data → formatted view state
   render.js           View state → escaped HTML
-  demo-repository.js  In-memory adapter over the fixture (preview only)
   legacy-repository.js  Adapter over the live Apps Script backend
+android/              Capacitor Android project (generated)
+capacitor.config.json Native shell config (appId, webDir: dist)
 migration/            Git-ignored: real exports, lifeos.db, reports
-tests/                Node built-in test runner, no npm install
+tests/                Node built-in test runner
   datetime.test.mjs
   contract.test.mjs
   domain.test.mjs
   migrate.test.mjs
   repository.test.mjs
+  repository-contract.test.mjs
+  ui.test.mjs
+  legacy.test.mjs
+  capacitor-sqlite.test.mjs
   fixtures/export-sample.json
 tools/
   check-contract.mjs  Static frontend↔backend API drift checker
   perf-baseline.mjs   Size / shape / throughput measurements
   migrate.mjs         Export bundle → SQLite CLI (--dry-run/--strict)
   serve.mjs           Zero-dependency static server for the UI preview
+  build-web.mjs       Bundles src/ into dist/ for Capacitor (esbuild)
   appsscript/export.gs  One-off sheet exporter (paste, do not clasp push)
 docs/                 See the index at the bottom
 ```
@@ -82,13 +92,14 @@ Ignored: `.backups/`, `.env`, `.clasprc.json`, `migration/`, `exports/`,
 
 ## Requirements
 
-- **Node ≥ 20** (tested on v24.21.0). No `npm install` needed — there
-  are no dependencies.
+- **Node ≥ 20** (tested on v24.21.0). `node --test` needs no install.
 - **Python 3.10+** for `apply_changes.py` (tested on 3.13.3).
-- **clasp** only if you intend to deploy.
+- **clasp** only if you intend to deploy the legacy Apps Script app.
+- **npm install** only for the native/web build (Capacitor + esbuild).
+- **JDK 21 + Android SDK 36** to build the APK (not present here).
 
 > On Windows, `npm.ps1` may be blocked by the PowerShell execution
-> policy. Nothing here requires npm; call `node` directly.
+> policy. Use `npm.cmd` or call `node` directly.
 
 ---
 
@@ -103,10 +114,10 @@ node tools/perf-baseline.mjs    # size + shape baseline
 Expected contract output: `RESULT: PASS (0 errors, 2 warnings)` — the
 warnings are intentional (see below).
 
-`node --test` runs 101 tests: 17 for the date layer, 4 for the contract,
+`node --test` runs 109 tests: 17 for the date layer, 4 for the contract,
 19 for the domain layer, 15 for migration/CLI, 15 for the repository,
-23 for the UI core, 1 cross-adapter contract test, and 7 for the legacy
-backend adapter.
+23 for the UI core, 1 cross-adapter contract test, 7 for the legacy
+backend adapter, and 8 for the Capacitor SQLite bridge.
 
 ---
 
@@ -124,6 +135,24 @@ localStorage and can be cleared by the browser; without it the UI runs on
 the fixture through an in-memory adapter. The SQLite repository is the
 product data path; the legacy adapter keeps the new UI usable on real
 data during the transition. See `docs/UI-ARCHITECTURE.md`.
+
+### Native app (Capacitor SQLite)
+
+```powershell
+npm install
+npm run build:web        # src/ -> dist/
+npx cap sync android     # or: npm run cap:sync
+npx cap open android     # or: npm run cap:open
+```
+
+On the device, SQLite is hydrated at boot and the UI runs on a synchronous
+in-memory cache; writes are flushed back to SQLite in the background. Import
+an existing backup from the app footer (**Data → Import backup**), using the
+JSON produced by `tools/appsscript/export.gs`.
+
+Building the APK needs JDK 21 + Android SDK 36; this machine has neither, so
+the JS side and the Android project are ready but Gradle cannot run here.
+Full details, architecture and limitations: `docs/CAPACITOR.md`.
 
 ---
 
@@ -256,6 +285,7 @@ Full detail: `docs/DATA-INVENTORY.md` §6 and `docs/DATE-FORMATS.md` §4.
 | `docs/DATE-FORMATS.md` | Accepted formats, legacy semantics to preserve, the 10 known date defects, migration mapping. |
 | `docs/SCHEMA.md` | v1 SQLite tables, ids, invariants, rejects/warnings, migration runbook, deferred work. |
 | `docs/UI-ARCHITECTURE.md` | Phase 2 frontend layers, routing/state, preview vs product, slice status. |
+| `docs/CAPACITOR.md` | Native packaging: installed stack, hydrate/write-through data flow, build commands, requirements, import path. |
 | `docs/PERFORMANCE-BASELINE.md` | Measured sizes/counts, where latency comes from, prioritised fixes, product budgets. |
 | `docs/PRODUCT-ROADMAP.md` | Phase 1–7 plan, decision gates, pricing hypothesis, risks. |
 

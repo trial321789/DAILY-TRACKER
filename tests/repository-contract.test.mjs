@@ -5,7 +5,7 @@ import { readFileSync } from 'node:fs';
 import { migrateBundle } from '../src/data/migrate.js';
 import { importBundle } from '../src/data/importers.js';
 import { createRepository } from '../src/data/repository.js';
-import { createDemoRepository } from '../src/ui/demo-repository.js';
+import { createMemoryRepository } from '../src/data/memory-repository.js';
 
 /**
  * Both adapters must answer the shared read interface identically.
@@ -23,7 +23,7 @@ function adapters() {
   const imported = importBundle(bundle, { now: NOW });
   return {
     sqlite: createRepository(migrated.db, { now: NOW }),
-    demo: createDemoRepository(imported.tables),
+    demo: createMemoryRepository(imported.tables, { clock: () => NOW }),
     close: () => migrated.db.close()
   };
 }

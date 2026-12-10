@@ -1,26 +1,31 @@
 /**
- * Demo repository (browser preview only).
+ * In-memory repository.
  * ═══════════════════════════════════════════════════════════════════
- * Implements the read half of the repository interface over the plain
- * tables produced by `importBundle()`, plus in-memory writes so the new
- * UI can be clicked through without a SQLite driver. Nothing is
- * persisted and this module is never used by the product runtime: the
- * real app uses `createRepository()` over SQLite.
+ * Implements the read/write interface the UI uses over plain table
+ * arrays. It has two roles:
  *
- * It exists so the UI can be developed and visually checked against the
- * same fixture the migration tests use.
+ *   - Demo adapter: fixture tables, no persistence (web preview).
+ *   - Runtime cache: tables hydrated from SQLite at boot on Capacitor.
+ *     Every write calls `onChange(table)`, and the SQLite persistence
+ *     layer flushes the affected tables in the background.
+ *
+ * It never replaces the SQLite repository as the source of truth: the
+ * database is loaded once, then writes are written back through.
  */
 
-import { trackerEntryId, noteItemId, foodEntryId, makeId } from '../data/ids.js';
+import { trackerEntryId, noteItemId, foodEntryId, makeId } from './ids.js';
 import { completionFromStatuses, completionByHead } from '../domain/tracker.js';
 import { buildStreakWindow } from '../domain/streak.js';
 import { noteProgress } from '../domain/notes.js';
 import { parseISO, toISO, todayCivil } from '../core/datetime.js';
 
-const NOW = '2026-12-10T12:00:00.000Z';
+export function createMemoryRepository(tables, options = {}) {
+  const clock = options.clock || (() => new Date().toISOString());
+  const onChange = typeof options.onChange === 'function' ? options.onChange : () => {};
+  const now = () => clock();
 
-export function createDemoRepository(tables) {
-  const now = () => NOW;
+  /** Notify the persistence layer after a table changed. */
+  const touch = (table) => onChange(table);
 
   const setting = (key, fallback = '') => {
     const row = (tables.settings || []).find((s) => s.key === key);
@@ -117,7 +122,7 @@ export function createDemoRepository(tables) {
     });
   };
 
-  /* ── in-memory writes (demo only) ─────────────────────────── */
+  /* ── in-memory writes ─────────────────────────────────────── */
 
   const saveEntry = (iso, taskId, patch = {}) => {
     tables.tracker_entries = tables.tracker_entries || [];
@@ -139,11 +144,15 @@ export function createDemoRepository(tables) {
     };
 
     if (!merged.status && !merged.planned_time && !merged.actual_time && !merged.reason) {
-      if (index >= 0) tables.tracker_entries.splice(index, 1);
+      if (index >= 0) {
+        tables.tracker_entries.splice(index, 1);
+        touch('tracker_entries');
+      }
       return null;
     }
     if (index >= 0) tables.tracker_entries[index] = merged;
     else tables.tracker_entries.push(merged);
+    touch('tracker_entries');
     return merged;
   };
 
@@ -153,12 +162,14 @@ export function createDemoRepository(tables) {
     tables.day_abandons = tables.day_abandons || [];
     if (abandon(iso)) abandon(iso).reason = reason;
     else tables.day_abandons.push({ date: iso, reason, at: now() });
+    touch('day_abandons');
     for (const task of tasks()) saveEntry(iso, task.id, { status: 'NO' });
     return abandon(iso);
   };
 
   const clearAbandon = (iso) => {
     tables.day_abandons = (tables.day_abandons || []).filter((a) => a.date !== iso);
+    touch('day_abandons');
   };
 
   const saveHealth = (iso, values = {}) => {
@@ -167,6 +178,7 @@ export function createDemoRepository(tables) {
     const merged = { ...health(iso), ...values, saved_at: now() };
     if (index >= 0) tables.health_days[index] = merged;
     else tables.health_days.push(merged);
+    touch('health_days');
     return merged;
   };
 
@@ -189,6 +201,7 @@ export function createDemoRepository(tables) {
           updated_at: now()
         });
       });
+    touch('note_items');
     return notes(iso)[category];
   };
 
@@ -205,11 +218,13 @@ export function createDemoRepository(tables) {
       updated_at: now()
     };
     tables.food_entries.push(row);
+    touch('food_entries');
     return row;
   };
 
   const deleteFoodEntry = (id) => {
     tables.food_entries = (tables.food_entries || []).filter((entry) => entry.id !== id);
+    touch('food_entries');
   };
 
   const saveCountdown = (input = {}) => {
@@ -227,16 +242,21 @@ export function createDemoRepository(tables) {
     };
     if (index >= 0) tables.countdowns[index] = row;
     else tables.countdowns.push(row);
+    touch('countdowns');
     return row;
   };
 
   const deleteCountdown = (id) => {
     tables.countdowns = (tables.countdowns || []).filter((countdown) => countdown.id !== id);
+    touch('countdowns');
   };
 
   const setCountdownStatus = (id, status) => {
     const countdown = (tables.countdowns || []).find((item) => item.id === id);
-    if (countdown) countdown.status = status;
+    if (countdown) {
+      countdown.status = status;
+      touch('countdowns');
+    }
   };
 
   const saveCalendarItem = (item) => {
@@ -252,11 +272,13 @@ export function createDemoRepository(tables) {
     };
     if (index >= 0) tables.calendar_items[index] = row;
     else tables.calendar_items.push(row);
+    touch('calendar_items');
     return row;
   };
 
   const deleteCalendarItem = (id) => {
     tables.calendar_items = (tables.calendar_items || []).filter((item) => item.id !== id);
+    touch('calendar_items');
   };
 
   const saveAim = (input = {}) => {
@@ -272,12 +294,15 @@ export function createDemoRepository(tables) {
     };
     if (index >= 0) tables.aims[index] = row;
     else tables.aims.push(row);
+    touch('aims');
     return row;
   };
 
   const deleteAim = (id) => {
     tables.aims = (tables.aims || []).filter((aim) => aim.id !== id);
     tables.aim_entries = (tables.aim_entries || []).filter((entry) => entry.aim_id !== id);
+    touch('aim_entries');
+    touch('aims');
   };
 
   const addAimEntry = (entry) => {
@@ -290,11 +315,13 @@ export function createDemoRepository(tables) {
       updated_at: now()
     };
     tables.aim_entries.push(row);
+    touch('aim_entries');
     return row;
   };
 
   const deleteAimEntry = (id) => {
     tables.aim_entries = (tables.aim_entries || []).filter((entry) => entry.id !== id);
+    touch('aim_entries');
   };
 
   return {

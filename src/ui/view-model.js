@@ -2,7 +2,8 @@
  * View models: read data -> everything a view needs, already formatted.
  * ═══════════════════════════════════════════════════════════════════
  * These functions only call the read half of the repository interface
- * (see src/data/repository.js). The demo adapter in demo-repository.js
+ * (see src/data/repository.js). The memory adapter in
+ * src/data/memory-repository.js
  * implements the same reads, so the same view models drive the fixture
  * demo and the real SQLite app.
  *

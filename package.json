@@ -10,9 +10,21 @@
     "perf": "node tools/perf-baseline.mjs",
     "migrate": "node tools/migrate.mjs",
     "serve": "node tools/serve.mjs",
+    "build:web": "node tools/build-web.mjs",
+    "cap:sync": "npm run build:web && cap sync android",
+    "cap:open": "cap open android",
     "verify": "node tools/check-contract.mjs && node --test"
   },
   "engines": {
     "node": ">=20"
+  },
+  "dependencies": {
+    "@capacitor-community/sqlite": "^8.1.1",
+    "@capacitor/core": "^8.6.3"
+  },
+  "devDependencies": {
+    "@capacitor/android": "^8.6.3",
+    "@capacitor/cli": "^8.6.3",
+    "esbuild": "^0.28.2"
   }
 }
