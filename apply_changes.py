@@ -1,5 +1,5 @@
 """
-apply_changes.py — v2
+apply_changes.py — v2.1
 
 Reads 'changes.txt' and applies FIND/REPLACE, INSERT_AFTER, INSERT_BEFORE,
 DELETE operations to local files.
@@ -8,11 +8,17 @@ Whitespace-tolerant: matches ignoring leading/trailing spaces per line.
 Comments aware: works even if the FIND block has slightly different
 indentation than the target file.
 
+Paths are resolved relative to THIS SCRIPT's directory, not the current
+working directory, so the tool behaves the same when launched from
+run.bat, an IDE, or a terminal. Override with CHANGES_FILE / BACKUP_DIR
+environment variables or --changes-file.
+
 Usage:
     python apply_changes.py
     python apply_changes.py --dry-run
     python apply_changes.py --file index.html
     python apply_changes.py --push
+    python apply_changes.py --changes-file path/to/changes.txt
 """
 
 import os
@@ -23,8 +29,22 @@ import argparse
 import subprocess
 from datetime import datetime
 
-CHANGES_FILE = r"C:\Users\ADMIN\Documents\PROJECT\TRACKER APP\lifeos\changes.txt"
-BACKUP_DIR = ".backups"
+# Windows consoles default to cp1252, which crashes on the emoji progress
+# output. Reconfigure the streams to UTF-8 (harmless on other platforms).
+for _stream in (sys.stdout, sys.stderr):
+    if hasattr(_stream, "reconfigure"):
+        try:
+            _stream.reconfigure(encoding="utf-8", errors="replace")
+        except Exception:
+            pass
+
+CHANGES_FILE = os.environ.get("CHANGES_FILE") or os.path.join(
+    os.path.dirname(os.path.abspath(__file__)), "changes.txt"
+)
+BACKUP_DIR = os.environ.get("BACKUP_DIR") or os.path.join(
+    os.path.dirname(os.path.abspath(__file__)), ".backups"
+)
+SCRIPT_DIR = os.path.dirname(os.path.abspath(__file__))
 
 
 # ─────────────────────────────────────────────────────────────────────
@@ -206,12 +226,20 @@ def show_context(content, find, context_lines=3):
         print(f"     {marker} {i+1:5d}: {all_lines[i]}")
 
 
+def resolve_path(filename):
+    """Resolve FILE: entries against the script directory, not the CWD."""
+    if os.path.isabs(filename):
+        return filename
+    return os.path.join(SCRIPT_DIR, filename)
+
+
 def process_file(filename, ops, dry_run=False):
-    if not os.path.exists(filename):
-        print(f"❌ File not found: {filename}")
+    path = resolve_path(filename)
+    if not os.path.exists(path):
+        print(f"❌ File not found: {filename} (looked in {path})")
         return False
 
-    with open(filename, 'r', encoding='utf-8') as f:
+    with open(path, 'r', encoding='utf-8') as f:
         content = f.read()
 
     original = content
@@ -243,8 +271,8 @@ def process_file(filename, ops, dry_run=False):
             failed += 1
 
     if content != original and not dry_run:
-        backup_file(filename)
-        with open(filename, 'w', encoding='utf-8') as f:
+        backup_file(path)
+        with open(path, 'w', encoding='utf-8') as f:
             f.write(content)
         print(f"  💾 Wrote {filename} ({applied} applied, {failed} failed)")
     elif content != original and dry_run:
@@ -279,17 +307,19 @@ def git_push(message="Auto: apply changes from changes.txt"):
             print("⚠️  GITHUB_USERNAME / GITHUB_TOKEN missing from .env — skipping push")
             return
 
-        subprocess.run(["git", "add", "."], check=True)
-        subprocess.run(["git", "commit", "-m", message], check=True)
+        subprocess.run(["git", "add", "."], check=True, cwd=SCRIPT_DIR)
+        subprocess.run(["git", "commit", "-m", message], check=True, cwd=SCRIPT_DIR)
 
         branch = subprocess.check_output(
             ["git", "rev-parse", "--abbrev-ref", "HEAD"],
-            text=True
+            text=True,
+            cwd=SCRIPT_DIR
         ).strip()
 
         remote = subprocess.check_output(
             ["git", "remote", "get-url", "origin"],
-            text=True
+            text=True,
+            cwd=SCRIPT_DIR
         ).strip()
 
         # Strip any existing credentials and inject the token
@@ -300,7 +330,7 @@ def git_push(message="Auto: apply changes from changes.txt"):
             1
         )
 
-        subprocess.run(["git", "push", auth_remote, branch], check=True)
+        subprocess.run(["git", "push", auth_remote, branch], check=True, cwd=SCRIPT_DIR)
         print(f"🚀 Pushed to GitHub ({branch})")
 
     except subprocess.CalledProcessError as e:
@@ -318,13 +348,16 @@ def main():
     parser.add_argument('--dry-run', action='store_true')
     parser.add_argument('--push', action='store_true')
     parser.add_argument('--file', type=str, default=None)
+    parser.add_argument('--changes-file', type=str, default=None,
+                        help='Path to the changes file (default: <script dir>/changes.txt)')
     args = parser.parse_args()
 
-    if not os.path.exists(CHANGES_FILE):
-        print(f"❌ {CHANGES_FILE} not found — create it and paste change blocks in it")
+    changes_file = resolve_path(args.changes_file or CHANGES_FILE)
+    if not os.path.exists(changes_file):
+        print(f"❌ {changes_file} not found — create it and paste change blocks in it")
         sys.exit(1)
 
-    with open(CHANGES_FILE, 'r', encoding='utf-8') as f:
+    with open(changes_file, 'r', encoding='utf-8') as f:
         text = f.read()
 
     ops = parse_changes(text)
@@ -338,16 +371,25 @@ def main():
     for op in ops:
         by_file.setdefault(op['file'], []).append(op)
 
+    failed_any = False
     for filename, file_ops in by_file.items():
         if args.file and filename != args.file:
             continue
         print(f"📄 {filename} ({len(file_ops)} op(s))")
-        process_file(filename, file_ops, dry_run=args.dry_run)
+        ok = process_file(filename, file_ops, dry_run=args.dry_run)
+        if not ok:
+            failed_any = True
         print()
 
     if args.dry_run:
         print("💡 DRY RUN — no files modified")
-    elif args.push:
+        return
+
+    if failed_any:
+        print("❌ One or more change blocks did not apply. Nothing was written or pushed.")
+        sys.exit(1)
+
+    if args.push:
         git_push()
     else:
         print("✅ Done. Review files, then commit/push manually or rerun with --push.")

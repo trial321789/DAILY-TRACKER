@@ -32,3 +32,15 @@ desktop.ini
 # Logs / temp
 *.log
 *.tmp
+*.bak
+
+# Product tooling / build output (Phase 1+)
+dist/
+build/
+coverage/
+*.tsbuildinfo
+
+# Personal data exports / migration snapshots — never commit
+migration/
+exports/
+*.private.json

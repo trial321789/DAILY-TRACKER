@@ -1,0 +1,215 @@
+# Product Roadmap — LifeOS Tracker
+
+> From a single-user Apps Script app to a sellable product.
+> Phase 0 is complete (see `README.md`). This document is the plan for
+> Phases 1–7 and the decisions that gate them.
+
+---
+
+## 1. Where we are
+
+The current app is genuinely useful and genuinely unshippable:
+
+| Strength | Blocker |
+|---|---|
+| Deep, opinionated feature set (8 tabs) | All data lives in one user's Google Sheet |
+| Real daily use for months | Endpoint is public and anonymous |
+| Zero-infrastructure cost | No offline mode, no install story, no accounts |
+| Fast to iterate (`changes.txt` pipeline) | Single 9.8k-line HTML file, 4.6k-line backend |
+| | No tests, no types, no migrations |
+
+Phase 0 fixed the *process* (git baseline, tests, contract guard, docs,
+pipeline path bugs). It did not change runtime behaviour.
+
+---
+
+## 2. Route
+
+**Local-first PWA + SQLite, wrapped with Capacitor.** Not a rewrite of
+the feature set — a re-hosting of it.
+
+```
+┌──────────────────────────────────────────────┐
+│  UI (existing screens, rebuilt as components)│
+├──────────────────────────────────────────────┤
+│  Domain layer  (pure JS, tested)             │
+│  datetime · streaks · nutrition · schedule   │
+├──────────────────────────────────────────────┤
+│  Repository  (one interface, two impls)      │
+│  SQLite (device)        Supabase (sync)      │
+└──────────────────────────────────────────────┘
+```
+
+Why this and not the alternatives:
+
+| Option | Verdict |
+|---|---|
+| Keep Apps Script, add auth | Cheap, but every user needs a Google account and the app dies at 6 min/execution. Not sellable. |
+| Rewrite as a hosted web app + Postgres | Works, but forces online-only and adds server cost before revenue. |
+| **Local-first + optional sync** | Offline by default, no server cost for non-syncing users, App Store / Play Store distribution via Capacitor, same codebase for web. **Chosen.** |
+
+---
+
+## 3. Phases
+
+### Phase 0 — Stabilise (done)
+
+Exit criteria, all met:
+
+- [x] Git repo + `v0-personal` baseline tag.
+- [x] `apply_changes.py` no longer depends on a hardcoded path.
+- [x] Data inventory of all 13 sheets + 4 calendars.
+- [x] API contract documented and machine-checked (35 backend actions).
+- [x] Canonical date/time module with 17 tests.
+- [x] Static performance baseline with a reproducible script.
+- [x] `clasp push` restricted to the 3 deployable files.
+
+### Phase 1 — Domain extraction + local database
+
+Goal: the same features, running on SQLite, with the UI still able to
+talk to the old backend during the transition.
+
+1. Define the v1 schema (`docs/DATA-INVENTORY.md` is the input).
+2. Build a migration script: Sheets → JSON → SQLite, with rejects
+   written to `migration/rejects.csv`.
+3. Implement the domain layer as pure modules in `src/domain/`
+   (streaks, completion, nutrition totals, schedule/visibility, burn).
+   Port the existing algorithms, including the legacy week parity.
+4. Implement `Repository` over SQLite (Capacitor SQLite on device,
+   `sql.js`/wa-sqlite in the browser for dev).
+5. Add an import/export path so the author can keep using the old app
+   until the new one reaches parity.
+
+Exit: the new app loads a real export, shows correct numbers for 4
+sample weeks, and passes a parity test against the old dashboard.
+
+**Decision gate:** SQLite driver choice (Capacitor SQLite vs.
+wa-sqlite + OPFS). Default: Capacitor SQLite on device, OPFS in browser.
+
+### Phase 2 — UI rebuild
+
+Goal: same information architecture, maintainable components.
+
+1. Choose the stack. Default: **vanilla Web Components + a tiny store**,
+   to avoid a framework migration on top of a data migration. If the UI
+   grows past ~15 screens, revisit (Svelte is the fallback).
+2. Rebuild tab by tab, highest-value first: Routine → Dashboard →
+   Health → Food → Notes → Reminders → Countdown → Transform.
+3. Keep the current CSS tokens; the visual language is a selling point.
+4. Replace `.innerHTML` renders with targeted updates where it matters
+   (long lists), keep it elsewhere.
+
+Exit: feature parity checklist signed off; no screen regressions in a
+side-by-side test.
+
+### Phase 3 — Accounts + sync (optional per user)
+
+Goal: multi-device for people who want it; local-only remains valid.
+
+1. Supabase (Postgres + Auth + RLS). One row owner per user.
+2. Sync model: per-entity `updated_at` + `deleted_at` tombstones;
+   last-write-wins per field with a conflict log the user can inspect.
+3. Sync queue in the client: writes are local, then pushed; failures
+   retry with backoff and never block the UI.
+4. Migration: existing local-only users can "create account and upload".
+
+Exit: two devices converge after offline edits; conflict log shows
+nothing unexplained over a 2-week dogfood period.
+
+**Decision gate:** free tier includes sync or not. Default: sync is the
+paid feature, because it is the only one with ongoing server cost.
+
+### Phase 4 — Distribution
+
+1. Capacitor wrap: Android first (existing APK audience), then iOS.
+2. PWA install path for desktop.
+3. Store assets, privacy policy, data-deletion flow (required by both
+   stores if accounts exist).
+4. Crash reporting (Sentry) and a privacy-respecting analytics minimum.
+
+Exit: installable on a clean device, no Google account required,
+uninstall removes all local data.
+
+### Phase 5 — Monetisation
+
+1. RevenueCat in front of StoreKit/Play Billing (mobile), Stripe for web.
+2. Trial: 14 days of full features, then read-only until purchase —
+   never delete or hide the user's own data.
+3. Pricing hypothesis (validate before building paywalls):
+
+| Tier | Price | Includes |
+|---|---|---|
+| Free | ₹0 | All tabs, local-only, 1 device, export always allowed |
+| Pro | ₹299/mo or ₹2,499/yr | Sync across devices, backups, widgets, themes |
+| Lifetime | ₹5,999 once | Pro features forever, fair-use sync |
+
+4. Hard rule: **export is never paywalled.** It is the trust anchor.
+
+### Phase 6 — Differentiation
+
+Only after the core is stable. Candidates, in order of evidence:
+
+1. **Insights** — weekly narrative from existing data ("you complete
+   morning tasks 40% more on days you log water before 9am").
+2. **Widgets** — today's checklist and streak on the home screen.
+3. **Templates** — shareable tracker setups (student, fitness, office).
+4. **Importers** — Notion, Todoist, Google Sheets.
+5. **Household** — shared reminders/countdowns for a family.
+
+### Phase 7 — Platform hygiene
+
+Backups with restore, schema migrations with rollback, data export in
+open formats, accessibility pass, localisation (the UI is English-only
+today; the author's audience is likely Tamil/English).
+
+---
+
+## 4. Sequencing logic
+
+```
+Phase 0 ──► Phase 1 ──► Phase 2 ──► Phase 4 ──► Phase 5
+                │                       ▲
+                └──────► Phase 3 ───────┘
+                                │
+                                └──► Phase 6 ──► Phase 7
+```
+
+- Phase 3 can run in parallel with Phase 2 **only after** the schema is
+  frozen in Phase 1.
+- Phase 5 must not start before Phase 4: you cannot charge for an app
+  people cannot install.
+- Phase 6 is deliberately last; adding features before the data layer
+  is stable multiplies migration work.
+
+---
+
+## 5. Risks and mitigations
+
+| Risk | Likelihood | Impact | Mitigation |
+|---|---|---|---|
+| Migration loses or mangles a date | High | High | `parseDMY` rejects rather than guesses; rejects file; 5-point parity check in `DATE-FORMATS.md` §5 |
+| Two write paths (old app + new app) diverge during transition | High | Medium | Freeze the old app to read-only for the author once Phase 2 parity is reached |
+| Scope creep before revenue | High | High | Phase gates above; no Phase 6 work before Phase 5 ships |
+| Store rejection over account deletion / privacy | Medium | High | Build deletion + privacy policy in Phase 4, not after |
+| Sync conflicts destroy data | Medium | High | Tombstones + conflict log + "never delete silently" rule |
+| Apps Script quota/cold start ruins early reviews | Medium | Medium | Local-first means the product never calls Apps Script |
+| Timezone bugs resurface in the rewrite | Medium | Medium | All new code goes through `src/core/datetime.js`; lint bans `new Date(string)` |
+| Solo-maintainer bus factor | Certain | High | Docs + tests + one-command verify, all in Phase 0 |
+
+---
+
+## 6. What Phase 0 deliberately did not do
+
+- No change to `index.html` or `Code.js` behaviour — the live app still
+  works exactly as before.
+- No push to GitHub or clasp.
+- No dependency added to `package.json`.
+- No decision locked for Phase 2's UI framework.
+
+---
+
+## 7. Next action
+
+Start Phase 1 with the schema and the exporter, because both are
+reversible and both de-risk every later phase. Do not start the UI
+rebuild until a real export round-trips with matching numbers.

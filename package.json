@@ -1,0 +1,16 @@
+{
+  "name": "lifeos-tracker",
+  "version": "0.1.0",
+  "private": true,
+  "description": "LifeOS Tracker — personal life tracker, being productized into a standalone app.",
+  "type": "module",
+  "scripts": {
+    "test": "node --test",
+    "check:contract": "node tools/check-contract.mjs",
+    "perf": "node tools/perf-baseline.mjs",
+    "verify": "node tools/check-contract.mjs && node --test"
+  },
+  "engines": {
+    "node": ">=20"
+  }
+}
