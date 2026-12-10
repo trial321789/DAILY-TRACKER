@@ -599,6 +599,50 @@ export function createLegacyRepository(api, options = {}) {
     if (payload) payload.calendarItems = legacy;
   }
 
+  async function reloadAims() {
+    const [aimResult, countdownResult] = await Promise.all([
+      api.aimLoad(date),
+      api.countdownLoad(date)
+    ]);
+    aimRows = {
+      aims: (aimResult && aimResult.aims) || [],
+      entries: (aimResult && aimResult.entries) || {}
+    };
+    countdownRows = (countdownResult && countdownResult.items) || [];
+    return aims();
+  }
+
+  async function saveAim(input = {}) {
+    await api.aimSave(date, {
+      id: input.id,
+      emoji: input.emoji || '🎯',
+      title: input.title || '',
+      notes: input.notes || '',
+      startDate: input.start_date ? isoToDMY(input.start_date) : ''
+    });
+    return reloadAims();
+  }
+
+  async function deleteAim(id) {
+    await api.aimDelete(date, id);
+    return reloadAims();
+  }
+
+  async function addAimEntry(entry) {
+    await api.aimEntryAdd(date, {
+      aimId: entry.aim_id,
+      date: entry.date ? isoToDMY(entry.date) : '',
+      type: entry.type || 'step',
+      text: entry.text || ''
+    });
+    return reloadAims();
+  }
+
+  async function deleteAimEntry(id) {
+    await api.aimEntryDelete(date, id);
+    return reloadAims();
+  }
+
   return {
     // meta
     get date() { return date; },
@@ -644,6 +688,10 @@ export function createLegacyRepository(api, options = {}) {
     deleteCountdown,
     setCountdownStatus,
     saveCalendarItem,
-    deleteCalendarItem
+    deleteCalendarItem,
+    saveAim,
+    deleteAim,
+    addAimEntry,
+    deleteAimEntry
   };
 }

@@ -292,6 +292,30 @@ test('streak uses overrides and the 30-day window ending on the given date', () 
 
 /* ── aggregates + export ──────────────────────────────────────── */
 
+test('aims can be saved and deleting one removes its entries', () => {
+  const { repo, close } = setup();
+
+  const created = repo.saveAim({
+    title: 'Ship', notes: 'note', start_date: '2027-01-01', countdown_id: 'c1'
+  });
+  assert.match(created.id, /^aim_/);
+  assert.equal(repo.aims().length, 3);
+
+  const entry = repo.addAimEntry({ aim_id: created.id, date: '2027-01-02', text: 'step 1' });
+  assert.equal(repo.aimEntries(created.id).length, 1);
+
+  repo.saveAim({ id: created.id, notes: 'edited' });
+  assert.equal(repo.aim(created.id).notes, 'edited');
+  assert.equal(repo.aim(created.id).title, 'Ship', 'unspecified fields survive');
+
+  repo.deleteAim(created.id);
+  assert.equal(repo.aims().length, 2);
+  assert.equal(repo.aimEntries(created.id).length, 0, 'entries cascade');
+
+  assert.equal(repo.deleteAimEntry(entry.id), undefined);
+  close();
+});
+
 test('countdowns can be saved, toggled and deleted', () => {
   const { repo, close } = setup();
 

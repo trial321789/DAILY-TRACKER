@@ -544,6 +544,23 @@ h2 { font-size: 0.95rem; color: var(--muted); text-transform: uppercase; letter-
   gap: var(--space-1);
 }
 
+.aim-entry {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.aim-entry-text { flex: 1; min-width: 0; }
+
+.inline-edit select {
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  color: var(--text);
+  padding: var(--space-2);
+  font: inherit;
+}
+
 .row-actions {
   display: flex;
   gap: var(--space-2);

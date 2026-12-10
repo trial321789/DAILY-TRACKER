@@ -120,13 +120,15 @@ submissions, and date changes reload through the hash router.
 | Notes | done (categories, prefix statuses, progress, toggle/edit/delete/add) |
 | Reminders | done (upcoming/past, relative days, add/edit/delete) |
 | Countdown | done (days left, past deadlines, add/edit/done/delete) |
-| Aims | done (countdown link, entries) |
+| Aims | done (countdown link, entries, add/edit/delete aim, add/delete entry) |
 | Dashboard | done (streak, completion by head, nutrition, health, notes) |
 
 Writes wired so far: routine status cycling, abandon/undo, health
 counters, notes toggle/edit/delete/add, food add/delete, countdown
-add/edit/done/delete, reminders add/edit/delete. Every write goes through
-the same repository method on all three adapters. Remaining editor: aims.
+add/edit/done/delete, reminders add/edit/delete, aims add/edit/delete and
+entries. Every write goes through the same repository method on all
+three adapters. No editor remains; the next Phase 2 gaps are the driver,
+time skips, work plan and food-catalogue management.
 
 ## 7. Test coverage
 

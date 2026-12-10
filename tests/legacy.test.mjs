@@ -178,7 +178,11 @@ const LEGACY = {
   'save-tracker': { status: 'success' },
   'save-health-habits': { status: 'success', water: 6 },
   'save-notes': { status: 'success' },
-  'save-calendar-items': { status: 'success' }
+  'save-calendar-items': { status: 'success' },
+  'aim-save': { status: 'success' },
+  'aim-delete': { status: 'success' },
+  'aim-entry-add': { status: 'success' },
+  'aim-entry-delete': { status: 'success' }
 };
 
 async function live() {
@@ -340,6 +344,35 @@ test('legacy writes send the full legacy payloads', async () => {
   await repo.deleteCalendarItem('cal_1');
   const calendarCalls = fetchImpl.calls.filter((c) => c.body.action === 'save-calendar-items');
   assert.equal(calendarCalls.at(-1).body.data.items.length, 0);
+
+  await repo.saveAim({ title: 'New aim', notes: 'note', start_date: '2027-01-01' });
+  const aimSave = fetchImpl.calls.find((c) => c.body.action === 'aim-save');
+  assert.deepEqual(aimSave.body.data, {
+    emoji: '🎯',
+    title: 'New aim',
+    notes: 'note',
+    startDate: '01-Jan-2027'
+  });
+  assert.ok(fetchImpl.calls.filter((c) => c.body.action === 'aim-load').length >= 2);
+  assert.ok(fetchImpl.calls.filter((c) => c.body.action === 'countdown-load').length >= 2);
+
+  await repo.addAimEntry({ aim_id: 'a1', date: '2026-12-08', type: 'note', text: 'hello' });
+  assert.deepEqual(
+    fetchImpl.calls.find((c) => c.body.action === 'aim-entry-add').body.data,
+    { aimId: 'a1', date: '08-Dec-2026', type: 'note', text: 'hello' }
+  );
+
+  await repo.deleteAimEntry('ae1');
+  assert.deepEqual(
+    fetchImpl.calls.find((c) => c.body.action === 'aim-entry-delete').body.data,
+    { id: 'ae1' }
+  );
+
+  await repo.deleteAim('a1');
+  assert.deepEqual(
+    fetchImpl.calls.find((c) => c.body.action === 'aim-delete').body.data,
+    { id: 'a1' }
+  );
 });
 
 test('legacy reads for another date return empty, not stale data', async () => {

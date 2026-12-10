@@ -401,6 +401,14 @@ test('demo writes mutate only the in-memory tables', () => {
   assert.equal(repo.calendarItems().length, 3);
   repo.deleteCalendarItem(reminder.id);
   assert.equal(repo.calendarItems().length, 2);
+
+  const aim = repo.saveAim({ title: 'Demo aim', start_date: '2026-12-10' });
+  const aimEntry = repo.addAimEntry({ aim_id: aim.id, date: '2026-12-10', text: 'step' });
+  assert.equal(repo.aimEntries(aim.id).length, 1);
+  repo.deleteAimEntry(aimEntry.id);
+  assert.equal(repo.aimEntries(aim.id).length, 0);
+  repo.deleteAim(aim.id);
+  assert.equal(repo.aims().length, 2);
 });
 
 test('abandon and health controls render for each state', () => {
@@ -442,4 +450,13 @@ test('abandon and health controls render for each state', () => {
   );
   assert.match(reminders, /data-form="calendar-save"/);
   assert.match(reminders, /data-action="calendar-delete"/);
+
+  const aims = renderApp(
+    buildRouteView(repo, { tab: 'transform', date: '2026-12-10' }),
+    { tab: 'transform', date: '2026-12-10' }
+  );
+  assert.match(aims, /data-form="aim-save"/);
+  assert.match(aims, /data-form="aim-entry-add"/);
+  assert.match(aims, /data-action="aim-delete"/);
+  assert.match(aims, /data-action="aim-entry-delete"/);
 });

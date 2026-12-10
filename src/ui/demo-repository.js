@@ -259,6 +259,44 @@ export function createDemoRepository(tables) {
     tables.calendar_items = (tables.calendar_items || []).filter((item) => item.id !== id);
   };
 
+  const saveAim = (input = {}) => {
+    tables.aims = tables.aims || [];
+    const index = input.id ? tables.aims.findIndex((aim) => aim.id === input.id) : -1;
+    const existing = index >= 0 ? tables.aims[index] : {};
+    const row = {
+      id: input.id || makeId('aim', tables.aims.length + 1),
+      emoji: '🎯', title: '', notes: '', start_date: '', countdown_id: null,
+      created_at: now(), updated_at: now(),
+      ...existing,
+      ...input
+    };
+    if (index >= 0) tables.aims[index] = row;
+    else tables.aims.push(row);
+    return row;
+  };
+
+  const deleteAim = (id) => {
+    tables.aims = (tables.aims || []).filter((aim) => aim.id !== id);
+    tables.aim_entries = (tables.aim_entries || []).filter((entry) => entry.aim_id !== id);
+  };
+
+  const addAimEntry = (entry) => {
+    tables.aim_entries = tables.aim_entries || [];
+    const row = {
+      id: entry.id || makeId('ae', entry.aim_id, tables.aim_entries.length + 1),
+      date: '', type: 'step', text: '',
+      ...entry,
+      created_at: now(),
+      updated_at: now()
+    };
+    tables.aim_entries.push(row);
+    return row;
+  };
+
+  const deleteAimEntry = (id) => {
+    tables.aim_entries = (tables.aim_entries || []).filter((entry) => entry.id !== id);
+  };
+
   return {
     // reads
     tasks,
@@ -309,6 +347,10 @@ export function createDemoRepository(tables) {
     deleteCountdown,
     setCountdownStatus,
     saveCalendarItem,
-    deleteCalendarItem
+    deleteCalendarItem,
+    saveAim,
+    deleteAim,
+    addAimEntry,
+    deleteAimEntry
   };
 }

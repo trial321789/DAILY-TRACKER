@@ -74,6 +74,10 @@ export function createLegacyApi({ url, fetchImpl = globalThis.fetch } = {}) {
     countdownDelete: (date, id) => call('countdown-delete', date, { id }),
     countdownStatus: (date, id, status) => call('countdown-status', date, { id, status }),
     aimLoad: (date) => call('aim-load', date, {}),
+    aimSave: (date, data) => call('aim-save', date, data),
+    aimDelete: (date, id) => call('aim-delete', date, { id }),
+    aimEntryAdd: (date, data) => call('aim-entry-add', date, data),
+    aimEntryDelete: (date, id) => call('aim-entry-delete', date, { id }),
     timeSkipsLoad: (date) => call('time-skips-load', date, {}),
     workPlanLoad: (date, year, month) => call('work-plan-load', date, { year, month }),
     dashboard: (date, period = 'today') => call('dashboard', date, { period })

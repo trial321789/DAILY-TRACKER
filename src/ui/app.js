@@ -248,6 +248,19 @@ root.addEventListener('click', async (event) => {
     } catch (error) {
       showError(error);
     }
+    return;
+  }
+
+  if (action === 'aim-delete' || action === 'aim-entry-delete') {
+    const { repo } = store.get();
+    try {
+      clearError();
+      if (action === 'aim-delete') await repo.deleteAim(target.dataset.id);
+      else await repo.deleteAimEntry(target.dataset.id);
+      store.set({ revision: store.get().revision + 1 });
+    } catch (error) {
+      showError(error);
+    }
   }
 });
 
@@ -355,6 +368,46 @@ root.addEventListener('submit', async (event) => {
     try {
       clearError();
       await repo.saveCalendarItem(item);
+      store.set({ revision: store.get().revision + 1 });
+    } catch (error) {
+      showError(error);
+    }
+    return;
+  }
+
+  if (form.dataset.form === 'aim-save') {
+    const data = new FormData(form);
+    const input = {
+      title: String(data.get('title') || '').trim(),
+      notes: String(data.get('notes') || '').trim(),
+      start_date: String(data.get('start_date') || '')
+    };
+    if (!input.title) return;
+    if (form.dataset.id) input.id = form.dataset.id;
+
+    try {
+      clearError();
+      await repo.saveAim(input);
+      store.set({ revision: store.get().revision + 1 });
+    } catch (error) {
+      showError(error);
+    }
+    return;
+  }
+
+  if (form.dataset.form === 'aim-entry-add') {
+    const data = new FormData(form);
+    const entry = {
+      aim_id: form.dataset.aim,
+      date: String(data.get('date') || ''),
+      type: String(data.get('type') || 'step'),
+      text: String(data.get('text') || '').trim()
+    };
+    if (!entry.text) return;
+
+    try {
+      clearError();
+      await repo.addAimEntry(entry);
       store.set({ revision: store.get().revision + 1 });
     } catch (error) {
       showError(error);

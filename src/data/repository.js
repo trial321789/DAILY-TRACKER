@@ -517,17 +517,22 @@ export function createRepository(db, options = {}) {
     },
 
     saveAim(aim) {
-      const existing = aim && aim.id ? repo.aim(aim.id) || {} : {};
+      const input = aim || {};
+      const existing = input.id ? repo.aim(input.id) || {} : {};
       const row = {
-        id: aim.id || makeId('aim', now()),
+        id: input.id || makeId('aim', now()),
         emoji: '', title: '', notes: '', start_date: '', countdown_id: null,
         ...existing,
-        ...aim,
+        ...input,
         created_at: existing.created_at || now(),
         updated_at: now()
       };
       upsert(db, 'aims', row);
       return plain(row);
+    },
+
+    deleteAim(id) {
+      run(db, 'DELETE FROM aims WHERE id = ?', id);
     },
 
     aimEntries(aimId) {

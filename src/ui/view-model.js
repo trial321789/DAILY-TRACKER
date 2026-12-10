@@ -288,7 +288,7 @@ export function buildCountdownView(repo, iso) {
 
 /* ── aims ──────────────────────────────────────────────────── */
 
-export function buildAimsView(repo) {
+export function buildAimsView(repo, iso = '') {
   const aims = repo.aims().map((aim) => {
     const entries = repo.aimEntries(aim.id);
     return {
@@ -300,7 +300,7 @@ export function buildAimsView(repo) {
     };
   });
 
-  return { aims };
+  return { date: iso, aims };
 }
 
 /* ── dashboard ────────────────────────────────────────────────── */
@@ -366,7 +366,7 @@ export function buildRouteView(repo, route) {
   if (tab === 'notes') return { tab, tabs, notes: buildNotesView(repo, date) };
   if (tab === 'rem') return { tab, tabs, reminders: buildRemindersView(repo, date) };
   if (tab === 'countdown') return { tab, tabs, countdown: buildCountdownView(repo, date) };
-  if (tab === 'transform') return { tab, tabs, aims: buildAimsView(repo) };
+  if (tab === 'transform') return { tab, tabs, aims: buildAimsView(repo, date) };
   if (tab === 'dashboard') return { tab, tabs, dashboard: buildDashboardView(repo, date) };
   return { tab, tabs, routine: buildRoutineView(repo, date) };
 }
