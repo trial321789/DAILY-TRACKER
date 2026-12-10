@@ -6,7 +6,7 @@
  * clicks. Every interpolated value goes through escapeHtml().
  */
 
-import { escapeHtml as esc, pct, calories } from './format.js';
+import { escapeHtml as esc, pct, calories, dateLabel } from './format.js';
 
 function bar(value) {
   const width = Math.max(0, Math.min(100, Number(value) || 0));
@@ -126,6 +126,59 @@ export function renderHealth(view) {
     <section class="card stats">${activity}</section>`;
 }
 
+/* ── food ────────────────────────────────────────────────────── */
+
+export function renderFood(view) {
+  const meals = view.meals
+    .map(
+      (meal) => `
+      <section class="card meal">
+        <h2>${esc(meal.meal)} <span class="muted">${meal.totals.calories} cal · ${meal.totals.protein} g</span></h2>
+        ${meal.items.length
+          ? meal.items
+              .map(
+                (item) => `
+          <div class="food-item">
+            <div class="food-main">
+              <strong>${esc(item.main_food || '(no main)')}</strong>
+              ${item.main_qty !== 1 ? ` × ${item.main_qty}` : ''}
+              ${item.kolambu ? `<span class="muted"> · ${esc(item.kolambu)}</span>` : ''}
+              ${item.side1 ? `<span class="muted"> · ${esc(item.side1)}</span>` : ''}
+              ${item.side2 ? `<span class="muted"> · ${esc(item.side2)}</span>` : ''}
+            </div>
+            <div class="muted">
+              ${item.time ? `${esc(item.time)} · ` : ''}${calories(item.calories)} cal · ${item.protein} g
+            </div>
+          </div>`
+              )
+              .join('')
+          : '<p class="muted">Nothing logged.</p>'}
+      </section>`
+    )
+    .join('');
+
+  const n = view.nutrition;
+  const status = view.empty
+    ? '<p class="muted">No food or nutrition record for this day.</p>'
+    : `<p class="status-line">${esc(n.status)}</p>`;
+
+  return `
+    <h2 class="view-title">Food · ${esc(view.date)}</h2>
+    <section class="card">
+      <h2>Nutrition ${n.source === 'computed' ? '<span class="muted">(computed)</span>' : ''}</h2>
+      <div class="dash-grid">
+        <div class="stat"><span class="stat-value">${calories(n.consumed)}</span><span class="muted">food</span></div>
+        <div class="stat"><span class="stat-value">${calories(n.target)}</span><span class="muted">target</span></div>
+        <div class="stat"><span class="stat-value">${calories(n.foodDeficit)}</span><span class="muted">food deficit</span></div>
+        <div class="stat"><span class="stat-value">${calories(n.workoutBurn)}</span><span class="muted">workout</span></div>
+        <div class="stat"><span class="stat-value">${calories(n.watchBurn)}</span><span class="muted">watch</span></div>
+        <div class="stat"><span class="stat-value">${calories(n.deficit)}</span><span class="muted">total deficit</span></div>
+      </div>
+      ${status}
+    </section>
+    ${meals}`;
+}
+
 /* ── notes ───────────────────────────────────────────────────── */
 
 export function renderNotes(view) {
@@ -150,6 +203,92 @@ export function renderNotes(view) {
     .join('');
 
   return `<h2 class="view-title">Notes · ${esc(view.date)}</h2>${categories}`;
+}
+
+/* ── reminders ───────────────────────────────────────────────── */
+
+export function renderReminders(view) {
+  const row = (item) => `
+    <div class="reminder">
+      <span class="reminder-icon">${item.icon}</span>
+      <div class="reminder-main">
+        <div><strong>${esc(item.title)}</strong></div>
+        <div class="muted">${esc(item.label)}${item.time ? ` · ${esc(item.time)}` : ''}${item.month && item.day ? ` · every ${item.day}/${item.month}` : ''}</div>
+        ${item.notes ? `<div class="muted">${esc(item.notes)}</div>` : ''}
+      </div>
+      <span class="reminder-distance ${item.days !== null && item.days < 0 ? 'past' : ''}">${esc(item.distance)}</span>
+    </div>`;
+
+  return `
+    <h2 class="view-title">Reminders · ${esc(view.date)}</h2>
+    <section class="card">
+      <h2>Upcoming</h2>
+      ${view.upcoming.length ? view.upcoming.map(row).join('') : '<p class="muted">Nothing upcoming.</p>'}
+    </section>
+    ${view.past.length
+      ? `<section class="card"><h2>Past</h2>${view.past.map(row).join('')}</section>`
+      : ''}`;
+}
+
+/* ── countdown ───────────────────────────────────────────────── */
+
+export function renderCountdown(view) {
+  const card = (item) => `
+    <div class="countdown ${item.past ? 'countdown-past' : ''}">
+      <span class="countdown-emoji">${esc(item.emoji || '⏳')}</span>
+      <div class="countdown-main">
+        <div class="countdown-title">${esc(item.title)}</div>
+        <div class="muted">${esc(item.label)}${item.status ? ` · ${esc(item.status)}` : ''}</div>
+        ${item.notes ? `<div class="muted">${esc(item.notes)}</div>` : ''}
+      </div>
+      <div class="countdown-days">
+        <span class="countdown-number">${item.daysLeft === null ? '—' : Math.abs(item.daysLeft)}</span>
+        <span class="muted">${item.daysLeft === null ? 'no date' : item.past ? 'days ago' : 'days left'}</span>
+      </div>
+    </div>`;
+
+  return `
+    <h2 class="view-title">Countdown · ${esc(view.date)}</h2>
+    <section class="card">
+      ${view.countdowns.length
+        ? view.countdowns.map(card).join('')
+        : '<p class="muted">No countdowns.</p>'}
+    </section>`;
+}
+
+/* ── aims ───────────────────────────────────────────────────── */
+
+export function renderAims(view) {
+  const card = (aim) => `
+    <section class="card aim">
+      <div class="aim-head">
+        <span class="countdown-emoji">${esc(aim.emoji || '🎯')}</span>
+        <div>
+          <div class="countdown-title">${esc(aim.title)}</div>
+          <div class="muted">
+            ${aim.countdown_title
+              ? `⏳ ${esc(aim.countdown_title)}${aim.countdown_deadline ? ` · ${esc(dateLabel(aim.countdown_deadline))}` : ''}`
+              : 'no countdown'}
+            ${aim.startLabel ? ` · started ${esc(aim.startLabel)}` : ''}
+          </div>
+        </div>
+        <span class="badge">${aim.entryCount}</span>
+      </div>
+      ${aim.notes ? `<p class="muted">${esc(aim.notes)}</p>` : ''}
+      ${aim.entries.length
+        ? `<ul class="aim-entries">${aim.entries
+            .map((entry) => `<li><span class="muted">${esc(entry.date)}</span> ${esc(entry.text || entry.type)}</li>`)
+            .join('')}</ul>`
+        : '<p class="muted">No entries yet.</p>'}
+    </section>`;
+
+  return `
+    <h2 class="view-title">Aims</h2>
+    ${view.aims.length ? view.aims.map(card).join('') : '<p class="empty">No aims.</p>'}`;
+}
+
+function dateLabelShort(iso) {
+  return String(iso || '');
 }
 
 /* ── dashboard ───────────────────────────────────────────────── */
@@ -215,14 +354,17 @@ export function renderDashboard(view) {
 
 export function renderView(routeView, route) {
   if (route.tab === 'health') return renderHealth(routeView.health);
+  if (route.tab === 'food') return renderFood(routeView.food);
   if (route.tab === 'notes') return renderNotes(routeView.notes);
+  if (route.tab === 'rem') return renderReminders(routeView.reminders);
+  if (route.tab === 'countdown') return renderCountdown(routeView.countdown);
+  if (route.tab === 'transform') return renderAims(routeView.aims);
   if (route.tab === 'dashboard') return renderDashboard(routeView.dashboard);
   if (route.tab === 'routine') return renderRoutine(routeView.routine);
 
   return `
     <h2 class="view-title">${esc(routeView.tabs.find((t) => t.active)?.label || route.tab)}</h2>
-    <p class="empty">This tab moves to the new UI in a later Phase 2 slice.
-    The Routine, Health, Notes and Dashboard tabs are live.</p>`;
+    <p class="empty">This tab moves to the new UI in a later Phase 2 slice.</p>`;
 }
 
 export function renderApp(routeView, route) {

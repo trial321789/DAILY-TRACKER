@@ -93,10 +93,12 @@ paths outside the root.
 | App shell, tab bar, hash routing, date picker | done |
 | Routine | done (grouped tasks, status cycling, abandon banner, streak) |
 | Health | done (habits with targets, activity stats) |
+| Food | done (meals, per-meal totals, stored/computed nutrition) |
 | Notes | done (categories, prefix statuses, progress) |
+| Reminders | done (upcoming/past, relative days, recurrence hint) |
+| Countdown | done (days left, past deadlines) |
+| Aims | done (countdown link, entries) |
 | Dashboard | done (streak, completion by head, nutrition, health, notes) |
-| Food | read-only placeholder (next slice) |
-| Reminders / Countdown / Aims | placeholders (next slices) |
 
 ## 7. Test coverage
 

@@ -206,6 +206,21 @@ export function createDemoRepository(tables) {
     nutrition: (iso) => (tables.nutrition_days || []).find((n) => n.date === iso) || null,
     workDay: (iso) => (tables.work_days || []).find((w) => w.date === iso) || null,
     timeSkips: (iso) => (tables.time_skips || []).filter((t) => t.date === iso),
+    calendarItems: () => (tables.calendar_items || []).slice(),
+    countdowns: () => (tables.countdowns || []).slice(),
+    aims: () =>
+      (tables.aims || []).map((aim) => {
+        const countdown = (tables.countdowns || []).find((c) => c.id === aim.countdown_id);
+        return {
+          ...aim,
+          countdown_title: countdown ? countdown.title : null,
+          countdown_deadline: countdown ? countdown.deadline : null
+        };
+      }),
+    aimEntries: (aimId) =>
+      (tables.aim_entries || [])
+        .filter((entry) => entry.aim_id === aimId)
+        .sort((a, b) => String(a.date).localeCompare(String(b.date))),
     setting,
     // writes (in-memory)
     saveEntry,

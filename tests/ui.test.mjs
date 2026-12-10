@@ -9,8 +9,9 @@ import {
   stripEmoji, calories, escapeHtml
 } from '../src/ui/format.js';
 import {
-  buildRoutineView, buildHealthView, buildNotesView,
-  buildDashboardView, buildRouteView
+  buildRoutineView, buildHealthView, buildNotesView, buildFoodView,
+  buildRemindersView, buildCountdownView, buildAimsView,
+  buildDashboardView, buildRouteView, relativeDays
 } from '../src/ui/view-model.js';
 import { renderApp } from '../src/ui/render.js';
 import { importBundle } from '../src/data/importers.js';
@@ -176,6 +177,88 @@ test('dashboard view combines streak, groups, health and notes', () => {
   assert.equal(view.health.water, 3);
   // positive 1/3, improve 0/1, learned 1/1, office 1/1
   assert.deepEqual(view.notes, { done: 3, total: 6, pct: 50 });
+});
+
+test('food view groups entries by meal and shows stored nutrition', () => {
+  const { repo } = demo();
+  const view = buildFoodView(repo, '2026-10-01');
+
+  const breakfast = view.meals.find((m) => m.meal === 'Breakfast');
+  const lunch = view.meals.find((m) => m.meal === 'Lunch');
+  assert.equal(breakfast.items.length, 1);
+  assert.equal(breakfast.totals.calories, 300);
+  assert.equal(lunch.items[0].kolambu, 'Sambar');
+
+  assert.deepEqual(view.totals, { calories: 800, protein: 20, count: 2 });
+  assert.equal(view.nutrition.source, 'stored');
+  assert.equal(view.nutrition.consumed, 800);
+  assert.equal(view.nutrition.deficit, 1700, 'stored total is preserved verbatim');
+  assert.equal(view.empty, false);
+});
+
+test('food view computes nutrition when no summary row exists', () => {
+  const { repo } = demo();
+  const view = buildFoodView(repo, '2026-12-10');
+
+  assert.equal(view.empty, true);
+  assert.equal(view.nutrition.source, 'computed');
+  assert.equal(view.nutrition.target, 2300);
+  assert.equal(view.nutrition.consumed, 0);
+  assert.ok(view.meals.every((m) => m.items.length === 0));
+});
+
+test('relative day labels read naturally', () => {
+  assert.equal(relativeDays(0), 'today');
+  assert.equal(relativeDays(1), 'tomorrow');
+  assert.equal(relativeDays(-1), 'yesterday');
+  assert.equal(relativeDays(5), 'in 5 days');
+  assert.equal(relativeDays(-3), '3 days ago');
+  assert.equal(relativeDays(null), '');
+});
+
+test('reminders split upcoming from past and keep type icons', () => {
+  const { repo } = demo();
+  const view = buildRemindersView(repo, '2026-12-10');
+
+  assert.equal(view.upcoming.length, 1);
+  assert.equal(view.upcoming[0].id, 'cal_2');
+  assert.equal(view.upcoming[0].distance, 'today');
+  assert.equal(view.upcoming[0].icon, '⏰');
+
+  assert.equal(view.past.length, 1);
+  assert.equal(view.past[0].id, 'cal_1');
+  assert.equal(view.past[0].icon, '🎂');
+  assert.equal(view.past[0].days, -70);
+});
+
+test('countdowns show whole days left and past deadlines', () => {
+  const { repo } = demo();
+
+  const view = buildCountdownView(repo, '2026-12-10');
+  assert.deepEqual(view.countdowns.map((c) => [c.id, c.daysLeft, c.past]), [
+    ['c1', 10, false],
+    ['c2', 36, false]
+  ]);
+
+  const later = buildCountdownView(repo, '2026-12-25');
+  assert.equal(later.countdowns[0].daysLeft, -5);
+  assert.equal(later.countdowns[0].past, true);
+});
+
+test('aims carry their countdown link and entries', () => {
+  const { repo } = demo();
+  const view = buildAimsView(repo);
+
+  const exam = view.aims.find((a) => a.id === 'a1');
+  assert.equal(exam.countdown_title, 'Exam');
+  assert.equal(exam.countdown_deadline, '2026-12-20');
+  assert.equal(exam.entryCount, 2);
+  assert.equal(exam.lastEntry.id, 'ae2');
+  assert.equal(exam.startLabel, 'Tue, 1 Dec 2026');
+
+  const unlinked = view.aims.find((a) => a.id === 'a2');
+  assert.equal(unlinked.countdown_title, null);
+  assert.equal(unlinked.entryCount, 0);
 });
 
 test('route view marks exactly one tab active and falls back to routine', () => {

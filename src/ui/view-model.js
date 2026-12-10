@@ -10,6 +10,9 @@
  */
 
 import { dateLabel, statusGlyph, statusLabel, pct, counter, progressText } from './format.js';
+import { MEALS, mealTotals } from '../domain/food.js';
+import { sumFoodEntries, nutritionDay } from '../domain/nutrition.js';
+import { parseISO, diffDays } from '../core/datetime.js';
 
 export const NOTE_LABELS = Object.freeze({
   positive: 'Positive',
@@ -128,6 +131,138 @@ export function buildNotesView(repo, iso) {
   };
 }
 
+/* ── food ─────────────────────────────────────────────────────── */
+
+export function buildFoodView(repo, iso) {
+  const entries = repo.foodEntries(iso);
+  const totals = sumFoodEntries(entries);
+
+  const meals = MEALS.map((meal) => {
+    const items = entries.filter((entry) => entry.meal === meal);
+    return { meal, items, totals: mealTotals(items) };
+  });
+
+  const stored = repo.nutrition(iso);
+  const computed = nutritionDay({ foodCalories: totals.calories });
+
+  const nutrition = stored
+    ? {
+        source: 'stored',
+        target: stored.target,
+        consumed: stored.food_consumed,
+        foodDeficit: stored.food_deficit,
+        workoutBurn: stored.workout_burn,
+        watchBurn: stored.watch_burn,
+        deficit: stored.total_deficit,
+        status: stored.status
+      }
+    : {
+        source: 'computed',
+        target: computed.target,
+        consumed: computed.foodConsumed,
+        foodDeficit: computed.foodDeficit,
+        workoutBurn: computed.workoutBurn,
+        watchBurn: computed.watchBurn,
+        deficit: computed.totalDeficit,
+        status: computed.status
+      };
+
+  return {
+    date: iso,
+    meals,
+    totals,
+    nutrition,
+    empty: entries.length === 0 && !stored
+  };
+}
+
+/* ── reminders ───────────────────────────────────────────────── */
+
+const REMINDER_ICONS = Object.freeze({
+  birthday: '🎂',
+  anniversary: '💍',
+  reminder: '⏰'
+});
+
+/** Human distance to a date: "today", "in 5 days", "3 days ago". */
+export function relativeDays(days) {
+  if (days === null || days === undefined) return '';
+  if (days === 0) return 'today';
+  if (days === 1) return 'tomorrow';
+  if (days === -1) return 'yesterday';
+  return days > 0 ? `in ${days} days` : `${-days} days ago`;
+}
+
+export function buildRemindersView(repo, iso) {
+  const today = parseISO(iso);
+
+  const items = repo
+    .calendarItems()
+    .map((item) => {
+      const date = parseISO(item.date);
+      const days = date ? diffDays(today, date) : null;
+      return {
+        ...item,
+        icon: REMINDER_ICONS[item.type] || '⏰',
+        days,
+        distance: relativeDays(days),
+        label: dateLabel(item.date)
+      };
+    })
+    .sort(
+      (a, b) =>
+        (a.date || '9999-99-99').localeCompare(b.date || '9999-99-99') ||
+        (a.time || '').localeCompare(b.time || '') ||
+        a.title.localeCompare(b.title)
+    );
+
+  return {
+    date: iso,
+    upcoming: items.filter((item) => item.days === null || item.days >= 0),
+    past: items.filter((item) => item.days !== null && item.days < 0)
+  };
+}
+
+/* ── countdown ───────────────────────────────────────────────── */
+
+export function buildCountdownView(repo, iso) {
+  const today = parseISO(iso);
+
+  const countdowns = repo
+    .countdowns()
+    .map((countdown) => {
+      const deadline = parseISO(countdown.deadline);
+      const daysLeft = deadline ? diffDays(today, deadline) : null;
+      return {
+        ...countdown,
+        daysLeft,
+        distance: relativeDays(daysLeft),
+        label: dateLabel(countdown.deadline),
+        past: daysLeft !== null && daysLeft < 0
+      };
+    })
+    .sort((a, b) => (a.deadline || '9999').localeCompare(b.deadline || '9999'));
+
+  return { date: iso, countdowns };
+}
+
+/* ── aims ──────────────────────────────────────────────────── */
+
+export function buildAimsView(repo) {
+  const aims = repo.aims().map((aim) => {
+    const entries = repo.aimEntries(aim.id);
+    return {
+      ...aim,
+      entries,
+      entryCount: entries.length,
+      lastEntry: entries.length ? entries[entries.length - 1] : null,
+      startLabel: dateLabel(aim.start_date)
+    };
+  });
+
+  return { aims };
+}
+
 /* ── dashboard ────────────────────────────────────────────────── */
 
 export function buildDashboardView(repo, iso) {
@@ -187,7 +322,11 @@ export function buildRouteView(repo, route) {
   }));
 
   if (tab === 'health') return { tab, tabs, health: buildHealthView(repo, date) };
+  if (tab === 'food') return { tab, tabs, food: buildFoodView(repo, date) };
   if (tab === 'notes') return { tab, tabs, notes: buildNotesView(repo, date) };
+  if (tab === 'rem') return { tab, tabs, reminders: buildRemindersView(repo, date) };
+  if (tab === 'countdown') return { tab, tabs, countdown: buildCountdownView(repo, date) };
+  if (tab === 'transform') return { tab, tabs, aims: buildAimsView(repo) };
   if (tab === 'dashboard') return { tab, tabs, dashboard: buildDashboardView(repo, date) };
   return { tab, tabs, routine: buildRoutineView(repo, date) };
 }

@@ -101,9 +101,9 @@ node tools/perf-baseline.mjs    # size + shape baseline
 Expected contract output: `RESULT: PASS (0 errors, 2 warnings)` — the
 warnings are intentional (see below).
 
-`node --test` runs 82 tests: 17 for the date layer, 4 for the contract,
+`node --test` runs 88 tests: 17 for the date layer, 4 for the contract,
 19 for the domain layer, 14 for migration/CLI, 14 for the repository and
-export round trip, plus 14 for the UI core.
+export round trip, plus 20 for the UI core.
 
 ---
 
@@ -114,9 +114,10 @@ node tools/serve.mjs
 # open http://localhost:8787/src/ui/
 ```
 
-Framework-free shell with Routine, Health, Notes and Dashboard screens,
-running on the fixture through an in-memory adapter. The same view
-models run on SQLite in production; see `docs/UI-ARCHITECTURE.md`.
+Framework-free shell with Routine, Health, Food, Notes, Reminders,
+Countdown, Aims and Dashboard screens, running on the fixture through an
+in-memory adapter. The same view models run on SQLite in production; see
+`docs/UI-ARCHITECTURE.md`.
 
 ---
 
