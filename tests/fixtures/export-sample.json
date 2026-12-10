@@ -1,0 +1,143 @@
+{
+  "meta": {
+    "app": "lifeos",
+    "formatVersion": 1,
+    "exportedAt": "2026-12-10T05:30:00.000Z",
+    "timeZone": "Asia/Kolkata",
+    "spreadsheetId": "fixture-sheet-id",
+    "spreadsheetName": "LifeOS Fixture"
+  },
+  "sheets": {
+    "MASTER DATA": {
+      "headers": ["Head", "Sub Category", "Area", "Planned Time", "Alternate Days", "Calories Burn", "Reference"],
+      "rows": [
+        ["Morning", "", "Wake up", "05:30 – 06:00", "", 20, "https://example.com/wake"],
+        ["Morning", "", "Bath", "06:00 – 06:15", "MON,WED", 10, ""],
+        ["Work", "", "Deep work", "09:00 – 11:00", "WeekA", 120, "https://example.com/deep"],
+        ["Health", "", "Walk", "18:00 – 18:30", "MON|WeekA", 80, ""]
+      ]
+    },
+    "MASTER TRACKER": {
+      "headers": ["Head", "Sub Category", "Area", "Type", "Alternate Days", "10-Dec-2026", "09-Dec-2026", "08-Dec-2026"],
+      "rows": [
+        ["Morning", "", "Wake up", "STATUS", "", "YES", "NO", "PARTIAL"],
+        ["Morning", "", "Wake up", "PLAN", "", "05:30 – 06:00", "05:30 – 06:00", "05:30 – 06:00"],
+        ["Morning", "", "Wake up", "ACTUAL", "", "05:40 – 06:00", "", "05:45 – 06:00"],
+        ["Morning", "", "Wake up", "REASON", "", "", "woke late", ""],
+        ["Morning", "", "Bath", "STATUS", "MON,WED", "YES", "YES", ""],
+        ["Morning", "", "Bath", "PLAN", "MON,WED", "06:00 – 06:15", "06:00 – 06:15", "06:00 – 06:15"],
+        ["Morning", "", "Bath", "ACTUAL", "MON,WED", "06:05 – 06:15", "06:02 – 06:15", ""],
+        ["Morning", "", "Bath", "REASON", "MON,WED", "", "", ""],
+        ["Work", "", "Deep work", "STATUS", "WeekA", "NO", "YES", "YES"],
+        ["Work", "", "Deep work", "PLAN", "WeekA", "09:00 – 11:00", "09:00 – 11:00", "09:00 – 11:00"],
+        ["Work", "", "Deep work", "ACTUAL", "WeekA", "", "09:10 – 11:00", "09:00 – 11:00"],
+        ["Work", "", "Deep work", "REASON", "WeekA", "meeting", "", ""],
+        ["", "", "", "", "", "", "", ""],
+        ["📊 SUMMARY", "", "", "", "", "", "", ""],
+        ["📊 SUMMARY", "TOTAL YES", "", "", "", "3", "2", "1"],
+        ["", "", "", "", "", "", "", ""],
+        ["📊 ABANDONED REASON", "—", "", "REASON", "", "", "Sick day", ""],
+        ["", "", "", "", "", "", "", ""],
+        ["", "", "", "", "", "", "", ""],
+        ["", "", "", "", "", "", "", ""],
+        ["🗄️  INACTIVE / ARCHIVED TASKS", "", "", "", "", "", "", ""],
+        ["", "", "", "", "", "", "", ""],
+        ["🗄️ Old", "Archive", "Old task", "STATUS", "", "YES", "", ""],
+        ["🗄️ Old", "Archive", "Old task", "PLAN", "", "07:00 – 07:30", "", ""],
+        ["🗄️ Old", "Archive", "Old task", "ACTUAL", "", "07:05 – 07:30", "", ""],
+        ["🗄️ Old", "Archive", "Old task", "REASON", "", "", "", ""]
+      ]
+    },
+    "WORK PLAN VS ACTUAL": {
+      "headers": ["Date", "DAY", "Planned Report", "Planned Occurrence", "Actual Report", "Actual Occurrence", "ADDITIONAL REPORT", "NOTES", "Skip"],
+      "rows": [
+        ["1-Oct-26", "Thu", "INPUT", "2", "INPUT", "2", "", "first day", ""],
+        ["2-Oct-26", "Fri", "TIME", "1", "INPUT", "1", "extra", "", "YES"],
+        ["31-Feb-2026", "Sat", "INPUT", "1", "", "", "", "", ""]
+      ]
+    },
+    "FOOD_CALORIES_DB": {
+      "headers": ["mealType", "name", "category", "subCategory", "", "calories", "protein", "defaultQty", "isDefault"],
+      "rows": [
+        ["Breakfast", "Idli", "Main", "", "", 150, 4, 2, "YES"],
+        ["Lunch", "Rice", "Main", "", "", 300, 6, 1, "YES"],
+        ["Lunch,Dinner", "Sambar", "Gravy", "Kolambu", "", 120, 5, 1, "YES"]
+      ]
+    },
+    "FOOD_LOG": {
+      "headers": ["Date", "Meal", "Slot", "Main Food", "Main Qty", "Kolambu", "Kolambu Qty", "Side 1", "Side 1 Qty", "Side 2", "Side 2 Qty", "Time", "Calories", "Protein"],
+      "rows": [
+        ["01-Oct-2026", "Breakfast", "main", "Idli", 2, "", "", "", "", "", "", "09.15", 300, 8],
+        ["01-Oct-2026", "Lunch", "main", "Rice", 1, "Sambar", 1, "", "", "", "", "13.00", 500, 12]
+      ]
+    },
+    "NUTRITION_SUMMARY": {
+      "headers": ["Date", "Target", "Food Consumed", "Food Deficit", "Workout Burn", "Total Deficit", "Status", "Watch Burn"],
+      "rows": [
+        ["01-Oct-2026", 2300, 800, 1500, 200, 1700, "🔥 ON TRACK", 60],
+        ["02-Oct-2026", 2300, 1800, 500, 0, 500, "🔥 ON TRACK", 0]
+      ]
+    },
+    "HEALTH_HABITS": {
+      "headers": ["Date", "WaterCount", "BreakCount", "HairCount", "FaceCount", "TeethCount", "WaterTarget", "BreakTarget", "HairTarget", "FaceTarget", "TeethTarget", "SavedAt", "CyclingM", "CyclingE", "Skipping", "Steps"],
+      "rows": [
+        ["10-Dec-2026", 3, 4, 1, 1, 2, 12, 15, 2, 2, 2, "2026-12-10T10:00:00.000Z", 0, 0, 0, 5000],
+        ["09-Dec-2026", 12, 15, 1, 1, 2, 12, 15, 2, 2, 2, "2026-12-09T10:00:00.000Z", 0, 0, 0, 8000]
+      ]
+    },
+    "HEALTH_LOG": {
+      "headers": ["Timestamp", "Date", "Type", "Value", "Source"],
+      "rows": [
+        ["2026-12-10T10:00:00.000Z", "10-Dec-2026", "WATER", 1, "app"],
+        ["2026-12-10T11:00:00.000Z", "10-Dec-2026", "BREAK", 1, "app"]
+      ]
+    },
+    "EVERYDAY_NOTES": {
+      "headers": ["Date", "Positive", "Improve", "Common", "Learned", "Office", "SavedAt"],
+      "rows": [
+        ["10-Dec-2026", "✓ Morning walk\n✕ Evening walk\n⊘ Skipped sugar\nNeutral thought", "✕ Sleep early", "", "✓ Learned SQLite WAL", "✓ Sent report", "2026-12-10T20:00:00.000Z"]
+      ]
+    },
+    "CALENDAR_ITEMS": {
+      "headers": ["ID", "Type", "Date", "Time", "Month", "Day", "Title", "Notes", "RemindMin", "Status", "LastYear", "EventId", "UpdatedAt"],
+      "rows": [
+        ["cal_1", "birthday", "'01-Oct-2026", "09.00", 10, 1, "Alice", "", 1440, "", 2025, "evt_1", "2026-12-01T00:00:00.000Z"],
+        ["cal_2", "reminder", "10-Dec-2026", "18:30", "", "", "Pay bill", "", 15, "", 0, "", ""]
+      ]
+    },
+    "COUNTDOWNS": {
+      "headers": ["ID", "Emoji", "Title", "Deadline", "Notes", "Status", "CreatedAt", "UpdatedAt"],
+      "rows": [
+        ["c1", "📝", "Exam", "20-Dec-2026", "", "active", "2026-12-01T00:00:00.000Z", "2026-12-01T00:00:00.000Z"],
+        ["c2", "✈️", "Trip", "2027-01-15", "", "active", "2026-12-02T00:00:00.000Z", "2026-12-02T00:00:00.000Z"]
+      ]
+    },
+    "AIMS": {
+      "headers": ["ID", "Emoji", "Title", "Notes", "StartDate", "CreatedAt"],
+      "rows": [
+        ["a1", "🎯", "Exam", "pass", "01-Dec-2026", "2026-12-01T00:00:00.000Z"],
+        ["a2", "🎯", "Unlinked", "", "", "2026-12-02T00:00:00.000Z"]
+      ]
+    },
+    "AIM_ENTRIES": {
+      "headers": ["ID", "AimID", "Date", "Type", "Text", "CreatedAt"],
+      "rows": [
+        ["ae1", "a1", "05-Dec-2026", "step", "Finish chapter 1", "2026-12-05T00:00:00.000Z"],
+        ["ae2", "a1", "06-Dec-2026", "note", "Feeling good", "2026-12-06T00:00:00.000Z"],
+        ["ae3", "missing", "07-Dec-2026", "step", "orphan", "2026-12-07T00:00:00.000Z"]
+      ]
+    },
+    "STREAK_LOG": {
+      "headers": ["Date", "Manual", "At"],
+      "rows": [
+        ["09-Dec-2026", "NO", "2026-12-09T21:00:00.000Z"]
+      ]
+    },
+    "TIME_SKIPS": {
+      "headers": ["ID", "Date", "FromTime", "ToTime", "Title", "Notes", "CreatedAt"],
+      "rows": [
+        ["s1", "'10-Dec-2026", "09.00", "10.30", "Meeting", "", "2026-12-10T08:00:00.000Z"]
+      ]
+    }
+  }
+}

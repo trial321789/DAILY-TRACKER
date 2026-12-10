@@ -4,10 +4,13 @@ A personal life tracker (routine, health, food, notes, reminders,
 countdowns, goals) that runs as a single HTML page against a Google
 Apps Script backend and a Google Spreadsheet.
 
-**Status: Phase 0 complete.** The app is being productised into a
-standalone, offlinable, sellable app. Nothing about the running app has
-changed yet — Phase 0 added tests, docs, tooling and one bug fix to the
-local change pipeline.
+**Status: Phase 1 complete.** Phase 0 stabilised the repo; Phase 1 adds
+the v1 SQLite schema, a Sheets→SQLite migration with rejects/parity
+reporting, and a tested pure domain layer. The live app is untouched and
+still runs against Apps Script. Nothing has been pushed.
+
+> The new product code is in `src/`; the running app is still
+> `index.html` + `Code.js`. Phase 2 connects the two.
 
 ---
 
@@ -23,14 +26,36 @@ changes.txt           FIND/REPLACE blocks consumed by apply_changes.py
 apply_changes.py      Applies changes.txt, backs up, optionally commits/pushes
 run.bat               Windows one-click: dry-run → apply → GitHub → clasp
 
-src/core/             New product code (no dependencies)
+src/core/             Product code (no dependencies)
   datetime.js         Canonical date/time layer (pure, tested)
+src/data/             v1 storage layer
+  schema.sql          SQLite DDL + derived views
+  values.js           Defensive legacy cell coercion
+  ids.js              Deterministic ids (legacy ids preserved)
+  importers.js        Sheet rows → entities, with rejects/warnings
+  tables.js           Column order + insert/delete order
+  sqlite.js           node:sqlite writer, transactions, checks
+  migrate.js          Import → write → validate → parity report
+src/domain/           Pure business rules
+  schedule.js         Alternate days + legacy week parity
+  tracker.js          Completion %, grouped by head
+  streak.js           70% threshold, 30-day window, overrides
+  nutrition.js        Target/deficits/status bands
+  burn.js             Workout + watch burn
+  food.js             Meal slots + catalogue defaults
+  notes.js            Status-prefix round-trip + progress
+migration/            Git-ignored: real exports, lifeos.db, reports
 tests/                Node built-in test runner, no npm install
   datetime.test.mjs
   contract.test.mjs
+  domain.test.mjs
+  migrate.test.mjs
+  fixtures/export-sample.json
 tools/
   check-contract.mjs  Static frontend↔backend API drift checker
   perf-baseline.mjs   Size / shape / throughput measurements
+  migrate.mjs         Export bundle → SQLite CLI (--dry-run/--strict)
+  appsscript/export.gs  One-off sheet exporter (paste, do not clasp push)
 docs/                 See the index at the bottom
 ```
 
@@ -62,7 +87,40 @@ node tools/perf-baseline.mjs    # size + shape baseline
 Expected contract output: `RESULT: PASS (0 errors, 2 warnings)` — the
 warnings are intentional (see below).
 
-`node --test` runs 21 tests: 17 for the date layer, 4 for the contract.
+`node --test` runs 54 tests: 17 for the date layer, 4 for the contract,
+19 for the domain layer and 14 for migration/CLI.
+
+---
+
+## Migrating real data (Phase 1)
+
+One-time flow; all output stays local and `migration/` is git-ignored.
+
+```powershell
+# 1. Paste tools/appsscript/export.gs into the bound Apps Script project,
+#    run exportAllData(), download the JSON it links, save it as:
+#    migration/lifeos-export.json
+
+# 2. Validate without writing
+node tools/migrate.mjs --export migration/lifeos-export.json --dry-run
+
+# 3. Write the database and the rejects report
+node tools/migrate.mjs --export migration/lifeos-export.json `
+  --out migration/lifeos.db `
+  --rejects migration/rejects.csv `
+  --report migration/report.json
+```
+
+The CLI prints row counts, date ranges, warnings, rejects, six
+validation checks and a parity block (completion %, streak, nutrition
+averages, notes progress) computed from the database via `src/domain/`.
+Compare those numbers with the old dashboard before trusting the
+migration. Re-running is idempotent.
+
+`--strict` exits 2 if any row is rejected, so a cleaned-up sheet can be
+required to import with zero rejects.
+
+Full contract and decisions: `docs/SCHEMA.md`.
 
 ---
 
@@ -122,15 +180,18 @@ auth. The contract checker warns about it on every run on purpose.
 
 ---
 
-## Known issues carried into Phase 1
+## Known issues in the live app
 
-These are documented, not fixed, so the live app stays stable.
+These are documented, not fixed, so the live app stays stable. Where a
+v1 decision resolves one, it is noted.
 
 1. `ensure-today-column` is called by a UI button but has **no backend
    `case`** — the button always fails. Allow-listed in the contract
    checker.
 2. UI advertises health targets 27/9/2/2/2; `saveMicroHabits()` hard-codes
-   12/15/2/2/2. The UI and the stored data disagree.
+   12/15/2/2/2. The UI and the stored data disagree. v1 keeps the
+   historical per-day targets and seeds the product targets in
+   `settings` (`docs/SCHEMA.md` §3).
 3. `WORK_REPORT_OPTIONS` is duplicated in `Code.js` and `index.html`;
    same items, different order. The checker enforces set equality.
 4. Calendar sync runs on every POST, including unrelated saves.
@@ -140,6 +201,8 @@ These are documented, not fixed, so the live app stays stable.
    state — a stale client can wipe the list.
 7. No service worker, no manifest, no IndexedDB: no offline mode.
 8. `HEALTH_LOG` grows without bound.
+9. AIMS joined COUNTDOWNS by title; renaming a countdown orphaned the
+   aim. **Resolved in v1** by `aims.countdown_id`.
 
 Full detail: `docs/DATA-INVENTORY.md` §6 and `docs/DATE-FORMATS.md` §4.
 
@@ -152,6 +215,7 @@ Full detail: `docs/DATA-INVENTORY.md` §6 and `docs/DATE-FORMATS.md` §4.
 | `docs/DATA-INVENTORY.md` | Every sheet, column, storage layer and data-quality issue. The migration input. |
 | `docs/API-CONTRACT.md` | All 35 actions, request/response shapes, caching, failure modes. |
 | `docs/DATE-FORMATS.md` | Accepted formats, legacy semantics to preserve, the 10 known date defects, migration mapping. |
+| `docs/SCHEMA.md` | v1 SQLite tables, ids, invariants, rejects/warnings, migration runbook, deferred work. |
 | `docs/PERFORMANCE-BASELINE.md` | Measured sizes/counts, where latency comes from, prioritised fixes, product budgets. |
 | `docs/PRODUCT-ROADMAP.md` | Phase 1–7 plan, decision gates, pricing hypothesis, risks. |
 
@@ -169,5 +233,18 @@ Full detail: `docs/DATA-INVENTORY.md` §6 and `docs/DATE-FORMATS.md` §4.
 - [x] `package.json` scripts with zero dependencies.
 - [x] No behaviour change to the live app; nothing pushed.
 
-Next: Phase 1 — schema + exporter + domain layer
+## Phase 1 checklist
+
+- [x] v1 SQLite schema covering all 15 sheets + settings (`schema.sql`).
+- [x] Legacy→v1 importers with deterministic ids; legacy ids preserved.
+- [x] Unmatched rows written to `migration/rejects.csv`; warnings aggregated.
+- [x] `aims.countdown_id` FK replaces the title join.
+- [x] Domain layer ported exactly: schedule/week parity, completion, 70%
+      streak, nutrition bands, burn rounding, food slots, note prefixes.
+- [x] Migration CLI with `--dry-run`, `--strict`, `--report`, idempotent.
+- [x] Validation checks + parity report computed from the database.
+- [x] 53 tests passing, zero dependencies.
+- [x] Live app unchanged; nothing pushed.
+
+Next: Phase 2 — UI rebuild on top of the repository layer
 (`docs/PRODUCT-ROADMAP.md` §3).

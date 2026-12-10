@@ -1,8 +1,9 @@
 # Product Roadmap — LifeOS Tracker
 
 > From a single-user Apps Script app to a sellable product.
-> Phase 0 is complete (see `README.md`). This document is the plan for
-> Phases 1–7 and the decisions that gate them.
+> Phases 0 and the schema/migration/domain part of Phase 1 are complete
+> (see `README.md` and `docs/SCHEMA.md`). This document is the plan for
+> the rest of Phases 1–7 and the decisions that gate them.
 
 ---
 
@@ -58,33 +59,43 @@ Exit criteria, all met:
 
 - [x] Git repo + `v0-personal` baseline tag.
 - [x] `apply_changes.py` no longer depends on a hardcoded path.
-- [x] Data inventory of all 13 sheets + 4 calendars.
+- [x] Data inventory of all 15 sheets + 4 calendars.
 - [x] API contract documented and machine-checked (35 backend actions).
 - [x] Canonical date/time module with 17 tests.
 - [x] Static performance baseline with a reproducible script.
 - [x] `clasp push` restricted to the 3 deployable files.
 
-### Phase 1 — Domain extraction + local database
+### Phase 1 — Domain extraction + local database (schema/migration/domain done)
 
 Goal: the same features, running on SQLite, with the UI still able to
 talk to the old backend during the transition.
 
-1. Define the v1 schema (`docs/DATA-INVENTORY.md` is the input).
-2. Build a migration script: Sheets → JSON → SQLite, with rejects
-   written to `migration/rejects.csv`.
-3. Implement the domain layer as pure modules in `src/domain/`
-   (streaks, completion, nutrition totals, schedule/visibility, burn).
-   Port the existing algorithms, including the legacy week parity.
-4. Implement `Repository` over SQLite (Capacitor SQLite on device,
-   `sql.js`/wa-sqlite in the browser for dev).
-5. Add an import/export path so the author can keep using the old app
-   until the new one reaches parity.
+Done:
 
-Exit: the new app loads a real export, shows correct numbers for 4
-sample weeks, and passes a parity test against the old dashboard.
+1. [x] Define the v1 schema — `src/data/schema.sql`, documented in
+   `docs/SCHEMA.md`; all 15 legacy sheets mapped, plus `settings`.
+2. [x] Migration: Sheets → JSON → SQLite. `tools/appsscript/export.gs`
+   produces the bundle; `tools/migrate.mjs` writes the DB, rejects to
+   `migration/rejects.csv`, and a parity report.
+3. [x] Domain layer as pure modules in `src/domain/` — schedule/legacy
+   week parity, completion, streaks, nutrition, burn, food slots, notes.
+   Ported from the legacy algorithms and locked by tests.
+4. [ ] `Repository` interface over SQLite (Capacitor SQLite on device,
+   wa-sqlite/OPFS in the browser). The Node writer exists; the runtime
+   driver is the Phase 1→2 bridge.
+5. [ ] Import/export path so the author can keep using the old app until
+   the new one reaches parity. Import is done; export back to the legacy
+   wire format is still open.
+
+Exit (partially verified): the migration loads a real export, passes six
+database invariants, and reproduces dashboard completion/streak from the
+migrated data. "Four sample weeks shown in the new UI" waits on Phase 2,
+because there is no new UI yet.
 
 **Decision gate:** SQLite driver choice (Capacitor SQLite vs.
 wa-sqlite + OPFS). Default: Capacitor SQLite on device, OPFS in browser.
+`node:sqlite` is used for the CLI/tests so the migration itself has zero
+dependencies.
 
 ### Phase 2 — UI rebuild
 
@@ -198,18 +209,28 @@ Phase 0 ──► Phase 1 ──► Phase 2 ──► Phase 4 ──► Phase 5
 
 ---
 
-## 6. What Phase 0 deliberately did not do
+## 6. Scope guard
 
-- No change to `index.html` or `Code.js` behaviour — the live app still
-  works exactly as before.
-- No push to GitHub or clasp.
-- No dependency added to `package.json`.
-- No decision locked for Phase 2's UI framework.
+Phase 0 deliberately did not:
+
+- change `index.html` or `Code.js` behaviour — the live app still works
+  exactly as before;
+- push to GitHub or clasp;
+- add a dependency to `package.json`;
+- lock Phase 2's UI framework.
+
+Phase 1 deliberately did not:
+
+- wire a runtime SQLite driver into the UI (the Node writer is done);
+- build export back to the legacy sheet format;
+- add tombstones/sync (Phase 3);
+- touch the live app.
 
 ---
 
 ## 7. Next action
 
-Start Phase 1 with the schema and the exporter, because both are
-reversible and both de-risk every later phase. Do not start the UI
-rebuild until a real export round-trips with matching numbers.
+Start Phase 2 with the repository interface and one vertical slice
+(Routine tab) rather than all eight tabs. A real export already
+round-trips with matching numbers; the remaining risk is the runtime
+driver, so prove it on one screen before rebuilding the rest.
