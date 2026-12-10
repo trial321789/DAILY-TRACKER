@@ -396,6 +396,11 @@ test('demo writes mutate only the in-memory tables', () => {
   assert.equal(repo.countdowns().find((c) => c.id === countdown.id).status, 'done');
   repo.deleteCountdown(countdown.id);
   assert.equal(repo.countdowns().length, 2);
+
+  const reminder = repo.saveCalendarItem({ title: 'Demo reminder', date: '2027-01-01' });
+  assert.equal(repo.calendarItems().length, 3);
+  repo.deleteCalendarItem(reminder.id);
+  assert.equal(repo.calendarItems().length, 2);
 });
 
 test('abandon and health controls render for each state', () => {
@@ -430,4 +435,11 @@ test('abandon and health controls render for each state', () => {
   assert.match(countdown, /data-form="countdown-save"/);
   assert.match(countdown, /data-action="countdown-delete"/);
   assert.match(countdown, /data-action="countdown-status"/);
+
+  const reminders = renderApp(
+    buildRouteView(repo, { tab: 'rem', date: '2026-12-10' }),
+    { tab: 'rem', date: '2026-12-10' }
+  );
+  assert.match(reminders, /data-form="calendar-save"/);
+  assert.match(reminders, /data-action="calendar-delete"/);
 });

@@ -236,6 +236,18 @@ root.addEventListener('click', async (event) => {
     } catch (error) {
       showError(error);
     }
+    return;
+  }
+
+  if (action === 'calendar-delete') {
+    const { repo } = store.get();
+    try {
+      clearError();
+      await repo.deleteCalendarItem(target.dataset.id);
+      store.set({ revision: store.get().revision + 1 });
+    } catch (error) {
+      showError(error);
+    }
   }
 });
 
@@ -320,6 +332,29 @@ root.addEventListener('submit', async (event) => {
     try {
       clearError();
       await repo.saveCountdown(input);
+      store.set({ revision: store.get().revision + 1 });
+    } catch (error) {
+      showError(error);
+    }
+    return;
+  }
+
+  if (form.dataset.form === 'calendar-save') {
+    const data = new FormData(form);
+    const item = {
+      type: String(data.get('type') || 'reminder'),
+      title: String(data.get('title') || '').trim(),
+      date: String(data.get('date') || ''),
+      time: String(data.get('time') || ''),
+      notes: String(data.get('notes') || '').trim(),
+      remind_min: Number(data.get('remind_min')) || 0
+    };
+    if (!item.title) return;
+    if (form.dataset.id) item.id = form.dataset.id;
+
+    try {
+      clearError();
+      await repo.saveCalendarItem(item);
       store.set({ revision: store.get().revision + 1 });
     } catch (error) {
       showError(error);

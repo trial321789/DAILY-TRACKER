@@ -13,8 +13,8 @@
  */
 
 import { isoDate, clock, text, upper, num } from '../data/values.js';
-import { slugifyArea, trackerEntryId, noteItemId, foodEntryId, workDayId } from '../data/ids.js';
-import { isoToDMY } from '../core/datetime.js';
+import { slugifyArea, trackerEntryId, noteItemId, foodEntryId, workDayId, makeId } from '../data/ids.js';
+import { isoToDMY, parseClock, formatDotTime } from '../core/datetime.js';
 import { completionFromStatuses, completionByHead } from '../domain/tracker.js';
 import { nutritionDay, sumFoodEntries } from '../domain/nutrition.js';
 import { watchBurn } from '../domain/burn.js';
@@ -553,6 +553,52 @@ export function createLegacyRepository(api, options = {}) {
     return reloadCountdowns();
   }
 
+  const calendarItemToLegacy = (item) => {
+    const time = parseClock(item.time);
+    return {
+      id: item.id,
+      type: item.type,
+      date: item.date ? isoToDMY(item.date) : '',
+      time: time ? formatDotTime(time) : '',
+      month: item.month,
+      day: item.day,
+      title: item.title,
+      notes: item.notes,
+      remindMin: item.remind_min,
+      status: item.status,
+      lastYear: item.last_year,
+      eventId: item.event_id
+    };
+  };
+
+  async function saveCalendarItem(item) {
+    const list = calendarItems();
+    const index = list.findIndex((entry) => entry.id === item.id);
+    const row = {
+      id: item.id || makeId('cal', now()),
+      type: 'reminder', date: '', time: '', month: null, day: null,
+      title: '', notes: '', remind_min: 15, status: '', last_year: 0,
+      event_id: '',
+      ...(index >= 0 ? list[index] : {}),
+      ...item
+    };
+    if (index >= 0) list[index] = row;
+    else list.push(row);
+
+    const legacy = list.map(calendarItemToLegacy);
+    await api.saveCalendarItems(date, legacy);
+    if (payload) payload.calendarItems = legacy;
+    return row;
+  }
+
+  async function deleteCalendarItem(id) {
+    const legacy = calendarItems()
+      .filter((item) => item.id !== id)
+      .map(calendarItemToLegacy);
+    await api.saveCalendarItems(date, legacy);
+    if (payload) payload.calendarItems = legacy;
+  }
+
   return {
     // meta
     get date() { return date; },
@@ -596,6 +642,8 @@ export function createLegacyRepository(api, options = {}) {
     deleteFoodEntry,
     saveCountdown,
     deleteCountdown,
-    setCountdownStatus
+    setCountdownStatus,
+    saveCalendarItem,
+    deleteCalendarItem
   };
 }

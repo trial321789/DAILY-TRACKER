@@ -239,6 +239,26 @@ export function createDemoRepository(tables) {
     if (countdown) countdown.status = status;
   };
 
+  const saveCalendarItem = (item) => {
+    tables.calendar_items = tables.calendar_items || [];
+    const index = tables.calendar_items.findIndex((entry) => entry.id === item.id);
+    const row = {
+      id: item.id || makeId('cal', tables.calendar_items.length + 1),
+      type: 'reminder', date: '', time: '', month: null, day: null,
+      title: '', notes: '', remind_min: 15, status: '', last_year: 0,
+      event_id: '',
+      ...(index >= 0 ? tables.calendar_items[index] : {}),
+      ...item
+    };
+    if (index >= 0) tables.calendar_items[index] = row;
+    else tables.calendar_items.push(row);
+    return row;
+  };
+
+  const deleteCalendarItem = (id) => {
+    tables.calendar_items = (tables.calendar_items || []).filter((item) => item.id !== id);
+  };
+
   return {
     // reads
     tasks,
@@ -287,6 +307,8 @@ export function createDemoRepository(tables) {
     deleteFoodEntry,
     saveCountdown,
     deleteCountdown,
-    setCountdownStatus
+    setCountdownStatus,
+    saveCalendarItem,
+    deleteCalendarItem
   };
 }

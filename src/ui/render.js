@@ -246,6 +246,21 @@ export function renderNotes(view) {
 /* ── reminders ───────────────────────────────────────────────── */
 
 export function renderReminders(view) {
+  const fields = (item = {}, id = '') => `
+    <form data-form="calendar-save" ${id ? `data-id="${esc(id)}"` : ''}>
+      <select name="type">
+        ${['reminder', 'birthday', 'anniversary']
+          .map((type) => `<option value="${type}" ${item.type === type ? 'selected' : ''}>${type}</option>`)
+          .join('')}
+      </select>
+      <input name="title" value="${esc(item.title || '')}" placeholder="Title" required maxlength="120">
+      <input name="date" type="date" value="${esc(item.date || '')}">
+      <input name="time" type="time" value="${esc(item.time || '')}">
+      <input name="notes" value="${esc(item.notes || '')}" placeholder="Notes" maxlength="300">
+      <input name="remind_min" type="number" min="0" step="1" value="${item.remind_min ?? 15}" aria-label="Minutes before">
+      <button type="submit">Save</button>
+    </form>`;
+
   const row = (item) => `
     <div class="reminder">
       <span class="reminder-icon">${item.icon}</span>
@@ -253,8 +268,15 @@ export function renderReminders(view) {
         <div><strong>${esc(item.title)}</strong></div>
         <div class="muted">${esc(item.label)}${item.time ? ` · ${esc(item.time)}` : ''}${item.month && item.day ? ` · every ${item.day}/${item.month}` : ''}</div>
         ${item.notes ? `<div class="muted">${esc(item.notes)}</div>` : ''}
+        <div class="row-actions">
+          <span class="reminder-distance ${item.days !== null && item.days < 0 ? 'past' : ''}">${esc(item.distance)}</span>
+          <button data-action="calendar-delete" data-id="${esc(item.id)}">🗑 Delete</button>
+        </div>
+        <details class="inline-edit">
+          <summary>Edit</summary>
+          ${fields(item, item.id)}
+        </details>
       </div>
-      <span class="reminder-distance ${item.days !== null && item.days < 0 ? 'past' : ''}">${esc(item.distance)}</span>
     </div>`;
 
   return `
@@ -265,7 +287,11 @@ export function renderReminders(view) {
     </section>
     ${view.past.length
       ? `<section class="card"><h2>Past</h2>${view.past.map(row).join('')}</section>`
-      : ''}`;
+      : ''}
+    <section class="card">
+      <h2>Add reminder</h2>
+      <div class="inline-edit">${fields()}</div>
+    </section>`;
 }
 
 /* ── countdown ───────────────────────────────────────────────── */

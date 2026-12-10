@@ -570,13 +570,16 @@ export function createRepository(db, options = {}) {
     },
 
     saveCalendarItem(item) {
-      if (!item || !item.id) throw new Error('saveCalendarItem needs an id');
-      const existing = plain(get(db, 'SELECT * FROM calendar_items WHERE id = ?', item.id)) || {};
+      const input = item || {};
+      const id = input.id || makeId('cal', now());
+      const existing = plain(get(db, 'SELECT * FROM calendar_items WHERE id = ?', id)) || {};
       const row = {
+        id,
         type: 'reminder', date: '', time: '', month: null, day: null, title: '',
         notes: '', remind_min: 15, status: '', last_year: 0, event_id: '',
         ...existing,
-        ...item,
+        ...input,
+        id,
         updated_at: now()
       };
       upsert(db, 'calendar_items', row);

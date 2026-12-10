@@ -177,7 +177,8 @@ const LEGACY = {
   'unabandon-day': { status: 'success' },
   'save-tracker': { status: 'success' },
   'save-health-habits': { status: 'success', water: 6 },
-  'save-notes': { status: 'success' }
+  'save-notes': { status: 'success' },
+  'save-calendar-items': { status: 'success' }
 };
 
 async function live() {
@@ -327,6 +328,18 @@ test('legacy writes send the full legacy payloads', async () => {
     fetchImpl.calls.find((c) => c.body.action === 'countdown-delete').body.data,
     { id: 'c1' }
   );
+
+  await repo.saveCalendarItem({ id: 'cal_1', title: 'Alice edited', date: '2026-10-01', time: '09:00' });
+  const calendarSave = fetchImpl.calls.find((c) => c.body.action === 'save-calendar-items');
+  assert.equal(calendarSave.body.data.items.length, 1, 'the whole list is sent');
+  assert.equal(calendarSave.body.data.items[0].title, 'Alice edited');
+  assert.equal(calendarSave.body.data.items[0].date, '01-Oct-2026');
+  assert.equal(calendarSave.body.data.items[0].time, '09.00');
+  assert.equal(calendarSave.body.data.items[0].month, 10, 'unspecified fields survive');
+
+  await repo.deleteCalendarItem('cal_1');
+  const calendarCalls = fetchImpl.calls.filter((c) => c.body.action === 'save-calendar-items');
+  assert.equal(calendarCalls.at(-1).body.data.items.length, 0);
 });
 
 test('legacy reads for another date return empty, not stale data', async () => {
