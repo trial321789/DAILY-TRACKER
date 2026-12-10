@@ -11,7 +11,7 @@
  * same fixture the migration tests use.
  */
 
-import { trackerEntryId, noteItemId, foodEntryId } from '../data/ids.js';
+import { trackerEntryId, noteItemId, foodEntryId, makeId } from '../data/ids.js';
 import { completionFromStatuses, completionByHead } from '../domain/tracker.js';
 import { buildStreakWindow } from '../domain/streak.js';
 import { noteProgress } from '../domain/notes.js';
@@ -212,6 +212,33 @@ export function createDemoRepository(tables) {
     tables.food_entries = (tables.food_entries || []).filter((entry) => entry.id !== id);
   };
 
+  const saveCountdown = (input = {}) => {
+    tables.countdowns = tables.countdowns || [];
+    const index = input.id
+      ? tables.countdowns.findIndex((countdown) => countdown.id === input.id)
+      : -1;
+    const existing = index >= 0 ? tables.countdowns[index] : {};
+    const row = {
+      id: input.id || makeId('cd', tables.countdowns.length + 1),
+      emoji: '', title: '', deadline: '', notes: '', status: '',
+      created_at: now(), updated_at: now(),
+      ...existing,
+      ...input
+    };
+    if (index >= 0) tables.countdowns[index] = row;
+    else tables.countdowns.push(row);
+    return row;
+  };
+
+  const deleteCountdown = (id) => {
+    tables.countdowns = (tables.countdowns || []).filter((countdown) => countdown.id !== id);
+  };
+
+  const setCountdownStatus = (id, status) => {
+    const countdown = (tables.countdowns || []).find((item) => item.id === id);
+    if (countdown) countdown.status = status;
+  };
+
   return {
     // reads
     tasks,
@@ -257,6 +284,9 @@ export function createDemoRepository(tables) {
     saveHealth,
     saveNotes,
     addFoodEntry,
-    deleteFoodEntry
+    deleteFoodEntry,
+    saveCountdown,
+    deleteCountdown,
+    setCountdownStatus
   };
 }

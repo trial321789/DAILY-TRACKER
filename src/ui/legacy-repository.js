@@ -14,6 +14,7 @@
 
 import { isoDate, clock, text, upper, num } from '../data/values.js';
 import { slugifyArea, trackerEntryId, noteItemId, foodEntryId, workDayId } from '../data/ids.js';
+import { isoToDMY } from '../core/datetime.js';
 import { completionFromStatuses, completionByHead } from '../domain/tracker.js';
 import { nutritionDay, sumFoodEntries } from '../domain/nutrition.js';
 import { watchBurn } from '../domain/burn.js';
@@ -380,6 +381,14 @@ export function createLegacyRepository(api, options = {}) {
     return workRows;
   }
 
+  async function reloadCountdowns() {
+    const result = await api.countdownLoad(date);
+    countdownRows = (result && result.items) || [];
+    return countdowns();
+  }
+
+  const toLegacyDeadline = (iso) => (iso ? isoToDMY(iso) : '');
+
   /* ── writes ───────────────────────────────────────────────── */
 
   const submissionFromEntry = (entry) => ({
@@ -524,6 +533,26 @@ export function createLegacyRepository(api, options = {}) {
     if (payload) payload.foodLog = legacy;
   }
 
+  async function saveCountdown(input = {}) {
+    await api.countdownSave(date, {
+      id: input.id,
+      title: input.title || '',
+      deadline: toLegacyDeadline(input.deadline),
+      notes: input.notes || ''
+    });
+    return reloadCountdowns();
+  }
+
+  async function deleteCountdown(id) {
+    await api.countdownDelete(date, id);
+    return reloadCountdowns();
+  }
+
+  async function setCountdownStatus(id, status) {
+    await api.countdownStatus(date, id, status);
+    return reloadCountdowns();
+  }
+
   return {
     // meta
     get date() { return date; },
@@ -564,6 +593,9 @@ export function createLegacyRepository(api, options = {}) {
     saveHealth,
     saveNotes,
     addFoodEntry,
-    deleteFoodEntry
+    deleteFoodEntry,
+    saveCountdown,
+    deleteCountdown,
+    setCountdownStatus
   };
 }

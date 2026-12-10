@@ -292,6 +292,28 @@ test('streak uses overrides and the 30-day window ending on the given date', () 
 
 /* ── aggregates + export ──────────────────────────────────────── */
 
+test('countdowns can be saved, toggled and deleted', () => {
+  const { repo, close } = setup();
+
+  const created = repo.saveCountdown({ title: 'Launch', deadline: '2027-03-01', notes: 'ship' });
+  assert.match(created.id, /^cd_/);
+  assert.equal(repo.countdowns().length, 3);
+
+  repo.setCountdownStatus(created.id, 'done');
+  assert.equal(repo.countdowns().find((c) => c.id === created.id).status, 'done');
+
+  repo.saveCountdown({ id: created.id, title: 'Launch v2' });
+  const updated = repo.countdowns().find((c) => c.id === created.id);
+  assert.equal(updated.title, 'Launch v2');
+  assert.equal(updated.status, 'done', 'unspecified fields survive');
+  assert.equal(updated.deadline, '2027-03-01');
+
+  repo.deleteCountdown(created.id);
+  assert.equal(repo.countdowns().length, 2);
+
+  close();
+});
+
 test('day and dashboard aggregate the same numbers as the individual calls', () => {
   const { repo, close } = setup();
   const date = '2026-12-10';

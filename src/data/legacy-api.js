@@ -70,6 +70,9 @@ export function createLegacyApi({ url, fetchImpl = globalThis.fetch } = {}) {
     streakToggle: (date, force) => call('streak-toggle', date, force ? { force } : {}),
 
     countdownLoad: (date) => call('countdown-load', date, {}),
+    countdownSave: (date, data) => call('countdown-save', date, data),
+    countdownDelete: (date, id) => call('countdown-delete', date, { id }),
+    countdownStatus: (date, id, status) => call('countdown-status', date, { id, status }),
     aimLoad: (date) => call('aim-load', date, {}),
     timeSkipsLoad: (date) => call('time-skips-load', date, {}),
     workPlanLoad: (date, year, month) => call('work-plan-load', date, { year, month }),

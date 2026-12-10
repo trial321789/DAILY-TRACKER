@@ -544,6 +544,60 @@ h2 { font-size: 0.95rem; color: var(--muted); text-transform: uppercase; letter-
   gap: var(--space-1);
 }
 
+.row-actions {
+  display: flex;
+  gap: var(--space-2);
+  margin-top: var(--space-2);
+}
+
+.row-actions button {
+  background: transparent;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  color: var(--muted);
+  font: inherit;
+  font-size: 0.78rem;
+  padding: 2px var(--space-2);
+  cursor: pointer;
+}
+
+.inline-edit { margin-top: var(--space-2); }
+
+.inline-edit summary {
+  cursor: pointer;
+  color: var(--muted);
+  font-size: 0.8rem;
+}
+
+.inline-edit form {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  margin-top: var(--space-2);
+}
+
+.inline-edit input {
+  flex: 1;
+  min-width: 120px;
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  color: var(--text);
+  padding: var(--space-2);
+  font: inherit;
+}
+
+.inline-edit button {
+  background: var(--accent);
+  border: 0;
+  border-radius: var(--radius-sm);
+  color: #fff;
+  font: inherit;
+  font-weight: 700;
+  padding: 0 var(--space-3);
+  cursor: pointer;
+}
+
 /* ── dashboard ─────────────────────────────────────────────── */
 .head-row {
   display: grid;

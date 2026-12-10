@@ -472,19 +472,34 @@ export function createRepository(db, options = {}) {
     },
 
     saveCountdown(countdown) {
-      const existing = countdown && countdown.id
-        ? plain(get(db, 'SELECT * FROM countdowns WHERE id = ?', countdown.id)) || {}
+      const input = countdown || {};
+      const existing = input.id
+        ? plain(get(db, 'SELECT * FROM countdowns WHERE id = ?', input.id)) || {}
         : {};
       const row = {
-        id: countdown.id || makeId('cd', now()),
+        id: input.id || makeId('cd', now()),
         emoji: '', title: '', deadline: '', notes: '', status: '',
         ...existing,
-        ...countdown,
+        ...input,
         created_at: existing.created_at || now(),
         updated_at: now()
       };
       upsert(db, 'countdowns', row);
       return plain(row);
+    },
+
+    deleteCountdown(id) {
+      run(db, 'DELETE FROM countdowns WHERE id = ?', id);
+    },
+
+    setCountdownStatus(id, status) {
+      run(
+        db,
+        'UPDATE countdowns SET status = ?, updated_at = ? WHERE id = ?',
+        String(status || ''),
+        now(),
+        id
+      );
     },
 
     aims() {

@@ -278,6 +278,22 @@ export function renderCountdown(view) {
         <div class="countdown-title">${esc(item.title)}</div>
         <div class="muted">${esc(item.label)}${item.status ? ` · ${esc(item.status)}` : ''}</div>
         ${item.notes ? `<div class="muted">${esc(item.notes)}</div>` : ''}
+        <div class="row-actions">
+          <button data-action="countdown-status" data-id="${esc(item.id)}"
+                  data-status="${item.status === 'done' ? 'active' : 'done'}">
+            ${item.status === 'done' ? '↩ Reopen' : '✓ Done'}
+          </button>
+          <button data-action="countdown-delete" data-id="${esc(item.id)}">🗑 Delete</button>
+        </div>
+        <details class="inline-edit">
+          <summary>Edit</summary>
+          <form data-form="countdown-save" data-id="${esc(item.id)}">
+            <input name="title" value="${esc(item.title)}" placeholder="Title" required maxlength="120">
+            <input name="deadline" type="date" value="${esc(item.deadline || '')}">
+            <input name="notes" value="${esc(item.notes)}" placeholder="Notes" maxlength="300">
+            <button type="submit">Save</button>
+          </form>
+        </details>
       </div>
       <div class="countdown-days">
         <span class="countdown-number">${item.daysLeft === null ? '—' : Math.abs(item.daysLeft)}</span>
@@ -291,6 +307,15 @@ export function renderCountdown(view) {
       ${view.countdowns.length
         ? view.countdowns.map(card).join('')
         : '<p class="muted">No countdowns.</p>'}
+    </section>
+    <section class="card">
+      <h2>Add countdown</h2>
+      <form class="inline-edit" data-form="countdown-save">
+        <input name="title" placeholder="Title" required maxlength="120">
+        <input name="deadline" type="date">
+        <input name="notes" placeholder="Notes" maxlength="300">
+        <button type="submit">Add</button>
+      </form>
     </section>`;
 }
 

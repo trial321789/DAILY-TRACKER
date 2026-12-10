@@ -222,6 +222,20 @@ root.addEventListener('click', async (event) => {
     } catch (error) {
       showError(error);
     }
+    return;
+  }
+
+  if (action === 'countdown-delete' || action === 'countdown-status') {
+    const { repo } = store.get();
+    const { id, status } = target.dataset;
+    try {
+      clearError();
+      if (action === 'countdown-delete') await repo.deleteCountdown(id);
+      else await repo.setCountdownStatus(id, status);
+      store.set({ revision: store.get().revision + 1 });
+    } catch (error) {
+      showError(error);
+    }
   }
 });
 
@@ -286,6 +300,26 @@ root.addEventListener('submit', async (event) => {
     try {
       clearError();
       await repo.addFoodEntry(entry);
+      store.set({ revision: store.get().revision + 1 });
+    } catch (error) {
+      showError(error);
+    }
+    return;
+  }
+
+  if (form.dataset.form === 'countdown-save') {
+    const data = new FormData(form);
+    const input = {
+      title: String(data.get('title') || '').trim(),
+      deadline: String(data.get('deadline') || ''),
+      notes: String(data.get('notes') || '').trim()
+    };
+    if (!input.title) return;
+    if (form.dataset.id) input.id = form.dataset.id;
+
+    try {
+      clearError();
+      await repo.saveCountdown(input);
       store.set({ revision: store.get().revision + 1 });
     } catch (error) {
       showError(error);

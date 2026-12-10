@@ -119,14 +119,14 @@ submissions, and date changes reload through the hash router.
 | Food | done (meals, per-meal totals, stored/computed nutrition, add/delete) |
 | Notes | done (categories, prefix statuses, progress, toggle/edit/delete/add) |
 | Reminders | done (upcoming/past, relative days, recurrence hint) |
-| Countdown | done (days left, past deadlines) |
+| Countdown | done (days left, past deadlines, add/edit/done/delete) |
 | Aims | done (countdown link, entries) |
 | Dashboard | done (streak, completion by head, nutrition, health, notes) |
 
 Writes wired so far: routine status cycling, abandon/undo, health
-counters, notes toggle/edit/delete/add, food add/delete. Every write goes
-through the same repository method on all three adapters. Remaining
-editors: reminders, countdown, aims.
+counters, notes toggle/edit/delete/add, food add/delete, countdown
+add/edit/done/delete. Every write goes through the same repository
+method on all three adapters. Remaining editors: reminders, aims.
 
 ## 7. Test coverage
 

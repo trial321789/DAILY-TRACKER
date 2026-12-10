@@ -70,10 +70,11 @@ test('action helpers map to the documented actions and payloads', async () => {
   await api.abandonDay('2026-12-10', 'Sick');
   await api.streakLoad('2026-12-10');
   await api.workPlanLoad('2026-12-10', 2026, 11);
+  await api.countdownSave('2026-12-10', { title: 'Exam' });
 
   assert.deepEqual(
     fetchImpl.calls.map((call) => call.body.action),
-    ['save-tracker', 'save-health-habits', 'save-notes', 'abandon-day', 'streak-load', 'work-plan-load']
+    ['save-tracker', 'save-health-habits', 'save-notes', 'abandon-day', 'streak-load', 'work-plan-load', 'countdown-save']
   );
   assert.deepEqual(fetchImpl.calls[0].body.data, { submissions: [{ area: 'Wake up', status: 'YES' }] });
   assert.deepEqual(fetchImpl.calls[3].body.data, { reason: 'Sick' });
@@ -160,6 +161,9 @@ const LEGACY = {
     status: 'success',
     items: [{ id: 'c1', emoji: '📝', title: 'Exam', deadline: '20-Dec-2026', status: 'active' }]
   },
+  'countdown-save': { status: 'success' },
+  'countdown-delete': { status: 'success' },
+  'countdown-status': { status: 'success' },
   'aim-load': {
     status: 'success',
     aims: [{ id: 'a1', emoji: '🎯', title: 'Exam', notes: 'pass', startDate: '01-Dec-2026', deadline: '20-Dec-2026' }],
@@ -302,6 +306,27 @@ test('legacy writes send the full legacy payloads', async () => {
   await repo.deleteFoodEntry('fe_2026-12-10_0');
   const afterDelete = fetchImpl.calls.filter((c) => c.body.action === 'save-food').at(-1);
   assert.equal(afterDelete.body.data.entries.length, 1);
+
+  await repo.saveCountdown({ title: 'New one', deadline: '2027-03-01', notes: 'note' });
+  const countdownSave = fetchImpl.calls.find((c) => c.body.action === 'countdown-save');
+  assert.deepEqual(countdownSave.body.data, {
+    title: 'New one',
+    deadline: '01-Mar-2027',
+    notes: 'note'
+  });
+  assert.ok(fetchImpl.calls.filter((c) => c.body.action === 'countdown-load').length >= 2);
+
+  await repo.setCountdownStatus('c1', 'done');
+  assert.deepEqual(
+    fetchImpl.calls.find((c) => c.body.action === 'countdown-status').body.data,
+    { id: 'c1', status: 'done' }
+  );
+
+  await repo.deleteCountdown('c1');
+  assert.deepEqual(
+    fetchImpl.calls.find((c) => c.body.action === 'countdown-delete').body.data,
+    { id: 'c1' }
+  );
 });
 
 test('legacy reads for another date return empty, not stale data', async () => {

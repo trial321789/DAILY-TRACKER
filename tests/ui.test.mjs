@@ -389,6 +389,13 @@ test('demo writes mutate only the in-memory tables', () => {
 
   repo.deleteFoodEntry(addedFood.id);
   assert.equal(repo.foodEntries('2026-10-01').length, 2);
+
+  const countdown = repo.saveCountdown({ title: 'Demo', deadline: '2027-01-01' });
+  assert.equal(repo.countdowns().length, 3);
+  repo.setCountdownStatus(countdown.id, 'done');
+  assert.equal(repo.countdowns().find((c) => c.id === countdown.id).status, 'done');
+  repo.deleteCountdown(countdown.id);
+  assert.equal(repo.countdowns().length, 2);
 });
 
 test('abandon and health controls render for each state', () => {
@@ -415,4 +422,12 @@ test('abandon and health controls render for each state', () => {
   assert.match(health, /data-action="health-inc"/);
   assert.match(health, /data-key="water"/);
   assert.match(health, /data-key="break_count"/);
+
+  const countdown = renderApp(
+    buildRouteView(repo, { tab: 'countdown', date: '2026-12-10' }),
+    { tab: 'countdown', date: '2026-12-10' }
+  );
+  assert.match(countdown, /data-form="countdown-save"/);
+  assert.match(countdown, /data-action="countdown-delete"/);
+  assert.match(countdown, /data-action="countdown-status"/);
 });
