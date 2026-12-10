@@ -36,6 +36,8 @@ src/data/             v1 storage layer
   tables.js           Column order + insert/delete order
   sqlite.js           node:sqlite writer, transactions, checks
   migrate.js          Import → write → validate → parity report
+  export.js           SQLite → legacy bundle (backup/round trip)
+  repository.js       Driver-agnostic data API used by the UI
 src/domain/           Pure business rules
   schedule.js         Alternate days + legacy week parity
   tracker.js          Completion %, grouped by head
@@ -50,6 +52,7 @@ tests/                Node built-in test runner, no npm install
   contract.test.mjs
   domain.test.mjs
   migrate.test.mjs
+  repository.test.mjs
   fixtures/export-sample.json
 tools/
   check-contract.mjs  Static frontend↔backend API drift checker
@@ -87,8 +90,9 @@ node tools/perf-baseline.mjs    # size + shape baseline
 Expected contract output: `RESULT: PASS (0 errors, 2 warnings)` — the
 warnings are intentional (see below).
 
-`node --test` runs 54 tests: 17 for the date layer, 4 for the contract,
-19 for the domain layer and 14 for migration/CLI.
+`node --test` runs 68 tests: 17 for the date layer, 4 for the contract,
+19 for the domain layer, 14 for migration/CLI and 14 for the repository
+and export round trip.
 
 ---
 
@@ -119,6 +123,10 @@ migration. Re-running is idempotent.
 
 `--strict` exits 2 if any row is rejected, so a cleaned-up sheet can be
 required to import with zero rejects.
+
+To go back out (backup, or keep using the old app during the transition),
+`src/data/export.js` produces the same bundle shape from the database;
+import → SQLite → export → import is lossless (tested).
 
 Full contract and decisions: `docs/SCHEMA.md`.
 
@@ -243,7 +251,12 @@ Full detail: `docs/DATA-INVENTORY.md` §6 and `docs/DATE-FORMATS.md` §4.
       streak, nutrition bands, burn rounding, food slots, note prefixes.
 - [x] Migration CLI with `--dry-run`, `--strict`, `--report`, idempotent.
 - [x] Validation checks + parity report computed from the database.
-- [x] 53 tests passing, zero dependencies.
+- [x] Repository data API (driver-agnostic) with settings, tasks,
+      tracker, health, notes, food, nutrition, work, aims, calendar,
+      time skips, streak, day/dashboard aggregates and export.
+- [x] SQLite → legacy bundle export; import → export → import round-trips
+      losslessly.
+- [x] 68 tests passing, zero dependencies.
 - [x] Live app unchanged; nothing pushed.
 
 Next: Phase 2 — UI rebuild on top of the repository layer

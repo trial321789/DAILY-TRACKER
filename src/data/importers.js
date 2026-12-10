@@ -575,6 +575,7 @@ export function importHealthDays(sheet, ctx, now) {
 export function importHealthEvents(sheet, ctx, now) {
   const rows = [];
   if (!sheet) return rows;
+  const occurrences = new Map();
 
   sheet.rows.forEach((row, offset) => {
     const rowNumber = offset + 2;
@@ -593,8 +594,14 @@ export function importHealthEvents(sheet, ctx, now) {
       return;
     }
 
+    // Row numbers shift when the sheet is sorted or rows are added, so
+    // the id is derived from the event itself plus a per-key occurrence.
+    const key = `${at}|${type}`;
+    const occurrence = occurrences.get(key) || 0;
+    occurrences.set(key, occurrence + 1);
+
     rows.push({
-      id: healthEventId(cell(row, 0) || `row${rowNumber}`, rowNumber),
+      id: healthEventId(at || `row${rowNumber}`, type, occurrence),
       at: at || now,
       date: iso,
       type,

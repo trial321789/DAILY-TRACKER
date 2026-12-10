@@ -80,12 +80,16 @@ Done:
 3. [x] Domain layer as pure modules in `src/domain/` — schedule/legacy
    week parity, completion, streaks, nutrition, burn, food slots, notes.
    Ported from the legacy algorithms and locked by tests.
-4. [ ] `Repository` interface over SQLite (Capacitor SQLite on device,
-   wa-sqlite/OPFS in the browser). The Node writer exists; the runtime
-   driver is the Phase 1→2 bridge.
-5. [ ] Import/export path so the author can keep using the old app until
-   the new one reaches parity. Import is done; export back to the legacy
-   wire format is still open.
+4. [x] `Repository` data API over SQLite (`src/data/repository.js`) —
+   driver-agnostic: settings, tasks, tracker, health, notes, food,
+   nutrition, work, aims, calendar, time skips, streak, day/dashboard
+   aggregates and export. It needs only `prepare/exec`, so the same code
+   runs on `node:sqlite`, wa-sqlite and Capacitor SQLite. Wiring the
+   runtime driver into the UI is the remaining bridge.
+5. [x] Import/export path: `tools/appsscript/export.gs` +
+   `tools/migrate.mjs` in, and `src/data/export.js` back out to the
+   legacy bundle. The author can keep using the old app until the new
+   one reaches parity.
 
 Exit (partially verified): the migration loads a real export, passes six
 database invariants, and reproduces dashboard completion/streak from the
@@ -221,8 +225,8 @@ Phase 0 deliberately did not:
 
 Phase 1 deliberately did not:
 
-- wire a runtime SQLite driver into the UI (the Node writer is done);
-- build export back to the legacy sheet format;
+- wire a runtime SQLite driver into the UI (the repository API and Node
+  driver are done);
 - add tombstones/sync (Phase 3);
 - touch the live app.
 

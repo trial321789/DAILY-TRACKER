@@ -98,6 +98,13 @@ export function isoStamp(v) {
     return new Date(Date.UTC(c.y, c.m0, c.d)).toISOString();
   }
   const s = String(v).trim();
+
+  // Already an ISO timestamp: parse it whole, never truncate to a date.
+  if (/^\d{4}-\d{2}-\d{2}T/.test(s)) {
+    const d = new Date(s);
+    return Number.isNaN(d.getTime()) ? '' : d.toISOString();
+  }
+
   // dd-MMM-yyyy / dd-MMM-yy -> midnight UTC on that day
   const iso = dmyToISO(s);
   if (iso) return `${iso}T00:00:00.000Z`;

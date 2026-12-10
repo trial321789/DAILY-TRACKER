@@ -6,6 +6,7 @@ import { fileURLToPath } from 'node:url';
 
 import { importBundle } from '../src/data/importers.js';
 import { migrateBundle, civilInTimeZone } from '../src/data/migrate.js';
+import { exportBundle } from '../src/data/export.js';
 import { createDatabase } from '../src/data/sqlite.js';
 
 const bundle = JSON.parse(
@@ -158,6 +159,27 @@ test('written database passes validation and reports parity', () => {
   assert.equal(parity.notes.done, 3);
 
   result.db.close();
+});
+
+test('SQLite -> legacy export -> import round-trips losslessly', () => {
+  const first = importBundle(bundle, { now: NOW });
+  const migrated = migrateBundle(bundle, { now: NOW });
+
+  const exported = exportBundle(migrated.db);
+  const second = importBundle(exported, { now: NOW });
+
+  // SQLite does not preserve row order, so compare as sorted sets.
+  const normalize = (rows) =>
+    rows
+      .map((r) => JSON.stringify(Object.keys(r).sort().reduce((o, k) => ((o[k] = r[k]), o), {})))
+      .sort();
+
+  for (const table of Object.keys(first.tables)) {
+    assert.deepEqual(normalize(second.tables[table]), normalize(first.tables[table]), table);
+  }
+  assert.equal(second.rejects.length, 0);
+
+  migrated.db.close();
 });
 
 test('migration is idempotent', () => {

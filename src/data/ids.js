@@ -54,9 +54,9 @@ export function noteItemId(isoDate, category, position) {
   return makeId('nt', isoDate, category, position);
 }
 
-/** he_<timestamp>_<row> */
-export function healthEventId(at, rowIndex) {
-  return makeId('he', at || 'unknown', rowIndex);
+/** he_<timestamp>_<type>_<occurrence> — stable across re-imports. */
+export function healthEventId(at, type, occurrence = 0) {
+  return makeId('he', at || 'unknown', type || 'event', occurrence);
 }
 
 /** fe_<date>_<position> */

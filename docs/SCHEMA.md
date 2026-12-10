@@ -6,8 +6,9 @@
 >
 > Phase 1 status: **implemented and tested**. A real spreadsheet export
 > round-trips into SQLite with zero foreign-key violations and matching
-> dashboard numbers. The on-device repository (Capacitor SQLite) is the
-> remaining Phase 1→2 bridge and is *not* part of this document.
+> dashboard numbers, and SQLite exports back to the legacy bundle.
+> The on-device repository driver (Capacitor SQLite) is the remaining
+> Phase 1→2 bridge and is *not* part of this document.
 
 ---
 
@@ -367,6 +368,23 @@ time; running the migration a week later still reproduces it.
 Migration is idempotent: re-running against the same export yields the
 same counts and parity (`tests/migrate.test.mjs` asserts this).
 
+### 7.4 Back out again (backup / keep using the old app)
+
+`src/data/export.js` is the exact inverse of the importer:
+
+```js
+import { openDatabase } from './src/data/sqlite.js';
+import { exportJSON } from './src/data/export.js';
+
+const db = openDatabase('migration/lifeos.db');
+console.log(exportJSON(db, { exportedAt: new Date().toISOString() }));
+```
+
+It produces the same bundle shape as `export.gs`, so the result can be
+re-imported (tested: import → SQLite → export → import is lossless) or
+fed back into the old Apps Script app during the transition. `migration/`
+stays git-ignored because a real export contains personal data.
+
 ---
 
 ## 8. Test coverage
@@ -374,7 +392,8 @@ same counts and parity (`tests/migrate.test.mjs` asserts this).
 | File | Covers |
 |---|---|
 | `tests/domain.test.mjs` | schedule visibility, week parity, completion, 70% streak, nutrition bands, burn rounding, note round-trip, food slots |
-| `tests/migrate.test.mjs` | fixture import counts, rejects, warnings, archived tasks, tracker extras, abandons, 2-digit years, apostrophe dates, aims FK, notes prefixes, DB validation, idempotency, export-day streak anchor, CLI dry-run |
+| `tests/migrate.test.mjs` | fixture import counts, rejects, warnings, archived tasks, tracker extras, abandons, 2-digit years, apostrophe dates, aims FK, notes prefixes, DB validation, idempotency, export-day streak anchor, export round trip, CLI dry-run |
+| `tests/repository.test.mjs` | settings, task archive filter, day join/completion, entry upsert/delete, abandon day, health defaults, notes replace/progress, food totals + nutrition recompute, work day by date, aims FK, streak overrides, day/dashboard aggregates, export |
 
 Fixture: `tests/fixtures/export-sample.json` — deliberately contains
 `1-Oct-26`, an invalid `31-Feb-2026`, an apostrophe date, ISO stamps, an
