@@ -33,6 +33,11 @@
   --space-5: 24px;
   --font: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
   --shadow: 0 8px 24px rgba(0, 0, 0, 0.25);
+
+  /* Device-adaptive spacing. 5% of the viewport keeps content clear of a
+     pinhole camera; on devices that report a real notch inset, that wins. */
+  --safe-top: max(5vh, env(safe-area-inset-top, 0px));
+  --safe-bottom: env(safe-area-inset-bottom, 0px);
 }
 
 * { box-sizing: border-box; }
@@ -44,7 +49,10 @@ html, body {
   color: var(--text);
   font-family: var(--font);
   -webkit-font-smoothing: antialiased;
+  -webkit-tap-highlight-color: transparent;
 }
+
+body { min-height: 100dvh; }
 
 h1, h2 { margin: 0; font-weight: 700; }
 h1 { font-size: 1.1rem; letter-spacing: 0.04em; }
@@ -54,7 +62,7 @@ h2 { font-size: 0.95rem; color: var(--muted); text-transform: uppercase; letter-
 .app {
   max-width: 860px;
   margin: 0 auto;
-  padding: var(--space-3) var(--space-3) 80px;
+  padding: 0 var(--space-3) calc(80px + var(--safe-bottom));
 }
 
 .content { display: flex; flex-direction: column; gap: var(--space-3); }
@@ -207,48 +215,123 @@ h2 { font-size: 0.95rem; color: var(--muted); text-transform: uppercase; letter-
   font-size: 0.85rem;
 }
 
-/* ── tabs ───────────────────────────────────────────────────── */
-.tabbar {
+/* ── app bar + drawer ───────────────────────────────────────── */
+.appbar {
   position: sticky;
   top: 0;
-  z-index: 5;
+  z-index: 15;
   display: flex;
-  gap: var(--space-1);
-  overflow-x: auto;
-  padding: var(--space-2) 0;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--safe-top) var(--space-3) var(--space-2);
   background: var(--bg);
   border-bottom: 1px solid var(--border);
-  margin-bottom: var(--space-3);
-  scrollbar-width: none;
+  margin: 0 calc(-1 * var(--space-3)) var(--space-3);
 }
 
-.tabbar::-webkit-scrollbar { display: none; }
-
-.tab {
-  flex: 0 0 auto;
+.menu-btn {
+  width: 44px;
+  height: 44px;
+  flex: 0 0 44px;
   display: inline-flex;
   align-items: center;
+  justify-content: center;
+  background: var(--card);
+  color: var(--text);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  font-size: 1.2rem;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.appbar-title {
+  font-weight: 700;
+  font-size: 1rem;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.drawer {
+  position: fixed;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  z-index: 30;
+  width: min(82vw, 320px);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  padding: calc(var(--safe-top) * 0.5 + var(--space-3)) var(--space-3)
+           calc(var(--space-3) + var(--safe-bottom));
+  background: var(--card);
+  border-right: 1px solid var(--border);
+  box-shadow: var(--shadow);
+  overflow-y: auto;
+  transform: translateX(-105%);
+  transition: transform 0.22s ease;
+  visibility: hidden;
+}
+
+.drawer.open {
+  transform: translateX(0);
+  visibility: visible;
+}
+
+.drawer-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 25;
+  background: rgba(0, 0, 0, 0.55);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.22s ease;
+}
+
+.drawer-backdrop.show {
+  opacity: 1;
+  pointer-events: auto;
+}
+
+.drawer-head {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-1) var(--space-2);
+}
+
+.drawer-logo { font-size: 1.6rem; }
+.drawer-title { font-weight: 700; font-size: 1.05rem; }
+
+.drawer-nav {
+  display: flex;
+  flex-direction: column;
   gap: var(--space-1);
+}
+
+.tab {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  width: 100%;
+  min-height: 44px;
   background: transparent;
   color: var(--muted);
   border: 1px solid transparent;
   border-radius: var(--radius-sm);
-  padding: var(--space-2) var(--space-3);
+  padding: var(--space-3);
   font: inherit;
-  font-size: 0.85rem;
+  font-size: 0.95rem;
+  text-align: left;
   cursor: pointer;
+  touch-action: manipulation;
 }
-
-.tab span { display: none; }
 
 .tab.active {
-  background: var(--card);
+  background: var(--bg);
   border-color: var(--border);
   color: var(--text);
-}
-
-@media (min-width: 640px) {
-  .tab span { display: inline; }
 }
 
 /* ── routine ────────────────────────────────────────────────── */

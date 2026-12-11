@@ -312,12 +312,31 @@ test('app renderer outputs the shell, tabs and active view', () => {
   const view = buildRouteView(repo, route);
   const html = renderApp(view, route);
 
-  assert.match(html, /class="tabbar"/);
+  assert.match(html, /class="appbar"/);
+  assert.match(html, /data-action="toggle-menu"/);
   assert.match(html, /data-tab="routine"/);
   assert.match(html, /data-task="wake-up"/);
   assert.match(html, /width:75%/);
   assert.doesNotMatch(html, /undefined/);
   assert.doesNotMatch(html, /NaN/);
+});
+
+test('drawer opens and closes with the menu state', () => {
+  const { repo } = demo();
+  const route = { tab: 'routine', date: '2026-12-10' };
+  const view = buildRouteView(repo, route);
+
+  const closed = renderApp(view, route);
+  assert.match(closed, /class="drawer "/);
+  assert.doesNotMatch(closed, /drawer-backdrop show/);
+  assert.match(closed, /aria-expanded="false"/);
+  assert.match(closed, /inert/);
+
+  const open = renderApp(view, route, { menuOpen: true });
+  assert.match(open, /class="drawer open"/);
+  assert.match(open, /drawer-backdrop show/);
+  assert.match(open, /aria-expanded="true"/);
+  assert.doesNotMatch(open, /inert/);
 });
 
 test('renderers escape user text', () => {

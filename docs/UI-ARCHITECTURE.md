@@ -116,7 +116,7 @@ submissions, and date changes reload through the hash router.
 
 | Screen | Status |
 |---|---|
-| App shell, tab bar, hash routing, date picker | done |
+| App shell, collapsible drawer navigation, hash routing, date picker | done |
 | Routine | done (grouped tasks, status cycling, abandon/undo, streak) |
 | Health | done (habits with targets, ± counters, activity stats) |
 | Food | done (meals, per-meal totals, stored/computed nutrition, add/delete) |

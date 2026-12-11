@@ -44,3 +44,4 @@ coverage/
 migration/
 exports/
 *.private.json
+src/ui/seed.json

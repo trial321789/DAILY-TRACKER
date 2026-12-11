@@ -42,6 +42,14 @@ await build({
 
 await cp(path.join(ROOT, 'src/ui/tokens.css'), path.join(DIST, 'assets/tokens.css'));
 
+// Personal first-launch snapshot (git-ignored data may be absent);
+// the app simply starts empty without one.
+try {
+  await cp(path.join(ROOT, 'src/ui/seed.json'), path.join(DIST, 'assets/seed.json'));
+} catch (_) {
+  // no seed bundled
+}
+
 // The fixture is only used when no backend and no SQLite data exist
 // (a browser preview); keep the same relative path app.js expects.
 await mkdir(path.join(DIST, 'tests/fixtures'), { recursive: true });

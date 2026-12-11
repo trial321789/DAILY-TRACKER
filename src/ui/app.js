@@ -25,7 +25,8 @@ import { createMemoryRepository } from '../data/memory-repository.js';
 import { createLegacyApi } from '../data/legacy-api.js';
 import { createLegacyRepository } from './legacy-repository.js';
 import { TABLE_ORDER, TABLE_COLUMNS } from '../data/tables.js';
-import { applySchema, loadTables, createPersistence } from '../data/capacitor-sqlite.js';
+import { applySchema, loadTables, createPersistence, isEmptyDatabase } from '../data/capacitor-sqlite.js';
+import { syncNotifications } from '../notifications.js';
 import { nextStatus, nextNoteStatus } from './format.js';
 import { slotForFood } from '../domain/food.js';
 import { todayISO } from '../core/datetime.js';
@@ -39,7 +40,8 @@ const store = createStore({
   tables: null,
   persistence: null,
   ready: false,
-  revision: 0
+  revision: 0,
+  menuOpen: false
 });
 
 /* ── configuration ───────────────────────────────────────────── */
@@ -89,6 +91,21 @@ function isNativePlatform() {
 }
 
 /**
+ * The personal data snapshot (Google Sheet export) bundled at build time.
+ * It is only used on a first launch, so entries made in the app are never
+ * overwritten by a later build.
+ */
+async function loadSeedBundle() {
+  try {
+    const response = await fetch(new URL('./seed.json', import.meta.url));
+    if (!response.ok) return null;
+    return await response.json();
+  } catch (_) {
+    return null;
+  }
+}
+
+/**
  * Capacitor path: open SQLite, apply the schema, hydrate every table,
  * then let the synchronous memory repository drive the UI while the
  * persistence queue writes changes back.
@@ -116,6 +133,16 @@ async function bootNative() {
   );
 
   const tables = await loadTables(db, TABLE_ORDER);
+  const firstLaunch = isEmptyDatabase(tables);
+
+  if (firstLaunch) {
+    const seed = await loadSeedBundle();
+    if (seed) {
+      const imported = importBundle(seed, { now: new Date().toISOString() });
+      for (const table of TABLE_ORDER) tables[table] = imported.tables[table] || [];
+    }
+  }
+
   const persistence = createPersistence({
     db,
     tables,
@@ -123,6 +150,8 @@ async function bootNative() {
     onError: showError
   });
   const repo = createMemoryRepository(tables, { onChange: persistence.onChange });
+
+  if (firstLaunch) await persistence.flushAll();
 
   return { repo, tables, persistence };
 }
@@ -159,6 +188,22 @@ async function boot() {
 
   window.location.replace(toHash(route));
   store.set({ repo, tables, persistence, ready: true, route });
+  scheduleNotificationSync(0);
+}
+
+/* ── notifications ───────────────────────────────────────────── */
+
+let notifTimer = null;
+
+/** Reschedule after boot and after every write, coalesced. */
+function scheduleNotificationSync(delay = 1500) {
+  if (!isNativePlatform()) return;
+  clearTimeout(notifTimer);
+  notifTimer = setTimeout(() => {
+    const { tables } = store.get();
+    if (!tables) return;
+    syncNotifications(tables).catch((error) => console.warn('notifications:', error));
+  }, delay);
 }
 
 /* ── render ─────────────────────────────────────────────────── */
@@ -166,7 +211,7 @@ async function boot() {
 function render(state) {
   if (!state.ready) return;
   const routeView = buildRouteView(state.repo, state.route);
-  root.innerHTML = renderApp(routeView, state.route);
+  root.innerHTML = renderApp(routeView, state.route, { menuOpen: state.menuOpen });
 }
 
 function navigate(patch) {
@@ -223,13 +268,27 @@ async function applyRoute(next) {
     }
   }
 
-  store.set({ route: next });
+  store.set({ route: next, menuOpen: false });
 }
 
 store.subscribe(render);
 
+let lastRevision = 0;
+store.subscribe((state) => {
+  if (state.revision !== lastRevision) {
+    lastRevision = state.revision;
+    scheduleNotificationSync();
+  }
+});
+
 window.addEventListener('hashchange', () => {
   applyRoute(parseRoute(window.location.hash));
+});
+
+window.addEventListener('keydown', (event) => {
+  if (event.key === 'Escape' && store.get().menuOpen) {
+    store.set({ menuOpen: false });
+  }
 });
 
 root.addEventListener('click', async (event) => {
@@ -238,8 +297,19 @@ root.addEventListener('click', async (event) => {
 
   const action = target.dataset.action;
 
+  if (action === 'toggle-menu') {
+    store.set({ menuOpen: !store.get().menuOpen });
+    return;
+  }
+
+  if (action === 'close-menu') {
+    store.set({ menuOpen: false });
+    return;
+  }
+
   if (action === 'switch-tab') {
     navigate({ tab: target.dataset.tab });
+    store.set({ menuOpen: false });
     return;
   }
 

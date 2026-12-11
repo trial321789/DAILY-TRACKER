@@ -86,7 +86,7 @@ node tools/serve.mjs
 
 ---
 
-## 4. Build requirements (not present on this machine)
+## 4. Build requirements
 
 Building the APK needs:
 
@@ -95,15 +95,24 @@ Building the APK needs:
   `android/local.properties` pointing at it.
 - Gradle (wrapped via `android/gradlew`).
 
-This machine has Java 8 and no Android SDK, so the JavaScript side is
-complete and unit-tested, but `gradlew assembleDebug` cannot run here.
-Install Android Studio (it bundles JDK 21 and SDK 36) and open the
-`android/` folder, or set `JAVA_HOME`/`ANDROID_HOME` and run:
+Android Studio provides the SDK (platform 36, build tools). Its bundled
+JBR may be newer than Gradle 8.14.3 supports (Java 25 fails with
+`Unsupported class file major version 69`), so `JAVA_HOME` must point at a
+JDK 21. Then run:
 
 ```powershell
+$env:JAVA_HOME = '<path-to-jdk-21>'
+$env:ANDROID_HOME = "$env:LOCALAPPDATA\Android\Sdk"
 cd android
-.\gradlew assembleDebug
+.\gradlew assembleDebug --no-daemon --max-workers=2
 ```
+
+If the repo is on a network share, map it to a drive first
+(`net use T: \\server\c$`): `cmd.exe` cannot start Gradle from a UNC
+working directory. Missing SDK packages can be installed with
+`sdkmanager "platforms/android-36" "build-tools/35.0.0"` (Gradle's own
+auto-install is unreliable when a previous attempt left files in
+`%LOCALAPPDATA%\Android\Sdk\.temp`).
 
 Output: `android/app/build/outputs/apk/debug/app-debug.apk`.
 
@@ -148,18 +157,28 @@ Recommendations:
 
 ## 5. Getting data into the app
 
-First launch has an empty database. Import a backup from the UI:
+First launch seeds itself: `src/ui/seed.json` (a Google Sheet export,
+bundled by `tools/build-web.mjs` into `dist/assets/seed.json`) is imported
+into the empty SQLite database at boot. Later launches keep whatever is in
+the database, so entries made in the app are never overwritten.
 
-1. In the old sheet's Apps Script project run `exportAllData`
-   (`tools/appsscript/export.gs`) and download the JSON.
-2. Open the new app → **Data → Import backup (JSON)** at the bottom of
-   the page.
-3. The importer validates and maps every sheet; rejects are reported in
-   the error banner. In native mode the whole database is then written
-   to SQLite in one queue flush.
+A backup can still be imported manually from the app footer
+(**Data → Import backup (JSON)**), using the JSON produced by
+`tools/appsscript/export.gs` or by `tools/migrate.mjs`. The importer
+validates and maps every sheet; rejects are reported in the error banner.
+In native mode the whole database is then written to SQLite in one queue
+flush. Nothing is written until the import succeeds.
 
-The same import works in the browser preview and in the legacy-backend
-mode. Nothing is written until the import succeeds.
+## 5b. Notifications
+
+`src/notifications.js` builds the schedule from the same tables the UI
+reads: calendar reminders (time minus `remind_min`), countdowns on their
+deadline, a morning plan and an evening report reminder for work days, and
+a nightly check-in at 21:30. It is rescheduled on boot and after every
+write (coalesced), and uses `@capacitor/local-notifications` (8.x line,
+matching Capacitor 8). Times are constants at the top of the module.
+Permissions and the exact-alarm receivers come from the plugin manifest;
+Android 13+ asks for notification permission on first schedule.
 
 ---
 
@@ -176,6 +195,10 @@ queue coalescing. The plugin itself is only exercised on a device.
 
 ## 7. Not done yet
 
+- Sync back to the Google Sheet: the app is device-first; the sheet
+  snapshot is only the first-launch seed.
+- A Work screen: work days are imported and drive notifications, but
+  the UI has no editor for the actual report yet.
 - iOS platform (`npx cap add ios`, needs macOS).
 - PWA/offline shell for the browser.
 - In-app export (the SQLite file is the backup today).

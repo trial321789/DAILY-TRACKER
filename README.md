@@ -96,7 +96,8 @@ Ignored: `.backups/`, `.env`, `.clasprc.json`, `migration/`, `exports/`,
 - **Python 3.10+** for `apply_changes.py` (tested on 3.13.3).
 - **clasp** only if you intend to deploy the legacy Apps Script app.
 - **npm install** only for the native/web build (Capacitor + esbuild).
-- **JDK 21 + Android SDK 36** to build the APK (not present here).
+- **JDK 21 + Android SDK 36** to build the APK (Android Studio is
+  installed; Gradle 8.14.3 needs JDK 21, not the newer JBR bundled with it).
 
 > On Windows, `npm.ps1` may be blocked by the PowerShell execution
 > policy. Use `npm.cmd` or call `node` directly.
@@ -146,12 +147,15 @@ npx cap open android     # or: npm run cap:open
 ```
 
 On the device, SQLite is hydrated at boot and the UI runs on a synchronous
-in-memory cache; writes are flushed back to SQLite in the background. Import
-an existing backup from the app footer (**Data → Import backup**), using the
-JSON produced by `tools/appsscript/export.gs`.
+in-memory cache; writes are flushed back to SQLite in the background. A first
+launch seeds the database from the bundled Google Sheet snapshot
+(`src/ui/seed.json`), so there is nothing to upload; a backup can still be
+imported from the app footer (**Data → Import backup**). Local notifications
+are scheduled for reminders, countdowns, work days and the nightly check-in.
 
-Building the APK needs JDK 21 + Android SDK 36; this machine has neither, so
-the JS side and the Android project are ready but Gradle cannot run here.
+Building the APK needs JDK 21 + Android SDK 36 (both available with Android
+Studio installed); `android/gradlew assembleDebug` then produces
+`android/app/build/outputs/apk/debug/app-debug.apk`.
 Full details, architecture and limitations: `docs/CAPACITOR.md`.
 
 ---

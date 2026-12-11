@@ -60,21 +60,42 @@ function header(view) {
     </header>`;
 }
 
-/* ── tabs ──────────────────────────────────────────────────────── */
+/* ── app bar + drawer ─────────────────────────────────────────── */
 
-export function renderTabs(tabs) {
+export function renderTabs(tabs, { menuOpen = false } = {}) {
+  const active = tabs.find((tab) => tab.active);
+
   return `
-    <nav class="tabbar" role="tablist">
-      ${tabs
-        .map(
-          (tab) => `
+    <header class="appbar">
+      <button class="menu-btn" data-action="toggle-menu"
+              aria-label="${menuOpen ? 'Close menu' : 'Open menu'}"
+              aria-expanded="${menuOpen ? 'true' : 'false'}"
+              aria-controls="drawer">☰</button>
+      <span class="appbar-title">${active ? `${active.icon} ${esc(active.label)}` : 'LifeOS'}</span>
+    </header>
+    <div class="drawer-backdrop ${menuOpen ? 'show' : ''}" data-action="close-menu"></div>
+    <aside id="drawer" class="drawer ${menuOpen ? 'open' : ''}"
+           aria-label="Screens" aria-hidden="${menuOpen ? 'false' : 'true'}"
+           ${menuOpen ? '' : 'inert'}>
+      <div class="drawer-head">
+        <span class="drawer-logo">🌿</span>
+        <div>
+          <div class="drawer-title">LifeOS</div>
+          <div class="muted">Tracker</div>
+        </div>
+      </div>
+      <nav class="drawer-nav" role="tablist">
+        ${tabs
+          .map(
+            (tab) => `
         <button class="tab ${tab.active ? 'active' : ''}" role="tab"
                 aria-selected="${tab.active ? 'true' : 'false'}"
                 data-action="switch-tab" data-tab="${esc(tab.key)}"
                 title="${esc(tab.label)}">${tab.icon}<span>${esc(tab.label)}</span></button>`
-        )
-        .join('')}
-    </nav>`;
+          )
+          .join('')}
+      </nav>
+    </aside>`;
 }
 
 /* ── routine ──────────────────────────────────────────────────── */
@@ -496,10 +517,10 @@ export function renderView(routeView, route) {
     <p class="empty">This tab moves to the new UI in a later Phase 2 slice.</p>`;
 }
 
-export function renderApp(routeView, route) {
+export function renderApp(routeView, route, ui = {}) {
   return `
     <div class="app">
-      ${renderTabs(routeView.tabs)}
+      ${renderTabs(routeView.tabs, ui)}
       <main class="content" data-tab="${esc(route.tab)}">
         ${renderView(routeView, route)}
       </main>
