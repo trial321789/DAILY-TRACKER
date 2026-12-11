@@ -60,7 +60,9 @@ src/ui/               Phase 2 frontend (framework-free)
   format.js           Display formatting
   view-model.js       Read data → formatted view state
   render.js           View state → escaped HTML
+  seed.json           First-launch data snapshot (personal, git-ignored)
   legacy-repository.js  Adapter over the live Apps Script backend
+src/notifications.js  Local notification plan + native scheduler
 android/              Capacitor Android project (generated)
 capacitor.config.json Native shell config (appId, webDir: dist)
 migration/            Git-ignored: real exports, lifeos.db, reports

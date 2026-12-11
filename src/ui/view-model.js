@@ -32,7 +32,9 @@ export const TAB_META = Object.freeze({
   rem: { icon: '📅', label: 'Reminders' },
   countdown: { icon: '⏳', label: 'Countdown' },
   transform: { icon: '🎯', label: 'Aims' },
-  dashboard: { icon: '📊', label: 'Dashboard' }
+  dashboard: { icon: '📊', label: 'Dashboard' },
+  work: { icon: '💼', label: 'Work' },
+  master: { icon: '🗂️', label: 'Master' }
 });
 
 /* ── header ─────────────────────────────────────────────────────── */
@@ -348,6 +350,85 @@ export function buildDashboardView(repo, iso) {
   };
 }
 
+/* ── work plan ───────────────────────────────────────────────── */
+
+const EMPTY_WORK_DAY = Object.freeze({
+  planned_report: '',
+  planned_occurrence: '',
+  actual_report: '',
+  actual_occurrence: '',
+  additional_report: '',
+  notes: '',
+  skipped: 0
+});
+
+export function buildWorkView(repo, iso) {
+  const stored = typeof repo.workDay === 'function' ? repo.workDay(iso) : null;
+  const day = { date: iso, day_name: '', ...EMPTY_WORK_DAY, ...(stored || {}) };
+
+  const all = typeof repo.workDays === 'function' ? repo.workDays() : [];
+  const month = String(iso || '').slice(0, 7);
+  const monthDays = all
+    .filter((row) => String(row.date || '').startsWith(month))
+    .map((row) => ({
+      ...row,
+      planned: row.planned_report
+        ? `${row.planned_report}${row.planned_occurrence ? ` ×${row.planned_occurrence}` : ''}`
+        : '',
+      actual: row.actual_report
+        ? `${row.actual_report}${row.actual_occurrence ? ` ×${row.actual_occurrence}` : ''}`
+        : '',
+      done: Boolean(row.actual_report)
+    }));
+
+  return {
+    date: iso,
+    day,
+    exists: Boolean(stored),
+    canEdit: typeof repo.saveWorkDay === 'function',
+    month,
+    monthDays,
+    monthProgress: {
+      done: monthDays.filter((row) => row.done).length,
+      total: monthDays.length
+    }
+  };
+}
+
+/* ── master data ─────────────────────────────────────────────── */
+
+export function buildMasterView(repo) {
+  const tasks = typeof repo.tasks === 'function' ? repo.tasks() : [];
+  const events = typeof repo.calendarItems === 'function' ? repo.calendarItems() : [];
+
+  const groups = [];
+  const byHead = new Map();
+  for (const task of tasks) {
+    const head = task.head || 'Other';
+    if (!byHead.has(head)) {
+      const group = { head, tasks: [] };
+      byHead.set(head, group);
+      groups.push(group);
+    }
+    byHead.get(head).tasks.push(task);
+  }
+
+  return {
+    tasks,
+    groups,
+    canEditTasks: typeof repo.saveTask === 'function',
+    canEditEvents: typeof repo.saveCalendarItem === 'function',
+    events: events
+      .map((item) => ({ ...item, icon: REMINDER_ICONS[item.type] || '⏰' }))
+      .sort(
+        (a, b) =>
+          (a.date || '9999-99-99').localeCompare(b.date || '9999-99-99') ||
+          (a.time || '').localeCompare(b.time || '') ||
+          String(a.title || '').localeCompare(String(b.title || ''))
+      )
+  };
+}
+
 /* ── app ───────────────────────────────────────────────────────── */
 
 /**
@@ -369,5 +450,7 @@ export function buildRouteView(repo, route) {
   if (tab === 'countdown') return { tab, tabs, countdown: buildCountdownView(repo, date) };
   if (tab === 'transform') return { tab, tabs, aims: buildAimsView(repo, date) };
   if (tab === 'dashboard') return { tab, tabs, dashboard: buildDashboardView(repo, date) };
+  if (tab === 'work') return { tab, tabs, work: buildWorkView(repo, date) };
+  if (tab === 'master') return { tab, tabs, master: buildMasterView(repo) };
   return { tab, tabs, routine: buildRoutineView(repo, date) };
 }

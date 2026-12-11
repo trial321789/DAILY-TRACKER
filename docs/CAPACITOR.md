@@ -197,8 +197,6 @@ queue coalescing. The plugin itself is only exercised on a device.
 
 - Sync back to the Google Sheet: the app is device-first; the sheet
   snapshot is only the first-launch seed.
-- A Work screen: work days are imported and drive notifications, but
-  the UI has no editor for the actual report yet.
 - iOS platform (`npx cap add ios`, needs macOS).
 - PWA/offline shell for the browser.
 - In-app export (the SQLite file is the backup today).

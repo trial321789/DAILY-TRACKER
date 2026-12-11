@@ -20,7 +20,9 @@ export const TABS = Object.freeze([
   'rem',
   'countdown',
   'transform',
-  'dashboard'
+  'dashboard',
+  'work',
+  'master'
 ]);
 
 export const DEFAULT_TAB = 'routine';

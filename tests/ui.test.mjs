@@ -11,7 +11,8 @@ import {
 import {
   buildRoutineView, buildHealthView, buildNotesView, buildFoodView,
   buildRemindersView, buildCountdownView, buildAimsView,
-  buildDashboardView, buildRouteView, relativeDays
+  buildDashboardView, buildWorkView, buildMasterView,
+  buildRouteView, relativeDays
 } from '../src/ui/view-model.js';
 import { renderApp } from '../src/ui/render.js';
 import { importBundle } from '../src/data/importers.js';
@@ -288,6 +289,37 @@ test('aims carry their countdown link and entries', () => {
   assert.equal(unlinked.entryCount, 0);
 });
 
+test('work view reads and writes the daily report', () => {
+  const { repo } = demo();
+  const before = buildWorkView(repo, '2026-12-10');
+  assert.equal(before.canEdit, true);
+  assert.equal(before.exists, false);
+  assert.equal(before.day.actual_report, '');
+  assert.deepEqual(before.monthDays, []);
+
+  repo.saveWorkDay('2026-12-10', { planned_report: 'SAMPLE', actual_report: 'DONE' });
+  const after = buildWorkView(repo, '2026-12-10');
+  assert.equal(after.exists, true);
+  assert.equal(after.day.actual_report, 'DONE');
+  assert.equal(after.monthDays.length, 1);
+  assert.equal(after.monthDays[0].done, true);
+  assert.deepEqual(after.monthProgress, { done: 1, total: 1 });
+});
+
+test('master view groups tasks and lists events', () => {
+  const { repo } = demo();
+  const view = buildMasterView(repo);
+
+  assert.ok(view.tasks.length > 0);
+  assert.ok(view.groups.length > 0);
+  assert.equal(view.canEditTasks, true);
+  assert.ok(Array.isArray(view.events));
+
+  const first = view.tasks[0];
+  repo.saveTask({ id: first.id, area: first.area, planned_time: '07:45' });
+  assert.equal(repo.task(first.id).planned_time, '07:45');
+});
+
 test('route view marks exactly one tab active and falls back to routine', () => {
   const { repo } = demo();
 
@@ -337,6 +369,41 @@ test('drawer opens and closes with the menu state', () => {
   assert.match(open, /drawer-backdrop show/);
   assert.match(open, /aria-expanded="true"/);
   assert.doesNotMatch(open, /inert/);
+});
+
+test('work and master screens render their editors', () => {
+  const { repo } = demo();
+  repo.saveWorkDay('2026-12-10', { planned_report: 'SAMPLE', actual_report: '' });
+
+  const work = renderApp(
+    buildRouteView(repo, { tab: 'work', date: '2026-12-10' }),
+    { tab: 'work', date: '2026-12-10' }
+  );
+  assert.match(work, /data-form="work-save"/);
+  assert.match(work, /name="actual_report"/);
+  assert.match(work, /data-action="goto-date"/);
+
+  const master = renderApp(
+    buildRouteView(repo, { tab: 'master', date: '2026-12-10' }),
+    { tab: 'master', date: '2026-12-10' }
+  );
+  assert.match(master, /data-form="task-save"/);
+  assert.match(master, /data-form="calendar-save"/);
+  assert.match(master, /New task/);
+});
+
+test('drawer shows the notification yes/no status', () => {
+  const { repo } = demo();
+  const route = { tab: 'routine', date: '2026-12-10' };
+  const view = buildRouteView(repo, route);
+
+  const yes = renderApp(view, route, { notifStatus: { ok: true, message: '12 scheduled' } });
+  assert.match(yes, /notif-status yes/);
+  assert.match(yes, /12 scheduled/);
+
+  const no = renderApp(view, route, { notifStatus: { ok: false, message: 'permission denied' } });
+  assert.match(no, /notif-status no/);
+  assert.match(no, /permission denied/);
 });
 
 test('renderers escape user text', () => {
@@ -428,6 +495,12 @@ test('demo writes mutate only the in-memory tables', () => {
   assert.equal(repo.aimEntries(aim.id).length, 0);
   repo.deleteAim(aim.id);
   assert.equal(repo.aims().length, 2);
+
+  repo.saveTask({ id: 'new-task', area: 'New task' });
+  assert.equal(repo.task('new-task').area, 'New task');
+
+  repo.saveWorkDay('2026-12-11', { actual_report: 'X' });
+  assert.equal(repo.workDay('2026-12-11').actual_report, 'X');
 });
 
 test('abandon and health controls render for each state', () => {

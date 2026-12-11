@@ -731,6 +731,139 @@ h2 { font-size: 0.95rem; color: var(--muted); text-transform: uppercase; letter-
 
 .status-line { margin: var(--space-2) 0 0; font-weight: 600; }
 
+/* ── work plan ─────────────────────────────────────────────── */
+.work-form { display: flex; flex-direction: column; gap: var(--space-2); }
+
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  font-size: 0.8rem;
+  color: var(--muted);
+}
+
+.field input {
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  color: var(--text);
+  padding: var(--space-2);
+  font: inherit;
+  font-size: 0.95rem;
+}
+
+.check { display: flex; align-items: center; gap: var(--space-2); font-size: 0.9rem; }
+
+.work-form button,
+.master-row button {
+  background: var(--accent);
+  border: 0;
+  border-radius: var(--radius-sm);
+  color: #fff;
+  font: inherit;
+  font-weight: 700;
+  padding: var(--space-2) var(--space-4);
+  cursor: pointer;
+  align-self: flex-start;
+}
+
+.work-table { display: flex; flex-direction: column; }
+
+.work-row {
+  display: grid;
+  grid-template-columns: 4.2rem 1fr 1fr;
+  gap: var(--space-2);
+  align-items: center;
+  width: 100%;
+  padding: var(--space-2);
+  background: transparent;
+  border: 0;
+  border-bottom: 1px solid var(--border);
+  color: var(--text);
+  font: inherit;
+  font-size: 0.82rem;
+  text-align: left;
+  cursor: pointer;
+}
+
+.work-row:last-child { border-bottom: none; }
+.work-row.active { background: var(--bg); border-radius: var(--radius-sm); }
+.work-row.done .work-row-actual { color: var(--yes); }
+.work-row-plan { color: var(--muted); }
+.work-row-actual { color: var(--gold); overflow-wrap: anywhere; }
+.work-row-date { font-variant-numeric: tabular-nums; }
+.work-row-date .muted { font-size: 0.72rem; }
+
+/* ── master data ───────────────────────────────────────────── */
+.master-group { border-bottom: 1px solid var(--border); padding: var(--space-1) 0; }
+.master-group:last-child { border-bottom: none; }
+
+.master-group summary,
+.master-event summary {
+  cursor: pointer;
+  padding: var(--space-2) 0;
+  font-weight: 600;
+  list-style: none;
+}
+
+.master-group summary::before,
+.master-event summary::before {
+  content: '▸';
+  display: inline-block;
+  margin-right: var(--space-2);
+  color: var(--dim);
+  transition: transform 0.15s ease;
+}
+
+.master-group[open] > summary::before,
+.master-event[open] > summary::before { transform: rotate(90deg); }
+
+.master-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  padding: var(--space-2) 0 var(--space-3) var(--space-4);
+}
+
+.master-row input,
+.master-row select {
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  color: var(--text);
+  padding: var(--space-1) var(--space-2);
+  font: inherit;
+  font-size: 0.85rem;
+  min-width: 0;
+}
+
+.master-row input[name="area"] { flex: 1 1 140px; }
+.master-row input[name="planned_time"] { width: 6.5rem; }
+.master-row input[name="alternate_days"] { width: 6.5rem; }
+.master-row input[name="burn_calories"] { width: 5rem; }
+.master-row.event-row input[name="title"] { flex: 1 1 150px; }
+.master-row.event-row input[name="notes"] { flex: 1 1 150px; }
+.master-row.event-row input[name="remind_min"] { width: 5rem; }
+
+/* ── notification status (drawer) ─────────────────────────── */
+.notif-status {
+  margin-top: auto;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  padding: var(--space-2);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  font-size: 0.8rem;
+}
+
+.notif-status.yes { border-color: var(--yes); }
+.notif-status.no { border-color: var(--no); }
+.notif-flag { font-weight: 700; }
+.notif-status.yes .notif-flag { color: var(--yes); }
+.notif-status.no .notif-flag { color: var(--no); }
+.notif-message { color: var(--muted); }
+
 @media (prefers-color-scheme: light) {
   /* The product is dark-first; this is a deliberate no-op reminder
      that light mode is a Phase 2 design decision. */

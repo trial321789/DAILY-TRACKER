@@ -13,7 +13,7 @@
  * database is loaded once, then writes are written back through.
  */
 
-import { trackerEntryId, noteItemId, foodEntryId, makeId } from './ids.js';
+import { trackerEntryId, noteItemId, foodEntryId, workDayId, makeId } from './ids.js';
 import { completionFromStatuses, completionByHead } from '../domain/tracker.js';
 import { buildStreakWindow } from '../domain/streak.js';
 import { noteProgress } from '../domain/notes.js';
@@ -227,6 +227,45 @@ export function createMemoryRepository(tables, options = {}) {
     touch('food_entries');
   };
 
+  const saveTask = (task = {}) => {
+    if (!task.id) throw new Error('saveTask needs an id');
+    tables.tasks = tables.tasks || [];
+    const index = tables.tasks.findIndex((row) => row.id === task.id);
+    const existing = index >= 0 ? tables.tasks[index] : {};
+    const row = {
+      area: '', head: '', sub_category: '', planned_time: '', alternate_days: '',
+      reference: '', burn_calories: 0, archived: 0, sort_order: tables.tasks.length,
+      created_at: now(), updated_at: now(),
+      ...existing,
+      ...task
+    };
+    if (index >= 0) tables.tasks[index] = row;
+    else tables.tasks.push(row);
+    touch('tasks');
+    return row;
+  };
+
+  const saveWorkDay = (iso, values = {}) => {
+    tables.work_days = tables.work_days || [];
+    const index = tables.work_days.findIndex((row) => row.date === iso);
+    const existing = index >= 0 ? tables.work_days[index] : {};
+    const row = {
+      id: workDayId(iso), date: iso, day_name: '',
+      planned_report: '', planned_occurrence: '',
+      actual_report: '', actual_occurrence: '',
+      additional_report: '', notes: '', skipped: 0,
+      created_at: now(),
+      ...existing,
+      ...values,
+      date: iso,
+      updated_at: now()
+    };
+    if (index >= 0) tables.work_days[index] = row;
+    else tables.work_days.push(row);
+    touch('work_days');
+    return row;
+  };
+
   const saveCountdown = (input = {}) => {
     tables.countdowns = tables.countdowns || [];
     const index = input.id
@@ -364,6 +403,8 @@ export function createMemoryRepository(tables, options = {}) {
     setting,
     // writes (in-memory)
     saveEntry,
+    saveTask,
+    saveWorkDay,
     abandonDay,
     clearAbandon,
     saveHealth,

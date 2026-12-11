@@ -25,6 +25,7 @@ import { createMemoryRepository } from '../data/memory-repository.js';
 import { createLegacyApi } from '../data/legacy-api.js';
 import { createLegacyRepository } from './legacy-repository.js';
 import { TABLE_ORDER, TABLE_COLUMNS } from '../data/tables.js';
+import { slugifyArea, uniqueSlug } from '../data/ids.js';
 import { applySchema, loadTables, createPersistence, isEmptyDatabase } from '../data/capacitor-sqlite.js';
 import { syncNotifications } from '../notifications.js';
 import { nextStatus, nextNoteStatus } from './format.js';
@@ -41,7 +42,8 @@ const store = createStore({
   persistence: null,
   ready: false,
   revision: 0,
-  menuOpen: false
+  menuOpen: false,
+  notifStatus: null
 });
 
 /* ── configuration ───────────────────────────────────────────── */
@@ -199,10 +201,26 @@ let notifTimer = null;
 function scheduleNotificationSync(delay = 1500) {
   if (!isNativePlatform()) return;
   clearTimeout(notifTimer);
-  notifTimer = setTimeout(() => {
+  notifTimer = setTimeout(async () => {
     const { tables } = store.get();
     if (!tables) return;
-    syncNotifications(tables).catch((error) => console.warn('notifications:', error));
+    try {
+      const result = await syncNotifications(tables);
+      if (result.skipped === 'not-native') return;
+      if (result.skipped === 'permission') {
+        store.set({
+          notifStatus: {
+            ok: false,
+            message: 'permission denied — allow notifications in Android settings'
+          }
+        });
+        return;
+      }
+      store.set({ notifStatus: { ok: true, message: `${result.scheduled} scheduled` } });
+    } catch (error) {
+      console.warn('notifications:', error);
+      store.set({ notifStatus: { ok: false, message: String(error.message || error) } });
+    }
   }, delay);
 }
 
@@ -211,7 +229,10 @@ function scheduleNotificationSync(delay = 1500) {
 function render(state) {
   if (!state.ready) return;
   const routeView = buildRouteView(state.repo, state.route);
-  root.innerHTML = renderApp(routeView, state.route, { menuOpen: state.menuOpen });
+  root.innerHTML = renderApp(routeView, state.route, {
+    menuOpen: state.menuOpen,
+    notifStatus: state.notifStatus
+  });
 }
 
 function navigate(patch) {
@@ -310,6 +331,11 @@ root.addEventListener('click', async (event) => {
   if (action === 'switch-tab') {
     navigate({ tab: target.dataset.tab });
     store.set({ menuOpen: false });
+    return;
+  }
+
+  if (action === 'goto-date') {
+    navigate({ date: target.dataset.date });
     return;
   }
 
@@ -550,6 +576,58 @@ root.addEventListener('submit', async (event) => {
     try {
       clearError();
       await repo.saveAim(input);
+      store.set({ revision: store.get().revision + 1 });
+    } catch (error) {
+      showError(error);
+    }
+    return;
+  }
+
+  if (form.dataset.form === 'work-save') {
+    const data = new FormData(form);
+    const values = {};
+    for (const key of [
+      'planned_report', 'planned_occurrence',
+      'actual_report', 'actual_occurrence',
+      'additional_report', 'notes'
+    ]) {
+      values[key] = String(data.get(key) || '').trim();
+    }
+    values.skipped = data.get('skipped') ? 1 : 0;
+
+    try {
+      clearError();
+      await repo.saveWorkDay(route.date, values);
+      store.set({ revision: store.get().revision + 1 });
+    } catch (error) {
+      showError(error);
+    }
+    return;
+  }
+
+  if (form.dataset.form === 'task-save') {
+    const data = new FormData(form);
+    const area = String(data.get('area') || '').trim();
+    if (!area) return;
+
+    let id = String(data.get('id') || '').trim();
+    if (!id) {
+      const tables = store.get().tables;
+      const used = new Set(((tables && tables.tasks) || repo.tasks()).map((task) => task.id));
+      id = uniqueSlug(slugifyArea(area), used);
+    }
+
+    const task = {
+      id,
+      area,
+      planned_time: String(data.get('planned_time') || '').trim(),
+      alternate_days: String(data.get('alternate_days') || '').trim(),
+      burn_calories: Number(data.get('burn_calories')) || 0
+    };
+
+    try {
+      clearError();
+      await repo.saveTask(task);
       store.set({ revision: store.get().revision + 1 });
     } catch (error) {
       showError(error);
