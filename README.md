@@ -159,7 +159,10 @@ offers the newer APK from the release (`docs/CAPACITOR.md` §5c).
 
 Building the APK needs JDK 21 + Android SDK 36 (both available with Android
 Studio installed); `android/gradlew assembleDebug` then produces
-`android/app/build/outputs/apk/debug/app-debug.apk`.
+`android/app/build/outputs/apk/debug/app-debug.apk` (a local, git-ignored
+build output). The ready-made APK is always at
+`https://github.com/trial321789/DAILY-TRACKER/releases/latest/download/lifeos.apk`
+and the app self-updates from it.
 Full details, architecture and limitations: `docs/CAPACITOR.md`.
 
 ---
