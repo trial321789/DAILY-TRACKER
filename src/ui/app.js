@@ -18,7 +18,7 @@
 
 import { createStore } from './store.js';
 import { parseRoute, toHash, sameRoute } from './router.js';
-import { buildRouteView } from './view-model.js';
+import { buildRouteView, buildRoutineView } from './view-model.js';
 import { renderApp } from './render.js';
 import { importBundle } from '../data/importers.js';
 import { createMemoryRepository } from '../data/memory-repository.js';
@@ -29,7 +29,11 @@ import { slugifyArea, uniqueSlug } from '../data/ids.js';
 import { applySchema, loadTables, createPersistence, isEmptyDatabase } from '../data/capacitor-sqlite.js';
 import { syncNotifications } from '../notifications.js';
 import { runUpdateCheck } from '../updater.js';
-import { nextStatus, nextNoteStatus, formatTimeRange } from './format.js';
+import {
+  nextStatus, nextNoteStatus, formatTimeRange,
+  minutesOfTime, parseTimeRange, statusLabel, progressText
+} from './format.js';
+import { statusIcon } from './icons.js';
 import { slotForFood } from '../domain/food.js';
 import { todayISO } from '../core/datetime.js';
 
@@ -241,6 +245,12 @@ function navigate(patch) {
   window.location.hash = toHash(route);
 }
 
+/** Minutes since midnight -> "HH:mm" (wrapping). */
+function hhmm(minutes) {
+  const value = ((Number(minutes) % 1440) + 1440) % 1440;
+  return `${String(Math.floor(value / 60)).padStart(2, '0')}:${String(value % 60).padStart(2, '0')}`;
+}
+
 async function applyRoute(next) {
   const state = store.get();
   if (sameRoute(next, state.route)) return;
@@ -310,12 +320,19 @@ root.addEventListener('click', async (event) => {
 
   if (action === 'notes-prev' || action === 'notes-next') {
     const track = root.querySelector('.notes-track');
-    if (track) {
-      track.scrollBy({
-        left: (action === 'notes-next' ? 1 : -1) * track.clientWidth,
-        behavior: 'smooth'
-      });
-    }
+    if (!track || track.children.length === 0) return;
+
+    const cards = [...track.children];
+    const step = cards.length > 1
+      ? cards[1].offsetLeft - cards[0].offsetLeft
+      : track.clientWidth;
+    const index = Math.round(track.scrollLeft / step);
+    // Loops: before the first goes to the last, after the last to the first.
+    const next = action === 'notes-next'
+      ? (index + 1) % cards.length
+      : (index - 1 + cards.length) % cards.length;
+
+    track.scrollTo({ left: next * step, behavior: 'smooth' });
     return;
   }
 
@@ -323,39 +340,64 @@ root.addEventListener('click', async (event) => {
     const { task, date, status } = target.dataset;
     try {
       clearError();
-      await store.get().repo.saveEntry(date, task, { status: nextStatus(status) });
-      store.set({ revision: store.get().revision + 1 });
+      const next = nextStatus(status);
+      await store.get().repo.saveEntry(date, task, { status: next });
+
+      // Patch the row in place: a full re-render makes the list flicker.
+      const row = target.closest('.task');
+      if (row) {
+        row.classList.remove('task-yes', 'task-no', 'task-partial');
+        if (next) row.classList.add(`task-${next.toLowerCase()}`);
+        target.dataset.status = next;
+        target.innerHTML = statusIcon(next);
+        target.title = statusLabel(next);
+        const label = row.querySelector('.task-label');
+        if (label) label.textContent = statusLabel(next);
+      }
+
+      const completion = store.get().repo.completion(date);
+      const pctEl = root.querySelector('.hdr .pct');
+      if (pctEl) pctEl.textContent = progressText(completion);
+      const fill = root.querySelector('.hdr .pfill');
+      if (fill) fill.style.width = `${completion.pct}%`;
     } catch (error) {
       showError(error);
     }
     return;
   }
 
-  if (action === 'health-set') {
-    const { key, value } = target.dataset;
-    const { repo, route } = store.get();
-    const current = Number(repo.health(route.date)[key]) || 0;
-    const wanted = Number(value) || 0;
-    // Tapping the last filled pip clears it; any other pip fills up to it.
-    const next = current === wanted ? Math.max(0, wanted - 1) : wanted;
-    try {
-      clearError();
-      await repo.saveHealth(route.date, { [key]: next });
-      store.set({ revision: store.get().revision + 1 });
-    } catch (error) {
-      showError(error);
-    }
+  if (action === 'edit-actual') {
+    const form = target.closest('.task')?.querySelector('.actual-form');
+    if (form) form.hidden = !form.hidden;
     return;
   }
 
-  if (action === 'health-inc') {
-    const { key, delta } = target.dataset;
+  if (action === 'health-slot') {
+    const { key, slot } = target.dataset;
     const { repo, route } = store.get();
-    const current = repo.health(route.date);
-    const next = Math.max(0, (Number(current[key]) || 0) + Number(delta));
+    const settingKey = `health.slots.${route.date}`;
+
+    let slots = {};
+    try {
+      const raw = typeof repo.setting === 'function' ? repo.setting(settingKey, '') : '';
+      slots = raw ? JSON.parse(raw) : {};
+    } catch (_) {
+      slots = {};
+    }
+
+    // Individual buttons: toggle exactly this slot, gaps allowed.
+    const set = new Set(Array.isArray(slots[key]) ? slots[key] : []);
+    const index = Number(slot);
+    if (set.has(index)) set.delete(index);
+    else set.add(index);
+    slots[key] = [...set].sort((a, b) => a - b);
+
     try {
       clearError();
-      await repo.saveHealth(route.date, { [key]: next });
+      if (typeof repo.setSetting === 'function') {
+        repo.setSetting(settingKey, JSON.stringify(slots));
+      }
+      await repo.saveHealth(route.date, { [key]: slots[key].length });
       store.set({ revision: store.get().revision + 1 });
     } catch (error) {
       showError(error);
@@ -573,6 +615,64 @@ root.addEventListener('submit', async (event) => {
     try {
       clearError();
       await repo.saveAim(input);
+      store.set({ revision: store.get().revision + 1 });
+    } catch (error) {
+      showError(error);
+    }
+    return;
+  }
+
+  if (form.dataset.form === 'actual-save') {
+    const taskId = form.dataset.task;
+    const data = new FormData(form);
+    const start = String(data.get('start') || '');
+    const end = String(data.get('end') || '');
+    if (!start) return;
+
+    const { repo, route } = store.get();
+    const flat = buildRoutineView(repo, route.date).sections.flatMap((section) => section.tasks);
+    const index = flat.findIndex((task) => task.id === taskId);
+    if (index < 0) return;
+
+    const base = minutesOfTime(parseTimeRange(flat[index].planned).start);
+    const newStart = minutesOfTime(start);
+    const delta = base !== null && newStart !== null ? newStart - base : 0;
+
+    try {
+      clearError();
+      await repo.saveEntry(route.date, taskId, { actual_time: formatTimeRange(start, end) });
+
+      // The actual time moved: shift every later event by the same delta
+      // so the rest of the day still lines up.
+      if (delta !== 0) {
+        for (const task of flat.slice(index + 1)) {
+          if (task.minutes === null || task.minutes === undefined) continue;
+          const planned = parseTimeRange(task.planned);
+          const plannedStart = minutesOfTime(planned.start);
+          if (plannedStart === null) continue;
+          const plannedEnd = minutesOfTime(planned.end);
+
+          const patch = {
+            planned_time: formatTimeRange(
+              hhmm(plannedStart + delta),
+              plannedEnd !== null ? hhmm(plannedEnd + delta) : ''
+            )
+          };
+
+          const actual = parseTimeRange(task.actual);
+          const actualStart = minutesOfTime(actual.start);
+          if (actualStart !== null) {
+            const actualEnd = minutesOfTime(actual.end);
+            patch.actual_time = formatTimeRange(
+              hhmm(actualStart + delta),
+              actualEnd !== null ? hhmm(actualEnd + delta) : ''
+            );
+          }
+
+          await repo.saveEntry(route.date, task.id, patch);
+        }
+      }
+
       store.set({ revision: store.get().revision + 1 });
     } catch (error) {
       showError(error);

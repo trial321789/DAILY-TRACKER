@@ -70,16 +70,19 @@ function normalizeValue(value) {
 export async function persistTable(db, table, rows, columns) {
   if (!Array.isArray(columns) || !columns.length) throw new Error(`No columns for table ${table}`);
 
-  await db.execute('PRAGMA defer_foreign_keys = ON');
+  // The plugin's execute/run default to wrapping each call in its own
+  // transaction; inside the explicit one below that fails with
+  // "already in transaction". Pass transaction = false everywhere.
+  await db.execute('PRAGMA defer_foreign_keys = ON', false);
   await db.beginTransaction();
   try {
-    await db.run(`DELETE FROM ${table}`);
+    await db.run(`DELETE FROM ${table}`, [], false);
 
     if (rows && rows.length) {
       const placeholders = columns.map(() => '?').join(', ');
       const sql = `INSERT INTO ${table} (${columns.join(', ')}) VALUES (${placeholders})`;
       for (const row of rows) {
-        await db.run(sql, columns.map((column) => normalizeValue(row[column])));
+        await db.run(sql, columns.map((column) => normalizeValue(row[column])), false);
       }
     }
 

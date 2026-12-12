@@ -14,6 +14,7 @@ import {
   dateLabel, statusGlyph, statusLabel, pct, counter, progressText,
   minutesOfTime, parseTimeRange
 } from './format.js';
+import { ICONS } from './icons.js';
 import { MEALS, mealTotals, slotForFood } from '../domain/food.js';
 import { sumFoodEntries, nutritionDay } from '../domain/nutrition.js';
 import { isTaskVisible } from '../domain/schedule.js';
@@ -28,16 +29,16 @@ export const NOTE_LABELS = Object.freeze({
 });
 
 export const TAB_META = Object.freeze({
-  dashboard: { icon: '📊', label: 'Dashboard' },
-  routine: { icon: '📋', label: 'To Do' },
-  health: { icon: '💚', label: 'Health' },
-  food: { icon: '🍽️', label: 'Food' },
-  notes: { icon: '📝', label: 'Notes' },
-  rem: { icon: '📅', label: 'Reminders' },
-  countdown: { icon: '⏳', label: 'Countdown' },
-  transform: { icon: '🎯', label: 'Aims' },
-  work: { icon: '💼', label: 'Work' },
-  master: { icon: '🗂️', label: 'Master' }
+  dashboard: { icon: ICONS.dashboard, label: 'Dashboard' },
+  routine: { icon: ICONS.routine, label: 'To Do' },
+  health: { icon: ICONS.health, label: 'Health' },
+  food: { icon: ICONS.food, label: 'Food' },
+  notes: { icon: ICONS.notes, label: 'Notes' },
+  rem: { icon: ICONS.rem, label: 'Reminders' },
+  countdown: { icon: ICONS.countdown, label: 'Countdown' },
+  transform: { icon: ICONS.transform, label: 'Aims' },
+  work: { icon: ICONS.work, label: 'Work' },
+  master: { icon: ICONS.master, label: 'Master' }
 });
 
 /** Time-of-day sections shared by To Do and Master. */
@@ -128,37 +129,78 @@ export function buildRoutineView(repo, iso) {
     sections: ROUTINE_SECTIONS.map((section) => ({
       ...section,
       tasks: rows.filter((task) => task.section === section.key)
-    })),
-    streak: repo.streak(iso)
+    }))
   };
 }
 
 /* ── health ────────────────────────────────────────────────────── */
 
+/** "HH:mm" for minutes since midnight (wrapping). */
+function clockLabel(minutes) {
+  const value = ((Number(minutes) % 1440) + 1440) % 1440;
+  return `${String(Math.floor(value / 60)).padStart(2, '0')}:${String(value % 60).padStart(2, '0')}`;
+}
+
+/** First planned task of the day, so the health slots start with the day. */
+function dayStartMinutes(repo, iso) {
+  if (typeof repo.tasks !== 'function') return 6 * 60;
+  const civil = parseISO(iso);
+  const times = [];
+  for (const task of repo.tasks()) {
+    if (task.archived) continue;
+    if (civil && !isTaskVisible(task, civil)) continue;
+    const minutes = minutesOfTime(task.planned_time);
+    if (minutes !== null) times.push(minutes);
+  }
+  return times.length ? Math.min(...times) : 6 * 60;
+}
+
 export function buildHealthView(repo, iso) {
   const h = repo.health(iso);
 
+  // Per-slot state lives in settings as JSON, so individual buttons can
+  // be toggled (a plain count cannot represent gaps).
+  const slotsKey = `health.slots.${iso}`;
+  let slots = {};
+  try {
+    const raw = typeof repo.setting === 'function' ? repo.setting(slotsKey, '') : '';
+    slots = raw ? JSON.parse(raw) : {};
+  } catch (_) {
+    slots = {};
+  }
+
+  const dayStart = dayStartMinutes(repo, iso);
+
   const habits = [
-    { key: 'water', label: 'Water', icon: '💧', value: h.water, target: h.water_target },
-    { key: 'break_count', label: 'Break', icon: '🚶', value: h.break_count, target: h.break_target },
-    { key: 'hair', label: 'Hair', icon: '💇', value: h.hair, target: h.hair_target },
-    { key: 'face', label: 'Face', icon: '🧴', value: h.face, target: h.face_target },
-    { key: 'teeth', label: 'Teeth', icon: '🪥', value: h.teeth, target: h.teeth_target }
+    { key: 'water', label: 'Water', icon: ICONS.droplet, value: h.water, target: h.water_target },
+    { key: 'break_count', label: 'Break', icon: ICONS.walk, value: h.break_count, target: h.break_target },
+    { key: 'hair', label: 'Hair', icon: ICONS.scissors, value: h.hair, target: h.hair_target },
+    { key: 'face', label: 'Face', icon: ICONS.smile, value: h.face, target: h.face_target },
+    { key: 'teeth', label: 'Teeth', icon: ICONS.tooth, value: h.teeth, target: h.teeth_target }
   ].map((habit) => {
     const target = Math.max(0, Number(habit.target) || 0);
     const value = Math.max(0, Number(habit.value) || 0);
+    const stored = Array.isArray(slots[habit.key]) ? slots[habit.key] : null;
+    const onSet = new Set(stored || Array.from({ length: value }, (_, index) => index + 1));
+    const perHour = habit.key === 'water' ? 3 : 1;
+
     return {
       ...habit,
       pct: pct(value, target),
       text: counter('', value, target).trim(),
-      // Drill-down: one toggle per unit, green = done, red = not done.
-      pips: Array.from({ length: target }, (_, index) => index < value),
       hint:
         habit.key === 'water'
           ? '3× every hour'
           : habit.key === 'break_count'
             ? '5 min break at the end of each hour'
-            : ''
+            : '',
+      // Timestamped toggle buttons, three per row.
+      grid: Array.from({ length: target }, (_, index) => ({
+        slot: index + 1,
+        on: onSet.has(index + 1),
+        time: clockLabel(dayStart + Math.floor(index / perHour) * 60),
+        sub: perHour > 1 ? `${(index % perHour) + 1}/${perHour}` : ''
+      }))
     };
   });
 
@@ -166,9 +208,9 @@ export function buildHealthView(repo, iso) {
     date: iso,
     habits,
     activity: [
-      { key: 'steps', label: 'Steps', icon: '👟', value: h.steps },
-      { key: 'cycling_m', label: 'Cycling', icon: '🚴', value: h.cycling_m },
-      { key: 'skipping', label: 'Skipping', icon: '🪢', value: h.skipping }
+      { key: 'steps', label: 'Steps', icon: ICONS.walk, value: h.steps },
+      { key: 'cycling_m', label: 'Cycling', icon: ICONS.health, value: h.cycling_m },
+      { key: 'skipping', label: 'Skipping', icon: ICONS.transform, value: h.skipping }
     ],
     savedAt: h.saved_at
   };
@@ -260,9 +302,9 @@ export function buildFoodView(repo, iso) {
 /* ── reminders ───────────────────────────────────────────────── */
 
 const REMINDER_ICONS = Object.freeze({
-  birthday: '🎂',
-  anniversary: '💍',
-  reminder: '⏰'
+  birthday: ICONS.gift,
+  anniversary: ICONS.health,
+  reminder: ICONS.clock
 });
 
 /** Human distance to a date: "today", "in 5 days", "3 days ago". */
@@ -455,7 +497,7 @@ export function buildMasterView(repo) {
     events: events
       .map((item) => ({
         ...item,
-        icon: REMINDER_ICONS[item.type] || '⏰',
+        icon: REMINDER_ICONS[item.type] || ICONS.clock,
         timeValue: parseTimeRange(item.time).start
       }))
       .sort(

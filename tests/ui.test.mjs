@@ -162,8 +162,6 @@ test('routine view groups tasks by head and reports the day', () => {
 
   const monday = buildRoutineView(repo, '2026-12-07');
   assert.ok(monday.sections.some((s) => s.tasks.some((t) => t.area === 'Walk')));
-
-  assert.equal(view.streak.current, 1);
 });
 
 test('health view uses stored counts and the targets that apply', () => {
@@ -183,9 +181,11 @@ test('health view uses stored counts and the targets that apply', () => {
 
   assert.equal(view.activity.find((a) => a.key === 'steps').value, 5000);
 
-  // Drill-down pips mirror the count and can be tapped individually.
-  assert.equal(water.pips.length, 12);
-  assert.equal(water.pips.filter(Boolean).length, 3);
+  // Timestamped drill-down buttons, toggled individually.
+  assert.equal(water.grid.length, 12);
+  assert.equal(water.grid.filter((cell) => cell.on).length, 3);
+  assert.match(water.grid[0].time, /^\d{2}:\d{2}$/);
+  assert.equal(water.grid[0].sub, '1/3');
   assert.equal(water.hint, '3× every hour');
   assert.equal(view.habits.find((h) => h.key === 'break_count').hint,
     '5 min break at the end of each hour');
@@ -283,11 +283,11 @@ test('reminders split upcoming from past and keep type icons', () => {
   assert.equal(view.upcoming.length, 1);
   assert.equal(view.upcoming[0].id, 'cal_2');
   assert.equal(view.upcoming[0].distance, 'today');
-  assert.equal(view.upcoming[0].icon, '⏰');
+  assert.match(view.upcoming[0].icon, /<svg/);
 
   assert.equal(view.past.length, 1);
   assert.equal(view.past[0].id, 'cal_1');
-  assert.equal(view.past[0].icon, '🎂');
+  assert.match(view.past[0].icon, /<svg/);
   assert.equal(view.past[0].days, -70);
 });
 
@@ -558,9 +558,10 @@ test('abandon and health controls render for each state', () => {
     buildRouteView(repo, { tab: 'health', date: '2026-12-10' }),
     { tab: 'health', date: '2026-12-10' }
   );
-  assert.match(health, /data-action="health-inc"/);
+  assert.match(health, /data-action="health-slot"/);
   assert.match(health, /data-key="water"/);
   assert.match(health, /data-key="break_count"/);
+  assert.doesNotMatch(health, /health-inc/);
 
   const countdown = renderApp(
     buildRouteView(repo, { tab: 'countdown', date: '2026-12-10' }),

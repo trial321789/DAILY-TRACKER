@@ -24,10 +24,12 @@ class FakeDb {
     this.failOn = failOn;
     this.calls = [];
     this.transactions = [];
+    this.inTransaction = false;
   }
 
-  async execute(sql) {
-    this.calls.push({ kind: 'execute', sql });
+  async execute(sql, transaction = true) {
+    this.calls.push({ kind: 'execute', sql, transaction });
+    if (transaction) await this.auto(() => {});
   }
 
   async query(sql, values = []) {
@@ -36,15 +38,44 @@ class FakeDb {
     return { values: (this.values[match ? match[1] : ''] || []).map((row) => ({ ...row })) };
   }
 
-  async run(sql, values = []) {
-    this.calls.push({ kind: 'run', sql, values });
-    if (this.failOn && sql.includes(this.failOn)) throw new Error('boom');
-    return { changes: { changes: 1, lastId: 0, values: [] } };
+  async run(sql, values = [], transaction = true) {
+    this.calls.push({ kind: 'run', sql, values, transaction });
+    const work = () => {
+      if (this.failOn && sql.includes(this.failOn)) throw new Error('boom');
+      return { changes: { changes: 1, lastId: 0, values: [] } };
+    };
+    return transaction ? this.auto(work) : work();
   }
 
-  async beginTransaction() { this.transactions.push('BEGIN'); }
-  async commitTransaction() { this.transactions.push('COMMIT'); }
-  async rollbackTransaction() { this.transactions.push('ROLLBACK'); }
+  // The real plugin opens its own transaction unless told not to, and
+  // refuses to begin one inside another.
+  async auto(work) {
+    await this.beginTransaction();
+    try {
+      const result = work();
+      await this.commitTransaction();
+      return result;
+    } catch (error) {
+      await this.rollbackTransaction();
+      throw error;
+    }
+  }
+
+  async beginTransaction() {
+    if (this.inTransaction) throw new Error('Already in transaction');
+    this.inTransaction = true;
+    this.transactions.push('BEGIN');
+  }
+
+  async commitTransaction() {
+    this.inTransaction = false;
+    this.transactions.push('COMMIT');
+  }
+
+  async rollbackTransaction() {
+    this.inTransaction = false;
+    this.transactions.push('ROLLBACK');
+  }
 }
 
 /* ── statements ──────────────────────────────────────────────── */
@@ -115,6 +146,8 @@ test('a table is replaced inside a transaction', async () => {
   assert.equal(db.calls[0].sql, 'PRAGMA defer_foreign_keys = ON');
 
   const runs = db.calls.filter((call) => call.kind === 'run');
+  assert.ok(runs.every((call) => call.transaction === false), 'no nested transactions');
+  assert.equal(db.calls[0].transaction, false);
   assert.equal(runs[0].sql, 'DELETE FROM settings');
   assert.match(runs[1].sql, /^INSERT INTO settings \(key, value, updated_at\) VALUES \(\?, \?, \?\)$/);
   assert.deepEqual(runs[1].values, ['a', '1', 'now']);

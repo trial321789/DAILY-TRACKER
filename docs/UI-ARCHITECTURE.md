@@ -119,10 +119,10 @@ submissions, and date changes reload through the hash router.
 |---|---|
 | App shell, collapsible drawer navigation, hash routing, date picker | done |
 | Dashboard (default) | done (cumulative all-time stats, 14-day chart, today card) |
-| To Do (routine) | done (linear time sections, category labels, status cycling, abandon/undo, streak) |
-| Health | done (habits with targets, pip drill-down + ± counters, activity stats) |
+| To Do (routine) | done (linear time sections, category labels, no-flicker status cycling, plan/actual with cascade shift, sticky progress header, abandon/undo) |
+| Health | done (timestamped 3-wide toggle grids per habit, activity stats) |
 | Food | done (meals, per-meal totals, stored/computed nutrition, add/delete) |
-| Notes | done (one coloured card per category, arrow carousel, prefix statuses, add under header) |
+| Notes | done (one coloured card per category, looping carousel with arrows in the header, prefix statuses, add under header) |
 | Reminders | done (add first, then upcoming/past, relative days, edit/delete) |
 | Countdown | done (add first, then days left, past deadlines, edit/done/delete) |
 | Aims | done (countdown link, entries, add/edit/delete aim, add/delete entry) |

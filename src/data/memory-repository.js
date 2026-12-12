@@ -36,6 +36,16 @@ export function createMemoryRepository(tables, options = {}) {
     return Number.isFinite(n) ? n : fallback;
   };
 
+  const setSetting = (key, value) => {
+    tables.settings = tables.settings || [];
+    const index = tables.settings.findIndex((row) => row.key === key);
+    const row = { key, value: String(value ?? ''), updated_at: now() };
+    if (index >= 0) tables.settings[index] = row;
+    else tables.settings.push(row);
+    touch('settings');
+    return row;
+  };
+
   const tasks = ({ archived = false } = {}) =>
     (tables.tasks || [])
       .filter((t) => (archived ? t.archived : !t.archived))
@@ -452,6 +462,7 @@ export function createMemoryRepository(tables, options = {}) {
         .filter((entry) => entry.aim_id === aimId)
         .sort((a, b) => String(a.date).localeCompare(String(b.date))),
     setting,
+    setSetting,
     // writes (in-memory)
     saveEntry,
     saveTask,
