@@ -54,6 +54,16 @@ export const ICONS = Object.freeze({
     '<path d="M11 20A7 7 0 0 1 4 13c0-5 4-9 9-9 5 0 7 3 7 6 0 5-4 10-9 10z"/>' +
     '<path d="M4 21c3-6 7-9 12-11"/>'
   ),
+  calendarGrid: wrap(
+    '<rect x="3" y="4" width="18" height="17" rx="2"/><path d="M8 2v4"/><path d="M16 2v4"/>' +
+    '<path d="M3 9h18"/>' +
+    '<circle cx="8" cy="13" r="1" fill="currentColor" stroke="none"/>' +
+    '<circle cx="12" cy="13" r="1" fill="currentColor" stroke="none"/>' +
+    '<circle cx="16" cy="13" r="1" fill="currentColor" stroke="none"/>' +
+    '<circle cx="8" cy="17" r="1" fill="currentColor" stroke="none"/>' +
+    '<circle cx="12" cy="17" r="1" fill="currentColor" stroke="none"/>' +
+    '<circle cx="16" cy="17" r="1" fill="currentColor" stroke="none"/>'
+  ),
   check: wrap('<path d="M4 12l5 5L20 6"/>'),
   cross: wrap('<path d="M6 6l12 12"/><path d="M18 6L6 18"/>'),
   partial: wrap(

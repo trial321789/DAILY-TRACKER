@@ -173,12 +173,21 @@ flush. Nothing is written until the import succeeds.
 
 `src/notifications.js` builds the schedule from the same tables the UI
 reads: calendar reminders (time minus `remind_min`), countdowns on their
-deadline, a morning plan and an evening report reminder for work days, and
-a nightly check-in at 21:30. It is rescheduled on boot and after every
-write (coalesced), and uses `@capacitor/local-notifications` (8.x line,
-matching Capacitor 8). Times are constants at the top of the module.
+deadline, a morning plan and an evening report reminder for work days,
+water nudges at 10:00/14:00/18:00, and a nightly check-in at 21:30. It is
+rescheduled on boot and after every write (coalesced), and uses
+`@capacitor/local-notifications` (8.x line, matching Capacitor 8). Times
+are constants at the top of the module.
+
+Notifications carry **Yes/No action buttons** (`ACTION_TYPE`): Yes on a
+water nudge adds a drink; Yes elsewhere opens the relevant screen.
+Settings in the drawer shows the schedule status (YES/NO + count, plus
+"exact alarms off" when Android withholds exact timing) and has a
+**Send test notification** button.
+
 Permissions and the exact-alarm receivers come from the plugin manifest;
-Android 13+ asks for notification permission on first schedule.
+Android 13+ asks for notification permission on first schedule, and
+Android 12+ may ask for "Alarms & reminders" separately.
 
 ---
 

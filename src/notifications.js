@@ -19,7 +19,13 @@ const CALENDAR_BASE = 1000;
 const COUNTDOWN_BASE = 2000;
 const WORK_MORNING_BASE = 3000;
 const WORK_EVENING_BASE = 4000;
+const WATER_BASE = 5000;
+const WATER_COUNT = 3;
+const TEST_ID = 9000;
 const ID_LIMIT = WORK_EVENING_BASE + 1000;
+
+/** Action type with Yes/No buttons (Android shows them on the notification). */
+export const ACTION_TYPE = 'lifeos-quick';
 
 /** Times of day (device local time). Change here to retune the app. */
 export const NOTIFICATION_TIMES = Object.freeze({
@@ -96,8 +102,9 @@ export function buildNotificationPlan(tables, now = new Date()) {
   const nightly = nextAt(now, NOTIFICATION_TIMES.nightly.hour, NOTIFICATION_TIMES.nightly.minute);
   plan.push({
     id: NIGHTLY_ID,
-    title: '🌙 Night check-in',
+    title: 'Night check-in',
     body: 'Enter today’s activities before you sleep.',
+    actionTypeId: ACTION_TYPE,
     schedule: {
       at: nightly,
       repeats: true,
@@ -105,6 +112,23 @@ export function buildNotificationPlan(tables, now = new Date()) {
       allowWhileIdle: true
     },
     extra: { type: 'nightly' }
+  });
+
+  // Water nudges: repeating daily, with Yes/No actions.
+  [[10, 0], [14, 0], [18, 0]].forEach(([hour, minute], index) => {
+    plan.push({
+      id: WATER_BASE + index,
+      title: 'Drink water',
+      body: 'Time for water. Tap Yes when done.',
+      actionTypeId: ACTION_TYPE,
+      schedule: {
+        at: nextAt(now, hour, minute),
+        repeats: true,
+        every: 'day',
+        allowWhileIdle: true
+      },
+      extra: { type: 'water', slot: index + 1 }
+    });
   });
 
   // Reminders / birthdays / anniversaries from CALENDAR_ITEMS.
@@ -180,7 +204,26 @@ function isNative() {
 }
 
 function owned(id) {
-  return id === NIGHTLY_ID || (id >= CALENDAR_BASE && id < ID_LIMIT);
+  return (
+    id === NIGHTLY_ID ||
+    id === TEST_ID ||
+    (id >= CALENDAR_BASE && id < ID_LIMIT) ||
+    (id >= WATER_BASE && id < WATER_BASE + WATER_COUNT)
+  );
+}
+
+async function ensureActionTypes(LocalNotifications) {
+  await LocalNotifications.registerActionTypes({
+    types: [
+      {
+        id: ACTION_TYPE,
+        actions: [
+          { id: 'yes', title: 'Yes' },
+          { id: 'no', title: 'No', destructive: true }
+        ]
+      }
+    ]
+  });
 }
 
 /**
@@ -207,6 +250,44 @@ export async function syncNotifications(tables, now = new Date()) {
   const plan = buildNotificationPlan(tables || {}, now);
   if (!plan.length) return { scheduled: 0 };
 
+  await ensureActionTypes(LocalNotifications);
   await LocalNotifications.schedule({ notifications: plan });
-  return { scheduled: plan.length };
+
+  let exact = true;
+  try {
+    const setting = await LocalNotifications.checkExactNotificationSetting();
+    exact = setting.exact_alarm === 'granted';
+  } catch (_) {
+    // Older Android has no exact-alarm setting.
+  }
+
+  return { scheduled: plan.length, exact };
+}
+
+/** Fire a notification in 5 seconds so the user can verify the setup. */
+export async function sendTestNotification() {
+  if (!isNative()) return { skipped: 'not-native' };
+
+  const { LocalNotifications } = await import('@capacitor/local-notifications');
+  let permission = await LocalNotifications.checkPermissions();
+  if (permission.display !== 'granted') {
+    permission = await LocalNotifications.requestPermissions();
+  }
+  if (permission.display !== 'granted') return { skipped: 'permission' };
+
+  await ensureActionTypes(LocalNotifications);
+  await LocalNotifications.schedule({
+    notifications: [
+      {
+        id: TEST_ID,
+        title: 'Daily Tracker test',
+        body: 'If you see this, notifications work. Yes/No buttons included.',
+        actionTypeId: ACTION_TYPE,
+        schedule: { at: new Date(Date.now() + 5000), allowWhileIdle: true },
+        extra: { type: 'test' }
+      }
+    ]
+  });
+
+  return { scheduled: 1 };
 }

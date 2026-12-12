@@ -136,10 +136,12 @@ export function buildRoutineView(repo, iso) {
 
 /* ── health ────────────────────────────────────────────────────── */
 
-/** "HH:mm" for minutes since midnight (wrapping). */
+/** "9:20 AM" for minutes since midnight (wrapping). */
 function clockLabel(minutes) {
   const value = ((Number(minutes) % 1440) + 1440) % 1440;
-  return `${String(Math.floor(value / 60)).padStart(2, '0')}:${String(value % 60).padStart(2, '0')}`;
+  const hour = Math.floor(value / 60);
+  const suffix = hour >= 12 ? 'PM' : 'AM';
+  return `${hour % 12 || 12}:${String(value % 60).padStart(2, '0')} ${suffix}`;
 }
 
 export function buildHealthView(repo, iso) {
@@ -230,13 +232,27 @@ export function buildWorkoutView(repo, iso) {
     .filter((task) => task.status === 'YES')
     .reduce((sum, task) => sum + task.burn, 0);
 
+  // Two containers, each split at noon: morning (till 12 PM) and
+  // afternoon (12 PM – 12 AM).
+  const groups = [
+    { key: 'physical', label: 'Physical', morning: [], afternoon: [] },
+    { key: 'mind', label: 'Mind', morning: [], afternoon: [] }
+  ];
+  for (const task of tasks) {
+    const group = /MIND/i.test(task.category) ? groups[1] : groups[0];
+    const minutes = minutesOfTime(task.planned);
+    const bucket = minutes !== null && minutes >= 720 ? group.afternoon : group.morning;
+    bucket.push(task);
+  }
+
   return {
     date: iso,
     activity: [
       { key: 'steps', label: 'Steps', value: h.steps },
-      { key: 'cycling_m', label: 'Cycling (m)', value: h.cycling_m },
-      { key: 'skipping', label: 'Skipping', value: h.skipping }
+      { key: 'cycling_m', label: 'Cycling (min)', value: h.cycling_m },
+      { key: 'skipping', label: 'Skipping (min)', value: h.skipping }
     ],
+    groups,
     tasks,
     burned
   };
@@ -483,9 +499,9 @@ export function buildWorkView(repo, iso) {
   const weekStart = addDaysISO(iso, -offsetToMonday);
   const weekEnd = addDaysISO(weekStart, 6);
   const weekDays = all.filter((row) => row.date >= weekStart && row.date <= weekEnd).map(label);
-  const monthToDate = all.filter(
-    (row) => String(row.date || '').startsWith(month) && String(row.date) <= String(iso)
-  ).map(label);
+  // The whole month, not a cutoff at the selected date: picking a day
+  // must never make the rest of the list vanish.
+  const monthToDate = all.filter((row) => String(row.date || '').startsWith(month)).map(label);
 
   const totals = (days) => ({
     days: days.length,

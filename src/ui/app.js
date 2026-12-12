@@ -27,7 +27,7 @@ import { createLegacyRepository } from './legacy-repository.js';
 import { TABLE_ORDER, TABLE_COLUMNS } from '../data/tables.js';
 import { slugifyArea, uniqueSlug } from '../data/ids.js';
 import { applySchema, loadTables, createPersistence, isEmptyDatabase } from '../data/capacitor-sqlite.js';
-import { syncNotifications } from '../notifications.js';
+import { syncNotifications, sendTestNotification } from '../notifications.js';
 import { runUpdateCheck, APP_VERSION } from '../updater.js';
 import {
   nextStatus, nextNoteStatus, formatTimeRange,
@@ -232,7 +232,12 @@ function scheduleNotificationSync(delay = 1500) {
         });
         return;
       }
-      store.set({ notifStatus: { ok: true, message: `${result.scheduled} scheduled` } });
+      store.set({
+        notifStatus: {
+          ok: true,
+          message: `${result.scheduled} scheduled${result.exact === false ? ' · exact alarms off' : ''}`
+        }
+      });
     } catch (error) {
       console.warn('notifications:', error);
       store.set({ notifStatus: { ok: false, message: String(error.message || error) } });
@@ -362,6 +367,32 @@ root.addEventListener('click', async (event) => {
 
   if (action === 'work-view') {
     store.set({ workView: target.dataset.view || 'today' });
+    return;
+  }
+
+  if (action === 'work-edit') {
+    navigate({ date: target.dataset.date });
+    store.set({ workView: 'edit' });
+    return;
+  }
+
+  if (action === 'test-notification') {
+    sendTestNotification()
+      .then((result) => {
+        if (result.skipped === 'permission') {
+          store.set({
+            notifStatus: {
+              ok: false,
+              message: 'permission denied - allow notifications in Android settings'
+            }
+          });
+        } else if (result.scheduled) {
+          store.set({ notifStatus: { ok: true, message: 'test notification in 5 s' } });
+        }
+      })
+      .catch((error) =>
+        store.set({ notifStatus: { ok: false, message: String(error.message || error) } })
+      );
     return;
   }
 
@@ -662,15 +693,22 @@ root.addEventListener('submit', async (event) => {
 
   if (form.dataset.form === 'calendar-save') {
     const data = new FormData(form);
-    const mode = String(data.get('remind_mode') || 'before');
+    const options = data.getAll('remind_opt').map(String);
+    if (!options.length) {
+      showError(new Error('Pick at least one reminder option'));
+      return;
+    }
+
     let date = String(data.get('date') || '');
-    let time = String(data.get('time') || '');
+    let time = String(data.get('custom_time') || data.get('time') || '');
     let remindMin = Number(data.get('remind_min')) || 0;
 
-    if (mode === 'morning') {
+    // Most specific option wins; "before" only sets the lead time.
+    if (options.includes('morning')) {
       time = '08:00';
       remindMin = 0;
-    } else if (mode === 'prevnight') {
+    }
+    if (options.includes('prevnight')) {
       date = shiftISO(date || todayISO(), -1);
       time = '20:00';
       remindMin = 0;
@@ -804,6 +842,15 @@ root.addEventListener('submit', async (event) => {
     }
     values.skipped = data.get('skipped') ? 1 : 0;
 
+    // Planning over a day that already has recorded work asks twice.
+    if (form.dataset.plan) {
+      const existing = typeof repo.workDay === 'function' ? repo.workDay(route.date) : null;
+      if (existing && (existing.actual_report || existing.notes)) {
+        if (!window.confirm('This day already has actual work or notes. Overwrite?')) return;
+        if (!window.confirm('Really overwrite the recorded actual work and notes?')) return;
+      }
+    }
+
     try {
       clearError();
       await repo.saveWorkDay(route.date, values);
@@ -915,6 +962,31 @@ root.addEventListener('change', async (event) => {
     }
   }
 });
+
+/* ── notification actions (Yes / No buttons) ────────────────── */
+
+if (isNativePlatform()) {
+  import('@capacitor/local-notifications').then(({ LocalNotifications }) => {
+    LocalNotifications.addListener('localNotificationActionPerformed', (event) => {
+      const extra = (event.notification && event.notification.extra) || {};
+      const state = store.get();
+
+      if (event.actionId === 'yes' && extra.type === 'water') {
+        if (!state.ready || !state.repo) return;
+        const current = Number(state.repo.health(state.route.date).water) || 0;
+        state.repo
+          .saveHealth(state.route.date, { water: current + 1 })
+          .then(() => store.set({ revision: state.revision + 1 }))
+          .catch(showError);
+        return;
+      }
+
+      if (event.actionId === 'yes') {
+        navigate({ tab: extra.type === 'work' ? 'work' : 'routine' });
+      }
+    });
+  });
+}
 
 boot().catch((error) => {
   console.error(error);

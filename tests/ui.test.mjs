@@ -187,12 +187,15 @@ test('health view uses stored counts and the targets that apply', () => {
   assert.equal(water.grid.length, 12);
   assert.equal(water.grid.filter((cell) => cell.on).length, 3);
   // Water runs every 20 minutes from 9 am; breaks hourly from 10 am.
-  assert.deepEqual(water.grid.slice(0, 4).map((cell) => cell.time), ['09:00', '09:20', '09:40', '10:00']);
+  assert.deepEqual(
+    water.grid.slice(0, 4).map((cell) => cell.time),
+    ['9:00 AM', '9:20 AM', '9:40 AM', '10:00 AM']
+  );
   assert.equal(water.hint, '9 am – 6 pm · every 20 min');
 
   const breaks = view.habits.find((h) => h.key === 'break_count');
-  assert.equal(breaks.grid[0].time, '10:00');
-  assert.equal(breaks.grid[1].time, '11:00');
+  assert.equal(breaks.grid[0].time, '10:00 AM');
+  assert.equal(breaks.grid[1].time, '11:00 AM');
   assert.equal(breaks.grid[0].sub, '5 min');
   assert.equal(breaks.hint, '5 min break at the end of each hour');
 });
@@ -423,7 +426,7 @@ test('work and master screens render their editors', () => {
   assert.match(work, /data-action="work-view" data-view="month"/);
   assert.match(
     renderApp(workView, { tab: 'work', date: '2026-12-10' }, { workView: 'week' }),
-    /data-action="goto-date"/
+    /data-action="work-edit"/
   );
 
   const master = renderApp(

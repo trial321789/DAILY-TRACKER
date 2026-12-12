@@ -109,7 +109,7 @@ export function renderTabs(
            aria-label="Screens" aria-hidden="${menuOpen ? 'false' : 'true'}"
            ${menuOpen ? '' : 'inert'}>
       <div class="drawer-head">
-        <span class="drawer-logo">${ICONS.leaf}</span>
+        <span class="drawer-logo">${ICONS.calendarGrid}</span>
         <div class="drawer-head-text">
           <div class="drawer-title">Daily Tracker</div>
           <div class="muted">routine · health · work</div>
@@ -144,6 +144,9 @@ export function renderTabs(
         <button class="drawer-btn" data-action="check-updates">Check for updates</button>
         <p class="muted">Updates download from the GitHub release and Android asks you to confirm the install. Allow “Install unknown apps” for Daily Tracker when it asks.</p>
 
+        <button class="drawer-btn" data-action="test-notification">Send test notification</button>
+        <p class="muted">Notifications include Yes/No buttons. Allow notifications (and “Alarms &amp; reminders”) when Android asks.</p>
+
         <button class="drawer-btn" data-action="toggle-theme">${theme === 'light' ? 'Switch to dark mode' : 'Switch to light mode'}</button>
         <p class="muted">Version ${esc(appVersion || 'dev')}</p>
       </details>
@@ -172,38 +175,38 @@ export function renderRoutine(view) {
 /* ── health ───────────────────────────────────────────────────── */
 
 export function renderHealth(view) {
-  const habits = view.habits
+  return view.habits
     .map(
       (habit) => `
-      <div class="habit">
-        <span class="habit-icon">${habit.icon}</span>
-        <div class="habit-body">
-          <div class="habit-top">
-            <span>${esc(habit.label)}</span>
-            <span class="muted">${habit.value} / ${habit.target}</span>
-          </div>
-          ${bar(habit.pct)}
-          ${habit.hint ? `<span class="habit-hint muted">${esc(habit.hint)}</span>` : ''}
-          <div class="health-grid" role="group" aria-label="${esc(habit.label)}">
-            ${habit.grid
-              .map(
-                (cell) => `
-              <button class="health-slot ${cell.on ? 'on' : 'off'}" data-action="health-slot"
-                      data-key="${esc(habit.key)}" data-slot="${cell.slot}"
-                      aria-pressed="${cell.on ? 'true' : 'false'}"
-                      aria-label="${esc(habit.label)} ${cell.time} ${cell.on ? 'done' : 'not done'}">
-                <span class="slot-time">${cell.time}</span>
-                ${cell.sub ? `<span class="slot-sub">${cell.sub}</span>` : ''}
-              </button>`
-              )
-              .join('')}
+      <section class="card habit-card habit-${esc(habit.key)}">
+        <div class="habit">
+          <span class="habit-icon">${habit.icon}</span>
+          <div class="habit-body">
+            <div class="habit-top">
+              <span>${esc(habit.label)}</span>
+              <span class="muted">${habit.value} / ${habit.target}</span>
+            </div>
+            ${bar(habit.pct)}
+            ${habit.hint ? `<span class="habit-hint muted">${esc(habit.hint)}</span>` : ''}
+            <div class="health-grid" role="group" aria-label="${esc(habit.label)}">
+              ${habit.grid
+                .map(
+                  (cell) => `
+                <button class="health-slot ${cell.on ? 'on' : 'off'}" data-action="health-slot"
+                        data-key="${esc(habit.key)}" data-slot="${cell.slot}"
+                        aria-pressed="${cell.on ? 'true' : 'false'}"
+                        aria-label="${esc(habit.label)} ${cell.time} ${cell.on ? 'done' : 'not done'}">
+                  ${cell.time ? `<span class="slot-time">${cell.time}</span>` : ''}
+                  ${cell.sub ? `<span class="slot-sub">${cell.sub}</span>` : ''}
+                </button>`
+                )
+                .join('')}
+            </div>
           </div>
         </div>
-      </div>`
+      </section>`
     )
     .join('');
-
-  return `<section class="card">${habits}</section>`;
 }
 
 /* ── workout ─────────────────────────────────────────────────── */
@@ -219,22 +222,33 @@ export function renderWorkout(view) {
     )
     .join('');
 
+  const groupCard = (group) => {
+    const list = (items) =>
+      items.length
+        ? items.map((task) => taskRow(task, view.date)).join('')
+        : '<p class="muted">Nothing.</p>';
+
+    return `
+      <section class="card">
+        <h2>${esc(group.label)}</h2>
+        <h3 class="sub-title">Morning · till 12 PM</h3>
+        ${list(group.morning)}
+        <h3 class="sub-title">Afternoon · 12 PM – 12 AM</h3>
+        ${list(group.afternoon)}
+      </section>`;
+  };
+
   return `
     <section class="card">
       <div class="card-head">
-        <h2>Activity</h2>
+        <h2>Activity <span class="muted">· ${view.burned} cal done</span></h2>
         <button type="submit" form="activity-form" class="head-btn">Save</button>
       </div>
       <form id="activity-form" class="activity-form" data-form="activity-save">
         ${activity}
       </form>
     </section>
-    <section class="card">
-      <h2>Workout tasks <span class="muted">· ${view.burned} cal done</span></h2>
-      ${view.tasks.length
-        ? view.tasks.map((task) => taskRow(task, view.date)).join('')
-        : '<p class="muted">No workout tasks today.</p>'}
-    </section>`;
+    ${view.groups.map(groupCard).join('')}`;
 }
 
 /* ── food ────────────────────────────────────────────────────── */
@@ -350,14 +364,7 @@ function reminderFields(item = {}, id = '', formId = '') {
     <form class="rem-form" ${formId ? `id="${formId}"` : ''} data-form="calendar-save"
           ${id ? `data-id="${esc(id)}"` : ''}>
       <div class="form-grid">
-        <label class="field">Category
-          <select name="type">
-            ${['reminder', 'birthday', 'anniversary']
-              .map((type) => `<option value="${type}" ${item.type === type ? 'selected' : ''}>${type}</option>`)
-              .join('')}
-          </select>
-        </label>
-        <label class="field">Title
+        <label class="field full">Title
           <input name="title" value="${esc(item.title || '')}" placeholder="What is it?" required maxlength="120">
         </label>
         <label class="field">Date
@@ -366,22 +373,33 @@ function reminderFields(item = {}, id = '', formId = '') {
         <label class="field">Time
           <input name="time" type="time" value="${esc(parseTimeRange(item.time).start)}">
         </label>
+        <label class="field">Category
+          <select name="type">
+            ${['reminder', 'birthday', 'anniversary']
+              .map((type) => `<option value="${type}" ${item.type === type ? 'selected' : ''}>${type}</option>`)
+              .join('')}
+          </select>
+        </label>
+        <label class="field">Custom time
+          <input name="custom_time" type="time">
+        </label>
         <label class="field full">Notes
           <input name="notes" value="${esc(item.notes || '')}" placeholder="Notes" maxlength="300">
         </label>
       </div>
       <div class="rem-options">
+        <span class="muted">Choose one or more:</span>
         <label class="check">
-          <input type="radio" name="remind_mode" value="before" checked>
+          <input type="checkbox" name="remind_opt" value="before" checked>
           Remind me before
           <input class="inline-num" name="remind_min" type="number" min="0" step="1" value="${item.remind_min ?? 15}"> minutes
         </label>
         <label class="check">
-          <input type="radio" name="remind_mode" value="morning">
+          <input type="checkbox" name="remind_opt" value="morning">
           Remind me in the morning (8:00 am fixed)
         </label>
         <label class="check">
-          <input type="radio" name="remind_mode" value="prevnight">
+          <input type="checkbox" name="remind_opt" value="prevnight">
           Remind me one day before, at night (8:00 pm)
         </label>
       </div>
@@ -634,7 +652,10 @@ export function renderWork(view, ui = {}) {
   const active = ui.workView || 'today';
   const d = view.day;
 
-  const segments = [['today', 'Today'], ['week', 'Week'], ['month', 'Month']]
+  const segments = [
+    ['today', 'Today'], ['week', 'Week'], ['month', 'Month'],
+    ['edit', 'Edit'], ['plan', 'Plan']
+  ]
     .map(
       ([key, label]) => `
       <button class="segment ${active === key ? 'active' : ''}"
@@ -644,7 +665,7 @@ export function renderWork(view, ui = {}) {
 
   const row = (item) => `
     <button class="work-row ${item.date === view.date ? 'active' : ''} ${item.done ? 'done' : ''}"
-            data-action="goto-date" data-date="${esc(item.date)}">
+            data-action="work-edit" data-date="${esc(item.date)}">
       <span class="work-row-date">${esc(String(item.date).slice(8))}
         <span class="muted">${esc(item.day_name || '')}</span></span>
       <span class="work-row-plan">${esc(item.planned) || '—'}</span>
@@ -660,22 +681,25 @@ export function renderWork(view, ui = {}) {
     <p class="muted">${esc(from || '')}${to ? ` → ${esc(to)}` : ''} ·
       planned ${totals.planned} · reported ${totals.actual} of ${totals.days}</p>`;
 
+  const editor = (plan = false) =>
+    view.canEdit
+      ? `<form class="work-form" data-form="work-save" ${plan ? 'data-plan="1"' : ''}>
+           ${workField('Planned report', 'planned_report', d.planned_report)}
+           ${workField('Planned occurrence', 'planned_occurrence', d.planned_occurrence)}
+           ${workField('Actual report', 'actual_report', d.actual_report)}
+           ${workField('Actual occurrence', 'actual_occurrence', d.actual_occurrence)}
+           ${workField('Additional report', 'additional_report', d.additional_report)}
+           ${workField('Notes', 'notes', d.notes)}
+           <label class="check"><input type="checkbox" name="skipped" ${d.skipped ? 'checked' : ''}> Skipped</label>
+           <button type="submit">Save</button>
+         </form>`
+      : '<p class="muted">Read-only in this mode.</p>';
+
   const panels = {
     today: `
       <section class="card">
         <h2>${esc(d.day_name || 'Work day')}${d.skipped ? ' <span class="muted">· skipped</span>' : ''}</h2>
-        ${view.canEdit
-          ? `<form class="work-form" data-form="work-save">
-               ${workField('Planned report', 'planned_report', d.planned_report)}
-               ${workField('Planned occurrence', 'planned_occurrence', d.planned_occurrence)}
-               ${workField('Actual report', 'actual_report', d.actual_report)}
-               ${workField('Actual occurrence', 'actual_occurrence', d.actual_occurrence)}
-               ${workField('Additional report', 'additional_report', d.additional_report)}
-               ${workField('Notes', 'notes', d.notes)}
-               <label class="check"><input type="checkbox" name="skipped" ${d.skipped ? 'checked' : ''}> Skipped</label>
-               <button type="submit">Save</button>
-             </form>`
-          : '<p class="muted">Read-only in this mode.</p>'}
+        ${editor()}
       </section>`,
     week: `
       <section class="card">
@@ -688,6 +712,19 @@ export function renderWork(view, ui = {}) {
         <h2>${esc(view.month)} so far</h2>
         ${totalsLine(view.monthToDate.totals, `${view.month}-01`, view.date)}
         ${table(view.monthToDate.days)}
+      </section>`,
+    edit: `
+      <section class="card">
+        <h2>Edit · ${esc(view.date)}</h2>
+        <p class="muted">Pick any day from the list to load it here.</p>
+        ${editor()}
+        ${table(view.monthToDate.days)}
+      </section>`,
+    plan: `
+      <section class="card">
+        <h2>Plan · ${esc(view.date)}</h2>
+        <p class="muted">Next month planning. Editing a day that already has actual work or notes asks twice.</p>
+        ${editor(true)}
       </section>`
   };
 
