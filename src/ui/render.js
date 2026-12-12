@@ -77,9 +77,22 @@ function header(view) {
 
 export function renderTabs(
   tabs,
-  { menuOpen = false, notifStatus = null, updateStatus = null, date = '' } = {}
+  {
+    menuOpen = false,
+    notifStatus = null,
+    updateStatus = null,
+    date = '',
+    theme = 'dark',
+    appVersion = ''
+  } = {}
 ) {
   const active = tabs.find((tab) => tab.active);
+  const notifLine = notifStatus
+    ? `${notifStatus.ok ? 'YES' : 'NO'} · ${esc(notifStatus.message)}`
+    : 'not checked yet';
+  const updateLine = updateStatus
+    ? `${updateStatus.ok ? 'YES' : 'NO'} · ${esc(updateStatus.message)}`
+    : 'checked at every launch';
 
   return `
     <header class="appbar">
@@ -97,34 +110,43 @@ export function renderTabs(
            ${menuOpen ? '' : 'inert'}>
       <div class="drawer-head">
         <span class="drawer-logo">${ICONS.leaf}</span>
-        <div>
+        <div class="drawer-head-text">
           <div class="drawer-title">Daily Tracker</div>
           <div class="muted">routine · health · work</div>
         </div>
       </div>
-      <nav class="drawer-nav" role="tablist">
-        ${tabs
-          .map(
-            (tab) => `
-        <button class="tab ${tab.active ? 'active' : ''}" role="tab"
-                aria-selected="${tab.active ? 'true' : 'false'}"
-                data-action="switch-tab" data-tab="${esc(tab.key)}"
-                title="${esc(tab.label)}">${tab.icon}<span>${esc(tab.label)}</span></button>`
-          )
-          .join('')}
-      </nav>
-      ${notifStatus
-        ? `<div class="notif-status ${notifStatus.ok ? 'yes' : 'no'}">
-             <span class="notif-flag">${notifStatus.ok ? '🔔 YES' : '🔕 NO'}</span>
-             <span class="notif-message">${esc(notifStatus.message)}</span>
-           </div>`
-        : ''}
-      ${updateStatus
-        ? `<div class="notif-status ${updateStatus.ok ? 'yes' : 'no'}">
-             <span class="notif-flag">${updateStatus.ok ? '⬆️ UPDATE YES' : '⬆️ UPDATE NO'}</span>
-             <span class="notif-message">${esc(updateStatus.message)}</span>
-           </div>`
-        : ''}
+      <div class="drawer-nav-box">
+        <nav class="drawer-nav" role="tablist">
+          ${tabs
+            .map(
+              (tab) => `
+          <button class="tab ${tab.active ? 'active' : ''}" role="tab"
+                  aria-selected="${tab.active ? 'true' : 'false'}"
+                  data-action="switch-tab" data-tab="${esc(tab.key)}"
+                  title="${esc(tab.label)}">${tab.icon}<span>${esc(tab.label)}</span></button>`
+            )
+            .join('')}
+        </nav>
+      </div>
+
+      <details class="drawer-settings">
+        <summary>${ICONS.gear}<span>Settings</span></summary>
+
+        <div class="setting-row">
+          <span>Notifications</span>
+          <span class="setting-value ${notifStatus ? (notifStatus.ok ? 'yes' : 'no') : ''}">${notifLine}</span>
+        </div>
+        <div class="setting-row">
+          <span>Update</span>
+          <span class="setting-value ${updateStatus ? (updateStatus.ok ? 'yes' : 'no') : ''}">${updateLine}</span>
+        </div>
+
+        <button class="drawer-btn" data-action="check-updates">Check for updates</button>
+        <p class="muted">Updates download from the GitHub release and Android asks you to confirm the install. Allow “Install unknown apps” for Daily Tracker when it asks.</p>
+
+        <button class="drawer-btn" data-action="toggle-theme">${theme === 'light' ? 'Switch to dark mode' : 'Switch to light mode'}</button>
+        <p class="muted">Version ${esc(appVersion || 'dev')}</p>
+      </details>
     </aside>`;
 }
 
@@ -181,20 +203,38 @@ export function renderHealth(view) {
     )
     .join('');
 
+  return `<section class="card">${habits}</section>`;
+}
+
+/* ── workout ─────────────────────────────────────────────────── */
+
+export function renderWorkout(view) {
   const activity = view.activity
     .map(
       (item) => `
-      <div class="stat">
-        <span class="stat-icon">${item.icon}</span>
-        <span class="stat-value">${item.value}</span>
-        <span class="muted">${esc(item.label)}</span>
-      </div>`
+      <label class="field">
+        <span>${esc(item.label)}</span>
+        <input name="${esc(item.key)}" type="number" min="0" step="1" value="${Number(item.value) || 0}">
+      </label>`
     )
     .join('');
 
   return `
-    <section class="card">${habits}</section>
-    <section class="card stats">${activity}</section>`;
+    <section class="card">
+      <div class="card-head">
+        <h2>Activity</h2>
+        <button type="submit" form="activity-form" class="head-btn">Save</button>
+      </div>
+      <form id="activity-form" class="activity-form" data-form="activity-save">
+        ${activity}
+      </form>
+    </section>
+    <section class="card">
+      <h2>Workout tasks <span class="muted">· ${view.burned} cal done</span></h2>
+      ${view.tasks.length
+        ? view.tasks.map((task) => taskRow(task, view.date)).join('')
+        : '<p class="muted">No workout tasks today.</p>'}
+    </section>`;
 }
 
 /* ── food ────────────────────────────────────────────────────── */
@@ -305,21 +345,51 @@ export function renderNotes(view) {
 
 /* ── reminders ───────────────────────────────────────────────── */
 
-export function renderReminders(view) {
-  const fields = (item = {}, id = '') => `
-    <form data-form="calendar-save" ${id ? `data-id="${esc(id)}"` : ''}>
-      <select name="type">
-        ${['reminder', 'birthday', 'anniversary']
-          .map((type) => `<option value="${type}" ${item.type === type ? 'selected' : ''}>${type}</option>`)
-          .join('')}
-      </select>
-      <input name="title" value="${esc(item.title || '')}" placeholder="Title" required maxlength="120">
-      <input name="date" type="date" value="${esc(item.date || '')}">
-      <input name="time" type="time" value="${esc(item.time || '')}">
-      <input name="notes" value="${esc(item.notes || '')}" placeholder="Notes" maxlength="300">
-      <input name="remind_min" type="number" min="0" step="1" value="${item.remind_min ?? 15}" aria-label="Minutes before">
-      <button type="submit">Save</button>
+function reminderFields(item = {}, id = '', formId = '') {
+  return `
+    <form class="rem-form" ${formId ? `id="${formId}"` : ''} data-form="calendar-save"
+          ${id ? `data-id="${esc(id)}"` : ''}>
+      <div class="form-grid">
+        <label class="field">Category
+          <select name="type">
+            ${['reminder', 'birthday', 'anniversary']
+              .map((type) => `<option value="${type}" ${item.type === type ? 'selected' : ''}>${type}</option>`)
+              .join('')}
+          </select>
+        </label>
+        <label class="field">Title
+          <input name="title" value="${esc(item.title || '')}" placeholder="What is it?" required maxlength="120">
+        </label>
+        <label class="field">Date
+          <input name="date" type="date" value="${esc(item.date || '')}">
+        </label>
+        <label class="field">Time
+          <input name="time" type="time" value="${esc(parseTimeRange(item.time).start)}">
+        </label>
+        <label class="field full">Notes
+          <input name="notes" value="${esc(item.notes || '')}" placeholder="Notes" maxlength="300">
+        </label>
+      </div>
+      <div class="rem-options">
+        <label class="check">
+          <input type="radio" name="remind_mode" value="before" checked>
+          Remind me before
+          <input class="inline-num" name="remind_min" type="number" min="0" step="1" value="${item.remind_min ?? 15}"> minutes
+        </label>
+        <label class="check">
+          <input type="radio" name="remind_mode" value="morning">
+          Remind me in the morning (8:00 am fixed)
+        </label>
+        <label class="check">
+          <input type="radio" name="remind_mode" value="prevnight">
+          Remind me one day before, at night (8:00 pm)
+        </label>
+      </div>
     </form>`;
+}
+
+export function renderReminders(view) {
+  const fields = (item, id) => reminderFields(item, id);
 
   const row = (item) => `
     <div class="reminder">
@@ -341,8 +411,11 @@ export function renderReminders(view) {
 
   return `
     <section class="card">
-      <h2>Add reminder</h2>
-      <div class="inline-edit">${fields()}</div>
+      <div class="card-head">
+        <h2>Add reminder</h2>
+        <button type="submit" form="reminder-add" class="head-btn">Save</button>
+      </div>
+      ${reminderFields({}, '', 'reminder-add')}
     </section>
     <section class="card">
       <h2>Upcoming</h2>
@@ -372,10 +445,13 @@ export function renderCountdown(view) {
         </div>
         <details class="inline-edit">
           <summary>Edit</summary>
-          <form data-form="countdown-save" data-id="${esc(item.id)}">
-            <input name="title" value="${esc(item.title)}" placeholder="Title" required maxlength="120">
-            <input name="deadline" type="date" value="${esc(item.deadline || '')}">
-            <input name="notes" value="${esc(item.notes)}" placeholder="Notes" maxlength="300">
+          <form class="cd-form" data-form="countdown-save" data-id="${esc(item.id)}">
+            <label class="field">Title
+              <input name="title" value="${esc(item.title)}" placeholder="Title" required maxlength="120"></label>
+            <label class="field">Date
+              <input name="deadline" type="date" value="${esc(item.deadline || '')}"></label>
+            <label class="field">Notes
+              <input name="notes" value="${esc(item.notes)}" placeholder="Notes" maxlength="300"></label>
             <button type="submit">Save</button>
           </form>
         </details>
@@ -388,12 +464,17 @@ export function renderCountdown(view) {
 
   return `
     <section class="card">
-      <h2>Add countdown</h2>
-      <form class="inline-edit" data-form="countdown-save">
-        <input name="title" placeholder="Title" required maxlength="120">
-        <input name="deadline" type="date">
-        <input name="notes" placeholder="Notes" maxlength="300">
-        <button type="submit">Add</button>
+      <div class="card-head">
+        <h2>Add countdown</h2>
+        <button type="submit" form="countdown-add" class="head-btn">Add</button>
+      </div>
+      <form id="countdown-add" class="cd-form" data-form="countdown-save">
+        <label class="field">Title
+          <input name="title" placeholder="Title" required maxlength="120"></label>
+        <label class="field">Date
+          <input name="deadline" type="date"></label>
+        <label class="field">Notes
+          <input name="notes" placeholder="Notes" maxlength="300"></label>
       </form>
     </section>
     <section class="card">
@@ -549,49 +630,70 @@ function workField(label, name, value, type = 'text') {
     </label>`;
 }
 
-export function renderWork(view) {
+export function renderWork(view, ui = {}) {
+  const active = ui.workView || 'today';
   const d = view.day;
 
-  const rows = view.monthDays.length
-    ? view.monthDays
-        .map(
-          (row) => `
-      <button class="work-row ${row.date === view.date ? 'active' : ''} ${row.done ? 'done' : ''}"
-              data-action="goto-date" data-date="${esc(row.date)}">
-        <span class="work-row-date">${esc(String(row.date).slice(8))}
-          <span class="muted">${esc(row.day_name || '')}</span></span>
-        <span class="work-row-plan">${esc(row.planned) || '—'}</span>
-        <span class="work-row-actual">${esc(row.actual) || 'pending'}</span>
-      </button>`
-        )
-        .join('')
-    : '<p class="muted">No work days this month.</p>';
+  const segments = [['today', 'Today'], ['week', 'Week'], ['month', 'Month']]
+    .map(
+      ([key, label]) => `
+      <button class="segment ${active === key ? 'active' : ''}"
+              data-action="work-view" data-view="${key}">${label}</button>`
+    )
+    .join('');
+
+  const row = (item) => `
+    <button class="work-row ${item.date === view.date ? 'active' : ''} ${item.done ? 'done' : ''}"
+            data-action="goto-date" data-date="${esc(item.date)}">
+      <span class="work-row-date">${esc(String(item.date).slice(8))}
+        <span class="muted">${esc(item.day_name || '')}</span></span>
+      <span class="work-row-plan">${esc(item.planned) || '—'}</span>
+      <span class="work-row-actual">${esc(item.actual) || 'pending'}</span>
+    </button>`;
+
+  const table = (days) =>
+    days.length
+      ? `<div class="work-table">${days.map(row).join('')}</div>`
+      : '<p class="muted">No work days.</p>';
+
+  const totalsLine = (totals, from, to) => `
+    <p class="muted">${esc(from || '')}${to ? ` → ${esc(to)}` : ''} ·
+      planned ${totals.planned} · reported ${totals.actual} of ${totals.days}</p>`;
+
+  const panels = {
+    today: `
+      <section class="card">
+        <h2>${esc(d.day_name || 'Work day')}${d.skipped ? ' <span class="muted">· skipped</span>' : ''}</h2>
+        ${view.canEdit
+          ? `<form class="work-form" data-form="work-save">
+               ${workField('Planned report', 'planned_report', d.planned_report)}
+               ${workField('Planned occurrence', 'planned_occurrence', d.planned_occurrence)}
+               ${workField('Actual report', 'actual_report', d.actual_report)}
+               ${workField('Actual occurrence', 'actual_occurrence', d.actual_occurrence)}
+               ${workField('Additional report', 'additional_report', d.additional_report)}
+               ${workField('Notes', 'notes', d.notes)}
+               <label class="check"><input type="checkbox" name="skipped" ${d.skipped ? 'checked' : ''}> Skipped</label>
+               <button type="submit">Save</button>
+             </form>`
+          : '<p class="muted">Read-only in this mode.</p>'}
+      </section>`,
+    week: `
+      <section class="card">
+        <h2>This week</h2>
+        ${totalsLine(view.week.totals, view.week.start, view.week.end)}
+        ${table(view.week.days)}
+      </section>`,
+    month: `
+      <section class="card">
+        <h2>${esc(view.month)} so far</h2>
+        ${totalsLine(view.monthToDate.totals, `${view.month}-01`, view.date)}
+        ${table(view.monthToDate.days)}
+      </section>`
+  };
 
   return `
-    <section class="card">
-      <div class="hdr-row">
-        <span class="muted">${esc(view.month)} · ${view.monthProgress.done}/${view.monthProgress.total} reported</span>
-      </div>
-    </section>
-    <section class="card">
-      <h2>${esc(d.day_name || 'Work day')}${d.skipped ? ' <span class="muted">· skipped</span>' : ''}</h2>
-      ${view.canEdit
-        ? `<form class="work-form" data-form="work-save">
-             ${workField('Planned report', 'planned_report', d.planned_report)}
-             ${workField('Planned occurrence', 'planned_occurrence', d.planned_occurrence)}
-             ${workField('Actual report', 'actual_report', d.actual_report)}
-             ${workField('Actual occurrence', 'actual_occurrence', d.actual_occurrence)}
-             ${workField('Additional report', 'additional_report', d.additional_report)}
-             ${workField('Notes', 'notes', d.notes)}
-             <label class="check"><input type="checkbox" name="skipped" ${d.skipped ? 'checked' : ''}> Skipped</label>
-             <button type="submit">Save</button>
-           </form>`
-        : '<p class="muted">Read-only in this mode.</p>'}
-    </section>
-    <section class="card">
-      <h2>Month</h2>
-      <div class="work-table">${rows}</div>
-    </section>`;
+    <div class="segmented">${segments}</div>
+    ${panels[active] || panels.today}`;
 }
 
 /* ── master data ─────────────────────────────────────────────── */
@@ -600,58 +702,69 @@ const WEEKDAYS = ['MON', 'TUE', 'WED', 'THU', 'FRI', 'SAT', 'SUN'];
 
 export function renderMaster(view) {
   const taskRow = (task = {}) => `
-    <form class="master-row task-row" data-form="task-save">
-      <input type="hidden" name="id" value="${esc(task.id || '')}">
-      <div class="master-line">
-        <input class="grow" name="area" value="${esc(task.area || '')}" placeholder="Task name"
-               aria-label="Task name" required maxlength="80">
-        <span class="task-category">${esc(task.category || 'NEW')}</span>
-      </div>
-      <div class="master-line">
-        <label class="mini-field">From
-          <input name="time_start" type="time" value="${esc(task.range?.start || '')}"></label>
-        <label class="mini-field">To
-          <input name="time_end" type="time" value="${esc(task.range?.end || '')}"></label>
-        <label class="mini-field">Burn
-          <input name="burn_calories" type="number" min="0" step="1"
-                 value="${Number(task.burn_calories) || 0}"></label>
-      </div>
-      <div class="master-line day-picker">
-        ${WEEKDAYS.map(
-          (day) => `<label class="day-chip">
-            <input type="checkbox" name="days" value="${day}"
-                   ${(task.dayTokens || []).includes(day) ? 'checked' : ''}>
-            <span>${day[0]}${day.slice(1).toLowerCase()}</span>
-          </label>`
-        ).join('')}
-      </div>
-      <div class="master-line">
-        <label class="mini-field">Week
-          <select name="week_part">
-            <option value="">Every week</option>
-            <option value="WeekA" ${task.weekPart === 'WeekA' ? 'selected' : ''}>Week A</option>
-            <option value="WeekB" ${task.weekPart === 'WeekB' ? 'selected' : ''}>Week B</option>
-          </select>
-        </label>
-        <label class="mini-field">Alternate with
-          <select name="alternate_copy" data-action="copy-alternate">
-            <option value="">—</option>
-            ${view.alternateOptions
-              .filter((option) => option.id !== task.id)
-              .map((option) => `<option value="${esc(option.id)}">${esc(option.area)}</option>`)
-              .join('')}
-          </select>
-        </label>
-      </div>
-      <button type="submit">Save</button>
-    </form>`;
+    <details class="master-task">
+      <summary>
+        <span class="master-task-name">${esc(task.area || 'New task')}</span>
+        <span class="muted">${esc(task.planned_time || '')}</span>
+      </summary>
+      <form class="master-row task-row" data-form="task-save">
+        <input type="hidden" name="id" value="${esc(task.id || '')}">
+        <label class="mini-field grow">Task name
+          <input name="area" value="${esc(task.area || '')}" placeholder="Task name" required maxlength="80"></label>
+        <div class="master-line">
+          <label class="mini-field">From
+            <input name="time_start" type="time" value="${esc(task.range?.start || '')}"></label>
+          <label class="mini-field">To
+            <input name="time_end" type="time" value="${esc(task.range?.end || '')}"></label>
+        </div>
+        <div class="master-line day-picker">
+          ${WEEKDAYS.map(
+            (day) => `<label class="day-chip">
+              <input type="checkbox" name="days" value="${day}"
+                     ${(task.dayTokens || []).includes(day) ? 'checked' : ''}>
+              <span>${day[0]}${day.slice(1).toLowerCase()}</span>
+            </label>`
+          ).join('')}
+        </div>
+        <div class="master-line">
+          <label class="mini-field">Week
+            <select name="week_part">
+              <option value="">Every week</option>
+              <option value="WeekA" ${task.weekPart === 'WeekA' ? 'selected' : ''}>Week A</option>
+              <option value="WeekB" ${task.weekPart === 'WeekB' ? 'selected' : ''}>Week B</option>
+            </select>
+          </label>
+          <label class="mini-field">Alternate with
+            <select name="alternate_copy" data-action="copy-alternate">
+              <option value="">—</option>
+              ${view.alternateOptions
+                .filter((option) => option.id !== task.id)
+                .map((option) => `<option value="${esc(option.id)}">${esc(option.area)}</option>`)
+                .join('')}
+            </select>
+          </label>
+        </div>
+        <div class="master-line master-actions">
+          <button type="submit">Save</button>
+          ${task.id
+            ? `<button type="button" class="ghost-btn" data-action="task-copy" data-id="${esc(task.id)}">Copy</button>
+               <button type="button" class="danger-btn" data-action="task-delete" data-id="${esc(task.id)}">Delete</button>`
+            : ''}
+        </div>
+      </form>
+    </details>`;
 
-  const sections = view.sections
+  const slides = view.sections
     .filter((section) => section.tasks.length)
     .map(
       (section) => `
-      <section class="card routine-section section-${section.key} master-section">
-        <h2 class="section-title">${section.label} <span class="muted">${section.tasks.length}</span></h2>
+      <section class="card master-slide routine-section section-${section.key}">
+        <h2 class="section-title">${section.label} <span class="muted">${section.tasks.length}</span>
+          <span class="note-arrows">
+            <button type="button" data-action="master-prev" aria-label="Previous section">${ICONS.chevronLeft}</button>
+            <button type="button" data-action="master-next" aria-label="Next section">${ICONS.chevronRight}</button>
+          </span>
+        </h2>
         ${section.tasks.map(taskRow).join('')}
       </section>`
     )
@@ -698,7 +811,9 @@ export function renderMaster(view) {
     .join('');
 
   return `
-    ${sections || '<p class="empty">No tasks.</p>'}
+    ${slides
+      ? `<div class="master-carousel"><div class="master-track">${slides}</div></div>`
+      : '<p class="empty">No tasks.</p>'}
     ${view.canEditTasks ? `<section class="card"><h2>New task</h2>${taskRow()}</section>` : ''}
     <section class="card">
       <h2>Events <span class="muted">${view.events.length}</span></h2>
@@ -711,15 +826,16 @@ export function renderMaster(view) {
 
 /* ── app shell ───────────────────────────────────────────────── */
 
-export function renderView(routeView, route) {
+export function renderView(routeView, route, ui = {}) {
   if (route.tab === 'health') return renderHealth(routeView.health);
+  if (route.tab === 'workout') return renderWorkout(routeView.workout);
   if (route.tab === 'food') return renderFood(routeView.food);
   if (route.tab === 'notes') return renderNotes(routeView.notes);
   if (route.tab === 'rem') return renderReminders(routeView.reminders);
   if (route.tab === 'countdown') return renderCountdown(routeView.countdown);
   if (route.tab === 'transform') return renderAims(routeView.aims);
   if (route.tab === 'dashboard') return renderDashboard(routeView.dashboard);
-  if (route.tab === 'work') return renderWork(routeView.work);
+  if (route.tab === 'work') return renderWork(routeView.work, ui);
   if (route.tab === 'master') return renderMaster(routeView.master);
   if (route.tab === 'routine') return renderRoutine(routeView.routine);
 
@@ -733,7 +849,7 @@ export function renderApp(routeView, route, ui = {}) {
     <div class="app">
       ${renderTabs(routeView.tabs, { ...ui, date: route.date })}
       <main class="content" data-tab="${esc(route.tab)}">
-        ${renderView(routeView, route)}
+        ${renderView(routeView, route, ui)}
       </main>
     </div>`;
 }

@@ -18,7 +18,7 @@ import { ICONS } from './icons.js';
 import { MEALS, mealTotals, slotForFood } from '../domain/food.js';
 import { sumFoodEntries, nutritionDay } from '../domain/nutrition.js';
 import { isTaskVisible } from '../domain/schedule.js';
-import { parseISO, diffDays } from '../core/datetime.js';
+import { parseISO, diffDays, dayOfWeek } from '../core/datetime.js';
 
 export const NOTE_LABELS = Object.freeze({
   positive: 'Positive',
@@ -32,6 +32,7 @@ export const TAB_META = Object.freeze({
   dashboard: { icon: ICONS.dashboard, label: 'Dashboard' },
   routine: { icon: ICONS.routine, label: 'To Do' },
   health: { icon: ICONS.health, label: 'Health' },
+  workout: { icon: ICONS.workout, label: 'Workout' },
   food: { icon: ICONS.food, label: 'Food' },
   notes: { icon: ICONS.notes, label: 'Notes' },
   rem: { icon: ICONS.rem, label: 'Reminders' },
@@ -141,20 +142,6 @@ function clockLabel(minutes) {
   return `${String(Math.floor(value / 60)).padStart(2, '0')}:${String(value % 60).padStart(2, '0')}`;
 }
 
-/** First planned task of the day, so the health slots start with the day. */
-function dayStartMinutes(repo, iso) {
-  if (typeof repo.tasks !== 'function') return 6 * 60;
-  const civil = parseISO(iso);
-  const times = [];
-  for (const task of repo.tasks()) {
-    if (task.archived) continue;
-    if (civil && !isTaskVisible(task, civil)) continue;
-    const minutes = minutesOfTime(task.planned_time);
-    if (minutes !== null) times.push(minutes);
-  }
-  return times.length ? Math.min(...times) : 6 * 60;
-}
-
 export function buildHealthView(repo, iso) {
   const h = repo.health(iso);
 
@@ -169,20 +156,25 @@ export function buildHealthView(repo, iso) {
     slots = {};
   }
 
-  const dayStart = dayStartMinutes(repo, iso);
-
   const habits = [
     { key: 'water', label: 'Water', icon: ICONS.droplet, value: h.water, target: h.water_target },
     { key: 'break_count', label: 'Break', icon: ICONS.walk, value: h.break_count, target: h.break_target },
-    { key: 'hair', label: 'Hair', icon: ICONS.scissors, value: h.hair, target: h.hair_target },
-    { key: 'face', label: 'Face', icon: ICONS.smile, value: h.face, target: h.face_target },
-    { key: 'teeth', label: 'Teeth', icon: ICONS.tooth, value: h.teeth, target: h.teeth_target }
+    { key: 'hair', label: 'Hair routine', icon: ICONS.scissors, value: h.hair, target: h.hair_target },
+    { key: 'face', label: 'Skin routine', icon: ICONS.smile, value: h.face, target: h.face_target },
+    { key: 'teeth', label: 'Teeth routine', icon: ICONS.tooth, value: h.teeth, target: h.teeth_target }
   ].map((habit) => {
     const target = Math.max(0, Number(habit.target) || 0);
     const value = Math.max(0, Number(habit.value) || 0);
     const stored = Array.isArray(slots[habit.key]) ? slots[habit.key] : null;
     const onSet = new Set(stored || Array.from({ length: value }, (_, index) => index + 1));
-    const perHour = habit.key === 'water' ? 3 : 1;
+
+    // Water: every 20 minutes from 9 am. Break: 5 minutes at the end of
+    // each hour from 10 am. Both stop at 6 pm.
+    const slotTime = (index) => {
+      if (habit.key === 'water') return clockLabel(9 * 60 + index * 20);
+      if (habit.key === 'break_count') return clockLabel(10 * 60 + index * 60);
+      return '';
+    };
 
     return {
       ...habit,
@@ -190,29 +182,63 @@ export function buildHealthView(repo, iso) {
       text: counter('', value, target).trim(),
       hint:
         habit.key === 'water'
-          ? '3× every hour'
+          ? '9 am – 6 pm · every 20 min'
           : habit.key === 'break_count'
             ? '5 min break at the end of each hour'
             : '',
-      // Timestamped toggle buttons, three per row.
       grid: Array.from({ length: target }, (_, index) => ({
         slot: index + 1,
         on: onSet.has(index + 1),
-        time: clockLabel(dayStart + Math.floor(index / perHour) * 60),
-        sub: perHour > 1 ? `${(index % perHour) + 1}/${perHour}` : ''
+        time: slotTime(index),
+        sub: habit.key === 'break_count' ? '5 min' : ''
       }))
     };
   });
 
+  return { date: iso, habits, savedAt: h.saved_at };
+}
+
+/* ── workout ──────────────────────────────────────────────────── */
+
+export function buildWorkoutView(repo, iso) {
+  const h = repo.health(iso);
+  const entries = repo.entriesForDate(iso);
+  const byTask = new Map(entries.map((entry) => [entry.task_id, entry]));
+  const civil = parseISO(iso);
+
+  // The same workout tasks the To Do list shows, so checking one here
+  // or there is the same data.
+  const tasks = (typeof repo.tasks === 'function' ? repo.tasks() : [])
+    .filter((task) => !task.archived && Number(task.burn_calories) > 0)
+    .filter((task) => !civil || isTaskVisible(task, civil))
+    .map((task) => {
+      const entry = byTask.get(task.id) || {};
+      return {
+        id: task.id,
+        area: task.area,
+        category: task.head || 'HEALTH',
+        burn: Number(task.burn_calories) || 0,
+        planned: entry.planned_time || task.planned_time || '',
+        status: entry.status || '',
+        statusLabel: statusLabel(entry.status),
+        glyph: statusGlyph(entry.status)
+      };
+    })
+    .sort((a, b) => (minutesOfTime(a.planned) ?? 9999) - (minutesOfTime(b.planned) ?? 9999));
+
+  const burned = tasks
+    .filter((task) => task.status === 'YES')
+    .reduce((sum, task) => sum + task.burn, 0);
+
   return {
     date: iso,
-    habits,
     activity: [
-      { key: 'steps', label: 'Steps', icon: ICONS.walk, value: h.steps },
-      { key: 'cycling_m', label: 'Cycling', icon: ICONS.health, value: h.cycling_m },
-      { key: 'skipping', label: 'Skipping', icon: ICONS.transform, value: h.skipping }
+      { key: 'steps', label: 'Steps', value: h.steps },
+      { key: 'cycling_m', label: 'Cycling (m)', value: h.cycling_m },
+      { key: 'skipping', label: 'Skipping', value: h.skipping }
     ],
-    savedAt: h.saved_at
+    tasks,
+    burned
   };
 }
 
@@ -427,24 +453,45 @@ const EMPTY_WORK_DAY = Object.freeze({
   skipped: 0
 });
 
+function addDaysISO(iso, days) {
+  const civil = parseISO(iso);
+  if (!civil) return iso;
+  const date = new Date(civil.y, civil.m0, civil.d + days);
+  return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
+}
+
 export function buildWorkView(repo, iso) {
   const stored = typeof repo.workDay === 'function' ? repo.workDay(iso) : null;
   const day = { date: iso, day_name: '', ...EMPTY_WORK_DAY, ...(stored || {}) };
 
   const all = typeof repo.workDays === 'function' ? repo.workDays() : [];
   const month = String(iso || '').slice(0, 7);
-  const monthDays = all
-    .filter((row) => String(row.date || '').startsWith(month))
-    .map((row) => ({
-      ...row,
-      planned: row.planned_report
-        ? `${row.planned_report}${row.planned_occurrence ? ` ×${row.planned_occurrence}` : ''}`
-        : '',
-      actual: row.actual_report
-        ? `${row.actual_report}${row.actual_occurrence ? ` ×${row.actual_occurrence}` : ''}`
-        : '',
-      done: Boolean(row.actual_report)
-    }));
+  const label = (row) => ({
+    ...row,
+    planned: row.planned_report
+      ? `${row.planned_report}${row.planned_occurrence ? ` ×${row.planned_occurrence}` : ''}`
+      : '',
+    actual: row.actual_report
+      ? `${row.actual_report}${row.actual_occurrence ? ` ×${row.actual_occurrence}` : ''}`
+      : '',
+    done: Boolean(row.actual_report)
+  });
+  const monthDays = all.filter((row) => String(row.date || '').startsWith(month)).map(label);
+
+  const civil = parseISO(iso);
+  const offsetToMonday = civil ? (dayOfWeek(civil) + 6) % 7 : 0;
+  const weekStart = addDaysISO(iso, -offsetToMonday);
+  const weekEnd = addDaysISO(weekStart, 6);
+  const weekDays = all.filter((row) => row.date >= weekStart && row.date <= weekEnd).map(label);
+  const monthToDate = all.filter(
+    (row) => String(row.date || '').startsWith(month) && String(row.date) <= String(iso)
+  ).map(label);
+
+  const totals = (days) => ({
+    days: days.length,
+    planned: days.filter((row) => row.planned_report).length,
+    actual: days.filter((row) => row.actual_report).length
+  });
 
   return {
     date: iso,
@@ -456,7 +503,9 @@ export function buildWorkView(repo, iso) {
     monthProgress: {
       done: monthDays.filter((row) => row.done).length,
       total: monthDays.length
-    }
+    },
+    week: { start: weekStart, end: weekEnd, days: weekDays, totals: totals(weekDays) },
+    monthToDate: { days: monthToDate, totals: totals(monthToDate) }
   };
 }
 
@@ -524,6 +573,7 @@ export function buildRouteView(repo, route) {
   }));
 
   if (tab === 'health') return { tab, tabs, health: buildHealthView(repo, date) };
+  if (tab === 'workout') return { tab, tabs, workout: buildWorkoutView(repo, date) };
   if (tab === 'food') return { tab, tabs, food: buildFoodView(repo, date) };
   if (tab === 'notes') return { tab, tabs, notes: buildNotesView(repo, date) };
   if (tab === 'rem') return { tab, tabs, reminders: buildRemindersView(repo, date) };

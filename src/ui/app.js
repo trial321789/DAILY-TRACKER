@@ -28,19 +28,32 @@ import { TABLE_ORDER, TABLE_COLUMNS } from '../data/tables.js';
 import { slugifyArea, uniqueSlug } from '../data/ids.js';
 import { applySchema, loadTables, createPersistence, isEmptyDatabase } from '../data/capacitor-sqlite.js';
 import { syncNotifications } from '../notifications.js';
-import { runUpdateCheck } from '../updater.js';
+import { runUpdateCheck, APP_VERSION } from '../updater.js';
 import {
   nextStatus, nextNoteStatus, formatTimeRange,
   minutesOfTime, parseTimeRange, statusLabel, progressText
 } from './format.js';
 import { statusIcon } from './icons.js';
 import { slotForFood } from '../domain/food.js';
-import { todayISO } from '../core/datetime.js';
+import { todayISO, parseISO, toISO } from '../core/datetime.js';
 
 const root = document.getElementById('app');
 const errorBox = document.getElementById('error');
 
+function resolveTheme() {
+  try {
+    return window.localStorage.getItem('lifeos.theme') || 'dark';
+  } catch (_) {
+    return 'dark';
+  }
+}
+
+const initialTheme = resolveTheme();
+document.documentElement.dataset.theme = initialTheme;
+
 const store = createStore({
+  theme: initialTheme,
+  workView: 'today',
   route: parseRoute(window.location.hash),
   repo: null,
   tables: null,
@@ -235,7 +248,10 @@ function render(state) {
   root.innerHTML = renderApp(routeView, state.route, {
     menuOpen: state.menuOpen,
     notifStatus: state.notifStatus,
-    updateStatus: state.updateStatus
+    updateStatus: state.updateStatus,
+    theme: state.theme,
+    workView: state.workView,
+    appVersion: APP_VERSION.name
   });
 }
 
@@ -249,6 +265,14 @@ function navigate(patch) {
 function hhmm(minutes) {
   const value = ((Number(minutes) % 1440) + 1440) % 1440;
   return `${String(Math.floor(value / 60)).padStart(2, '0')}:${String(value % 60).padStart(2, '0')}`;
+}
+
+/** ISO date shifted by whole days ('' when unparseable). */
+function shiftISO(iso, days) {
+  const civil = parseISO(iso);
+  if (!civil) return iso;
+  const date = new Date(civil.y, civil.m0, civil.d + days);
+  return toISO({ y: date.getFullYear(), m0: date.getMonth(), d: date.getDate() });
 }
 
 async function applyRoute(next) {
@@ -318,8 +342,8 @@ root.addEventListener('click', async (event) => {
     return;
   }
 
-  if (action === 'notes-prev' || action === 'notes-next') {
-    const track = root.querySelector('.notes-track');
+  if (action === 'notes-prev' || action === 'notes-next' || action === 'master-prev' || action === 'master-next') {
+    const track = root.querySelector(action.startsWith('notes') ? '.notes-track' : '.master-track');
     if (!track || track.children.length === 0) return;
 
     const cards = [...track.children];
@@ -328,11 +352,68 @@ root.addEventListener('click', async (event) => {
       : track.clientWidth;
     const index = Math.round(track.scrollLeft / step);
     // Loops: before the first goes to the last, after the last to the first.
-    const next = action === 'notes-next'
+    const next = action.endsWith('next')
       ? (index + 1) % cards.length
       : (index - 1 + cards.length) % cards.length;
 
     track.scrollTo({ left: next * step, behavior: 'smooth' });
+    return;
+  }
+
+  if (action === 'work-view') {
+    store.set({ workView: target.dataset.view || 'today' });
+    return;
+  }
+
+  if (action === 'toggle-theme') {
+    const theme = store.get().theme === 'light' ? 'dark' : 'light';
+    document.documentElement.dataset.theme = theme;
+    try { window.localStorage.setItem('lifeos.theme', theme); } catch (_) { /* private mode */ }
+    store.set({ theme });
+    return;
+  }
+
+  if (action === 'check-updates') {
+    store.set({ updateStatus: { ok: true, message: 'checking…' } });
+    runUpdateCheck({ onStatus: (status) => store.set({ updateStatus: status }) });
+    return;
+  }
+
+  if (action === 'task-copy') {
+    const { repo } = store.get();
+    const all = (store.get().tables && store.get().tables.tasks) || repo.tasks();
+    const source = all.find((task) => task.id === target.dataset.id);
+    if (!source) return;
+
+    const used = new Set(all.map((task) => task.id));
+    let id = `${source.id}-copy`;
+    let n = 2;
+    while (used.has(id)) id = `${source.id}-copy${n++}`;
+
+    try {
+      clearError();
+      await repo.saveTask({
+        ...source,
+        id,
+        area: `${source.area} (copy)`,
+        sort_order: (Number(source.sort_order) || 0) + 1
+      });
+      store.set({ revision: store.get().revision + 1 });
+    } catch (error) {
+      showError(error);
+    }
+    return;
+  }
+
+  if (action === 'task-delete') {
+    if (!window.confirm('Delete this task and its entries?')) return;
+    try {
+      clearError();
+      await store.get().repo.deleteTask(target.dataset.id);
+      store.set({ revision: store.get().revision + 1 });
+    } catch (error) {
+      showError(error);
+    }
     return;
   }
 
@@ -581,13 +662,27 @@ root.addEventListener('submit', async (event) => {
 
   if (form.dataset.form === 'calendar-save') {
     const data = new FormData(form);
+    const mode = String(data.get('remind_mode') || 'before');
+    let date = String(data.get('date') || '');
+    let time = String(data.get('time') || '');
+    let remindMin = Number(data.get('remind_min')) || 0;
+
+    if (mode === 'morning') {
+      time = '08:00';
+      remindMin = 0;
+    } else if (mode === 'prevnight') {
+      date = shiftISO(date || todayISO(), -1);
+      time = '20:00';
+      remindMin = 0;
+    }
+
     const item = {
       type: String(data.get('type') || 'reminder'),
       title: String(data.get('title') || '').trim(),
-      date: String(data.get('date') || ''),
-      time: String(data.get('time') || ''),
+      date,
+      time,
       notes: String(data.get('notes') || '').trim(),
-      remind_min: Number(data.get('remind_min')) || 0
+      remind_min: remindMin
     };
     if (!item.title) return;
     if (form.dataset.id) item.id = form.dataset.id;
@@ -680,6 +775,23 @@ root.addEventListener('submit', async (event) => {
     return;
   }
 
+  if (form.dataset.form === 'activity-save') {
+    const data = new FormData(form);
+    const values = {
+      steps: Number(data.get('steps')) || 0,
+      cycling_m: Number(data.get('cycling_m')) || 0,
+      skipping: Number(data.get('skipping')) || 0
+    };
+    try {
+      clearError();
+      await repo.saveHealth(route.date, values);
+      store.set({ revision: store.get().revision + 1 });
+    } catch (error) {
+      showError(error);
+    }
+    return;
+  }
+
   if (form.dataset.form === 'work-save') {
     const data = new FormData(form);
     const values = {};
@@ -722,8 +834,7 @@ root.addEventListener('submit', async (event) => {
       id,
       area,
       planned_time: formatTimeRange(data.get('time_start'), data.get('time_end')),
-      alternate_days: alternate,
-      burn_calories: Number(data.get('burn_calories')) || 0
+      alternate_days: alternate
     };
 
     try {

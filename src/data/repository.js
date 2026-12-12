@@ -150,6 +150,13 @@ export function createRepository(db, options = {}) {
       run(db, 'UPDATE tasks SET archived = ?, updated_at = ? WHERE id = ?', archived ? 1 : 0, now(), id);
     },
 
+    deleteTask(id) {
+      transaction(db, () => {
+        run(db, 'DELETE FROM tracker_entries WHERE task_id = ?', id);
+        run(db, 'DELETE FROM tasks WHERE id = ?', id);
+      });
+    },
+
     /* ── tracker ─────────────────────────────────────────────── */
 
     entriesForDate(iso) {

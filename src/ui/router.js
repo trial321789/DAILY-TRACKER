@@ -16,6 +16,7 @@ export const TABS = Object.freeze([
   'dashboard',
   'routine',
   'health',
+  'workout',
   'food',
   'notes',
   'rem',

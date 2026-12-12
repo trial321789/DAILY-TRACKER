@@ -12,7 +12,7 @@ import {
 import {
   buildRoutineView, buildHealthView, buildNotesView, buildFoodView,
   buildRemindersView, buildCountdownView, buildAimsView,
-  buildDashboardView, buildWorkView, buildMasterView,
+  buildDashboardView, buildWorkView, buildMasterView, buildWorkoutView,
   buildRouteView, relativeDays
 } from '../src/ui/view-model.js';
 import { renderApp } from '../src/ui/render.js';
@@ -179,16 +179,22 @@ test('health view uses stored counts and the targets that apply', () => {
   assert.equal(fresh.habits.find((h) => h.key === 'water').target, 27);
   assert.equal(fresh.habits.find((h) => h.key === 'break_count').target, 9);
 
-  assert.equal(view.activity.find((a) => a.key === 'steps').value, 5000);
+  // Activity moved to the Workout screen.
+  const workout = buildWorkoutView(repo, '2026-12-10');
+  assert.equal(workout.activity.find((a) => a.key === 'steps').value, 5000);
 
   // Timestamped drill-down buttons, toggled individually.
   assert.equal(water.grid.length, 12);
   assert.equal(water.grid.filter((cell) => cell.on).length, 3);
-  assert.match(water.grid[0].time, /^\d{2}:\d{2}$/);
-  assert.equal(water.grid[0].sub, '1/3');
-  assert.equal(water.hint, '3× every hour');
-  assert.equal(view.habits.find((h) => h.key === 'break_count').hint,
-    '5 min break at the end of each hour');
+  // Water runs every 20 minutes from 9 am; breaks hourly from 10 am.
+  assert.deepEqual(water.grid.slice(0, 4).map((cell) => cell.time), ['09:00', '09:20', '09:40', '10:00']);
+  assert.equal(water.hint, '9 am – 6 pm · every 20 min');
+
+  const breaks = view.habits.find((h) => h.key === 'break_count');
+  assert.equal(breaks.grid[0].time, '10:00');
+  assert.equal(breaks.grid[1].time, '11:00');
+  assert.equal(breaks.grid[0].sub, '5 min');
+  assert.equal(breaks.hint, '5 min break at the end of each hour');
 });
 
 test('notes view decodes prefixes and computes per-category progress', () => {
@@ -409,13 +415,16 @@ test('work and master screens render their editors', () => {
   const { repo } = demo();
   repo.saveWorkDay('2026-12-10', { planned_report: 'SAMPLE', actual_report: '' });
 
-  const work = renderApp(
-    buildRouteView(repo, { tab: 'work', date: '2026-12-10' }),
-    { tab: 'work', date: '2026-12-10' }
-  );
+  const workView = buildRouteView(repo, { tab: 'work', date: '2026-12-10' });
+  const work = renderApp(workView, { tab: 'work', date: '2026-12-10' });
   assert.match(work, /data-form="work-save"/);
   assert.match(work, /name="actual_report"/);
-  assert.match(work, /data-action="goto-date"/);
+  assert.match(work, /data-action="work-view" data-view="week"/);
+  assert.match(work, /data-action="work-view" data-view="month"/);
+  assert.match(
+    renderApp(workView, { tab: 'work', date: '2026-12-10' }, { workView: 'week' }),
+    /data-action="goto-date"/
+  );
 
   const master = renderApp(
     buildRouteView(repo, { tab: 'master', date: '2026-12-10' }),
@@ -432,11 +441,11 @@ test('drawer shows the notification yes/no status', () => {
   const view = buildRouteView(repo, route);
 
   const yes = renderApp(view, route, { notifStatus: { ok: true, message: '12 scheduled' } });
-  assert.match(yes, /notif-status yes/);
+  assert.match(yes, /setting-value yes/);
   assert.match(yes, /12 scheduled/);
 
   const no = renderApp(view, route, { notifStatus: { ok: false, message: 'permission denied' } });
-  assert.match(no, /notif-status no/);
+  assert.match(no, /setting-value no/);
   assert.match(no, /permission denied/);
 });
 

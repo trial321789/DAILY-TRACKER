@@ -120,14 +120,15 @@ submissions, and date changes reload through the hash router.
 | App shell, collapsible drawer navigation, hash routing, date picker | done |
 | Dashboard (default) | done (cumulative all-time stats, 14-day chart, today card) |
 | To Do (routine) | done (linear time sections, category labels, no-flicker status cycling, plan/actual with cascade shift, sticky progress header, abandon/undo) |
-| Health | done (timestamped 3-wide toggle grids per habit, activity stats) |
+| Health | done (timestamped 3-wide toggle grids per habit, 9 am – 6 pm) |
+| Workout | done (activity counters + the same workout tasks as To Do) |
 | Food | done (meals, per-meal totals, stored/computed nutrition, add/delete) |
 | Notes | done (one coloured card per category, looping carousel with arrows in the header, prefix statuses, add under header) |
 | Reminders | done (add first, then upcoming/past, relative days, edit/delete) |
 | Countdown | done (add first, then days left, past deadlines, edit/done/delete) |
 | Aims | done (countdown link, entries, add/edit/delete aim, add/delete entry) |
-| Work | done (planned/actual report editor per day, month overview) |
-| Master | done (timeline sections, time/date pickers, weekday + week parity, alternate linking, event editor) |
+| Work | done (Today editor, Week and Month planned-vs-actual summaries) |
+| Master | done (time-section slides, labeled time/date pickers, weekday + week parity, alternate linking, copy/delete, event editor) |
 
 Writes wired so far: routine status cycling, abandon/undo, health
 counters, notes toggle/edit/delete/add, food add/delete, countdown

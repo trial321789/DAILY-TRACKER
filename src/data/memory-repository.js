@@ -305,6 +305,13 @@ export function createMemoryRepository(tables, options = {}) {
     return row;
   };
 
+  const deleteTask = (id) => {
+    tables.tasks = (tables.tasks || []).filter((task) => task.id !== id);
+    tables.tracker_entries = (tables.tracker_entries || []).filter((entry) => entry.task_id !== id);
+    touch('tasks');
+    touch('tracker_entries');
+  };
+
   const saveWorkDay = (iso, values = {}) => {
     tables.work_days = tables.work_days || [];
     const index = tables.work_days.findIndex((row) => row.date === iso);
@@ -365,9 +372,10 @@ export function createMemoryRepository(tables, options = {}) {
       id: item.id || makeId('cal', tables.calendar_items.length + 1),
       type: 'reminder', date: '', time: '', month: null, day: null,
       title: '', notes: '', remind_min: 15, status: '', last_year: 0,
-      event_id: '',
+      event_id: '', updated_at: now(),
       ...(index >= 0 ? tables.calendar_items[index] : {}),
-      ...item
+      ...item,
+      updated_at: now()
     };
     if (index >= 0) tables.calendar_items[index] = row;
     else tables.calendar_items.push(row);
@@ -466,6 +474,7 @@ export function createMemoryRepository(tables, options = {}) {
     // writes (in-memory)
     saveEntry,
     saveTask,
+    deleteTask,
     saveWorkDay,
     abandonDay,
     clearAbandon,

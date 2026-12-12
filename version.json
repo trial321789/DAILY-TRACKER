@@ -1,6 +1,6 @@
 {
-  "versionCode": 4,
-  "versionName": "1.3",
+  "versionCode": 5,
+  "versionName": "1.4",
   "apkUrl": "https://github.com/trial321789/DAILY-TRACKER/releases/latest/download/lifeos.apk",
-  "notes": "Transaction fix, SVG icons, no-flicker status, plan/actual shift, timestamped health grid, notes loop carousel, single date in the app bar"
+  "notes": "NOT NULL fix, drawer settings, To Do sticky header, health 9-6 timestamp grid, workout screen, reminder modes, work Today/Week/Month, master slides with copy/delete, light theme, no pinch zoom"
 }
