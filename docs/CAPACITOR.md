@@ -202,7 +202,9 @@ Publishing a new version:
 3. Create/update `version.json` (same numbers, `apkUrl` unchanged).
 4. Upload the APK as the release asset named `lifeos.apk` on GitHub
    (`releases/latest/download/lifeos.apk` is the stable URL).
-5. Commit and push.
+5. Delete the previous release and its tag: only the latest APK is kept
+   (the user does not want old releases piling up).
+6. Commit and push.
 
 The debug keystore is per machine: updates only install over builds
 signed with the same key, so keep building on the same machine (or use

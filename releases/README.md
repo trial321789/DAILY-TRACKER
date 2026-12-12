@@ -7,7 +7,8 @@ Latest APK:
 
 https://github.com/trial321789/DAILY-TRACKER/releases/latest/download/lifeos.apk
 
-Release notes and older versions:
+Only the latest release is kept; older ones are deleted after each
+new version is published:
 
 https://github.com/trial321789/DAILY-TRACKER/releases
 
