@@ -1,6 +1,6 @@
 {
-  "versionCode": 7,
-  "versionName": "1.6",
+  "versionCode": 8,
+  "versionName": "1.7",
   "apkUrl": "https://github.com/trial321789/DAILY-TRACKER/releases/latest/download/lifeos.apk",
-  "notes": "Notification sync fix (one-shot alarms instead of repeating ones that never fired), task and health-hour reminders, Yes/No actions"
+  "notes": "Notification Yes/No now updates the app without opening it, unanswered notifications disappear after 15 minutes, update available popup, task and health-hour reminders"
 }
