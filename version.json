@@ -1,6 +1,6 @@
 {
-  "versionCode": 6,
-  "versionName": "1.5",
+  "versionCode": 7,
+  "versionName": "1.6",
   "apkUrl": "https://github.com/trial321789/DAILY-TRACKER/releases/latest/download/lifeos.apk",
-  "notes": "Separate health containers with AM/PM times, Physical/Mind workout split, multi-select reminder options, Work Edit/Plan tabs and month fix, calendar-grid menu icon, water notifications with Yes/No actions and a test notification"
+  "notes": "Notification sync fix (one-shot alarms instead of repeating ones that never fired), task and health-hour reminders, Yes/No actions"
 }

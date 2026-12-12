@@ -174,10 +174,17 @@ flush. Nothing is written until the import succeeds.
 `src/notifications.js` builds the schedule from the same tables the UI
 reads: calendar reminders (time minus `remind_min`), countdowns on their
 deadline, a morning plan and an evening report reminder for work days,
-water nudges at 10:00/14:00/18:00, and a nightly check-in at 21:30. It is
-rescheduled on boot and after every write (coalesced), and uses
+health hours from 9 am to 6 pm, To Do tasks for today and tomorrow at
+their planned time, and a nightly check-in at 21:30. It is rescheduled on
+boot and after every write (coalesced), and uses
 `@capacitor/local-notifications` (8.x line, matching Capacitor 8). Times
 are constants at the top of the module.
+
+Everything is scheduled as explicit **one-shot** alarms for the coming
+days, never with `every`/`repeats`: the plugin restarts repeating alarms
+from "now + interval" each time they are scheduled, and the app
+reschedules on every launch, so repeating alarms were pushed forward
+forever and never fired.
 
 Notifications carry **Yes/No action buttons** (`ACTION_TYPE`): Yes on a
 water nudge adds a drink; Yes elsewhere opens the relevant screen.

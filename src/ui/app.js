@@ -981,6 +981,15 @@ if (isNativePlatform()) {
         return;
       }
 
+      if (event.actionId === 'yes' && extra.type === 'task' && extra.id) {
+        if (!state.ready || !state.repo) return;
+        state.repo
+          .saveEntry(extra.date || state.route.date, extra.id, { status: 'YES' })
+          .then(() => store.set({ revision: state.revision + 1 }))
+          .catch(showError);
+        return;
+      }
+
       if (event.actionId === 'yes') {
         navigate({ tab: extra.type === 'work' ? 'work' : 'routine' });
       }

@@ -14,15 +14,21 @@
  * never load it.
  */
 
+import { isTaskVisible } from './domain/schedule.js';
+import { minutesOfTime } from './ui/format.js';
+
 export const NIGHTLY_ID = 1;
+const NIGHTLY_DAYS = 7;
+const HEALTH_BASE = 100;
+const HEALTH_DAYS = 3;
 const CALENDAR_BASE = 1000;
 const COUNTDOWN_BASE = 2000;
 const WORK_MORNING_BASE = 3000;
 const WORK_EVENING_BASE = 4000;
-const WATER_BASE = 5000;
-const WATER_COUNT = 3;
+const TASK_BASE = 6000;
+const TASK_SPAN = 1000;
 const TEST_ID = 9000;
-const ID_LIMIT = WORK_EVENING_BASE + 1000;
+const ID_LIMIT = 8000;
 
 /** Action type with Yes/No buttons (Android shows them on the notification). */
 export const ACTION_TYPE = 'lifeos-quick';
@@ -59,13 +65,6 @@ function timeOf(value) {
   return { hour, minute };
 }
 
-function nextAt(now, hour, minute) {
-  const date = new Date(now);
-  date.setHours(hour, minute, 0, 0);
-  if (date.getTime() <= now.getTime()) date.setDate(date.getDate() + 1);
-  return date;
-}
-
 function nextYearly(now, month, day, hour, minute) {
   if (!month || !day) return null;
   let date = new Date(now.getFullYear(), month - 1, day, hour, minute, 0, 0);
@@ -93,47 +92,86 @@ export function buildNotificationPlan(tables, now = new Date()) {
       id,
       title,
       body,
+      actionTypeId: ACTION_TYPE,
       schedule: { at, allowWhileIdle: true },
       extra
     });
   };
 
-  // Nightly check-in: one repeating alarm.
-  const nightly = nextAt(now, NOTIFICATION_TIMES.nightly.hour, NOTIFICATION_TIMES.nightly.minute);
-  plan.push({
-    id: NIGHTLY_ID,
-    title: 'Night check-in',
-    body: 'Enter today’s activities before you sleep.',
-    actionTypeId: ACTION_TYPE,
-    schedule: {
-      at: nightly,
-      repeats: true,
-      every: 'day',
-      allowWhileIdle: true
-    },
-    extra: { type: 'nightly' }
-  });
+  // One-shot alarms only, never `every`: the plugin restarts repeating
+  // alarms from "now + interval" whenever they are (re)scheduled, and we
+  // reschedule on every launch and write, so they never actually fired.
+  const dateKey = (date) =>
+    `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
 
-  // Water nudges: repeating daily, with Yes/No actions.
-  [[10, 0], [14, 0], [18, 0]].forEach(([hour, minute], index) => {
-    plan.push({
-      id: WATER_BASE + index,
-      title: 'Drink water',
-      body: 'Time for water. Tap Yes when done.',
-      actionTypeId: ACTION_TYPE,
-      schedule: {
-        at: nextAt(now, hour, minute),
-        repeats: true,
-        every: 'day',
-        allowWhileIdle: true
-      },
-      extra: { type: 'water', slot: index + 1 }
-    });
-  });
+  const dayAt = (offset, hour, minute = 0) => {
+    const date = new Date(now);
+    date.setDate(date.getDate() + offset);
+    date.setHours(hour, minute, 0, 0);
+    return date;
+  };
+
+  // Nightly check-in for the coming week.
+  for (let offset = 0; offset < NIGHTLY_DAYS; offset++) {
+    add(
+      NIGHTLY_ID + offset,
+      'Night check-in',
+      'Enter today’s activities before you sleep.',
+      dayAt(offset, NOTIFICATION_TIMES.nightly.hour, NOTIFICATION_TIMES.nightly.minute),
+      { type: 'nightly', date: dateKey(dayAt(offset, 0)) }
+    );
+  }
+
+  // Health hours, 9 am – 6 pm, with Yes/No actions.
+  for (let offset = 0; offset < HEALTH_DAYS; offset++) {
+    for (let hour = 9; hour <= 18; hour++) {
+      const index = offset * 10 + (hour - 9);
+      add(
+        HEALTH_BASE + index,
+        hour === 18 ? 'Water' : 'Water + break',
+        hour === 18
+          ? 'Drink water. Tap Yes when done.'
+          : 'Drink water · 5 min break. Tap Yes when done.',
+        dayAt(offset, hour),
+        { type: 'water', date: dateKey(dayAt(offset, 0)), slot: index + 1 }
+      );
+    }
+  }
+
+  // Today's and tomorrow's To Do tasks, at their planned time.
+  for (let offset = 0; offset < 2; offset++) {
+    const date = dayAt(offset, 0);
+    const iso = dateKey(date);
+    const civil = { y: date.getFullYear(), m0: date.getMonth(), d: date.getDate() };
+    let index = 0;
+
+    for (const task of tables.tasks || []) {
+      if (task.archived) continue;
+      if (!isTaskVisible(task, civil)) continue;
+      const minutes = minutesOfTime(task.planned_time);
+      if (minutes === null) continue;
+
+      const entry = (tables.tracker_entries || []).find(
+        (row) => row.date === iso && row.task_id === task.id
+      );
+      if (entry && entry.status) continue;
+
+      const at = new Date(date);
+      at.setHours(Math.floor(minutes / 60), minutes % 60, 0, 0);
+      add(
+        TASK_BASE + offset * TASK_SPAN + index,
+        task.area,
+        `Planned ${task.planned_time}${task.head ? ` · ${task.head}` : ''}`,
+        at,
+        { type: 'task', id: task.id, date: iso }
+      );
+      index++;
+    }
+  }
 
   // Reminders / birthdays / anniversaries from CALENDAR_ITEMS.
   (tables.calendar_items || []).forEach((item, index) => {
-    const title = `${TYPE_ICONS[item.type] || '⏰'} ${item.title || 'Reminder'}`;
+    const title = item.title || 'Reminder';
     const body = [item.notes, item.time].filter(Boolean).join(' · ') || 'Daily Tracker reminder';
     const fallback = NOTIFICATION_TIMES.calendarFallback;
     const clock = timeOf(item.time) || fallback;
@@ -160,7 +198,7 @@ export function buildNotificationPlan(tables, now = new Date()) {
     const body = days <= 0
       ? 'Deadline is today.'
       : `${days} day${days === 1 ? '' : 's'} left${item.notes ? ` · ${item.notes}` : ''}`;
-    add(COUNTDOWN_BASE + index, `⏳ ${item.title}`, body, at, { type: 'countdown', id: item.id });
+    add(COUNTDOWN_BASE + index, item.title, body, at, { type: 'countdown', id: item.id });
   });
 
   // Work plan: morning plan, evening report entry.
@@ -174,7 +212,7 @@ export function buildNotificationPlan(tables, now = new Date()) {
     );
     if (day.planned_report) {
       const occurrence = day.planned_occurrence ? ` ×${day.planned_occurrence}` : '';
-      add(WORK_MORNING_BASE + index, '📋 Today’s work plan',
+      add(WORK_MORNING_BASE + index, 'Today’s work plan',
         `${day.planned_report}${occurrence}`, morning, { type: 'work', id: day.id });
     }
 
@@ -184,13 +222,13 @@ export function buildNotificationPlan(tables, now = new Date()) {
       NOTIFICATION_TIMES.workEvening.minute
     );
     if (!day.actual_report) {
-      add(WORK_EVENING_BASE + index, '📝 Enter today’s work report',
+      add(WORK_EVENING_BASE + index, 'Enter today’s work report',
         day.planned_report ? `Planned: ${day.planned_report}` : 'Log what you did today.',
         evening, { type: 'work', id: day.id });
     }
   });
 
-  return plan.sort((a, b) => a.schedule.at - b.schedule.at).slice(0, 200);
+  return plan.sort((a, b) => a.schedule.at - b.schedule.at).slice(0, 400);
 }
 
 /* ── native side ──────────────────────────────────────────────── */
@@ -205,10 +243,10 @@ function isNative() {
 
 function owned(id) {
   return (
-    id === NIGHTLY_ID ||
     id === TEST_ID ||
-    (id >= CALENDAR_BASE && id < ID_LIMIT) ||
-    (id >= WATER_BASE && id < WATER_BASE + WATER_COUNT)
+    (id >= NIGHTLY_ID && id < NIGHTLY_ID + NIGHTLY_DAYS) ||
+    (id >= HEALTH_BASE && id < HEALTH_BASE + HEALTH_DAYS * 10) ||
+    (id >= CALENDAR_BASE && id < ID_LIMIT)
   );
 }
 

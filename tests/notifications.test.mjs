@@ -39,13 +39,44 @@ test('plan is sorted, capped and has unique ids', () => {
   assert.equal(new Set(plan.map((p) => p.id)).size, plan.length);
 });
 
-test('nightly check-in is one repeating alarm at the configured time', () => {
-  const nightly = find((p) => p.id === NIGHTLY_ID);
-  assert.ok(nightly);
-  assert.equal(nightly.schedule.every, 'day');
-  assert.equal(nightly.schedule.repeats, true);
-  assert.equal(nightly.schedule.at.getHours(), NOTIFICATION_TIMES.nightly.hour);
-  assert.equal(nightly.schedule.at.getMinutes(), NOTIFICATION_TIMES.nightly.minute);
+test('nightly check-in is a one-shot alarm for each coming day', () => {
+  const nightly = plan.filter((p) => p.extra.type === 'nightly');
+  assert.equal(nightly.length, 7);
+  assert.equal(nightly[0].schedule.at.getHours(), NOTIFICATION_TIMES.nightly.hour);
+  assert.equal(nightly[0].schedule.at.getMinutes(), NOTIFICATION_TIMES.nightly.minute);
+  assert.equal(nightly[0].schedule.every, undefined, 'never repeating');
+
+  // Rescheduling a minute later must not push the alarm a day forward.
+  const later = buildNotificationPlan(tables, new Date(NOW.getTime() + 60000));
+  const laterNightly = later.find((p) => p.extra.type === 'nightly');
+  assert.equal(laterNightly.schedule.at.getTime(), nightly[0].schedule.at.getTime());
+});
+
+test('visible tasks become notifications at their planned time', () => {
+  const iso = `${NOW.getFullYear()}-${String(NOW.getMonth() + 1).padStart(2, '0')}-${String(NOW.getDate()).padStart(2, '0')}`;
+  const taskTables = {
+    ...tables,
+    tasks: [
+      { id: 't1', area: 'Future task', head: 'MORNING', planned_time: '2:00 PM – 3:00 PM', alternate_days: '', archived: 0, sort_order: 0 },
+      { id: 't2', area: 'Already done', head: 'WORK', planned_time: '10:00 AM – 11:00 AM', alternate_days: '', archived: 0, sort_order: 1 }
+    ],
+    tracker_entries: [{ date: iso, task_id: 't2', status: 'YES' }]
+  };
+
+  const result = buildNotificationPlan(taskTables, NOW);
+  const future = result.find(
+    (p) => p.extra.type === 'task' && p.extra.id === 't1' && p.extra.date === iso
+  );
+  assert.ok(future);
+  assert.equal(future.schedule.at.getHours(), 14);
+  assert.equal(future.schedule.at.getMinutes(), 0);
+
+  // Done today, so no alarm today (tomorrow still gets one).
+  assert.equal(
+    result.find((p) => p.extra.type === 'task' && p.extra.id === 't2' && p.extra.date === iso),
+    undefined
+  );
+  assert.ok(result.find((p) => p.extra.type === 'task' && p.extra.id === 't2'));
 });
 
 test('calendar reminders fire at time minus remind_min and skip the past', () => {
