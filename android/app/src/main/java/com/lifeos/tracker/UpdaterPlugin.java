@@ -1,0 +1,101 @@
+package com.lifeos.tracker;
+
+import android.content.Intent;
+import android.net.Uri;
+import android.os.Build;
+import android.provider.Settings;
+
+import androidx.core.content.FileProvider;
+
+import com.getcapacitor.JSObject;
+import com.getcapacitor.Plugin;
+import com.getcapacitor.PluginCall;
+import com.getcapacitor.PluginMethod;
+import com.getcapacitor.annotation.CapacitorPlugin;
+
+import java.io.File;
+import java.io.FileOutputStream;
+import java.io.InputStream;
+import java.net.HttpURLConnection;
+import java.net.URL;
+
+/**
+ * Self-update support: there is no Play Store distribution, so the app
+ * downloads the newest APK from the GitHub release and hands it to the
+ * system package installer (the user confirms the install).
+ */
+@CapacitorPlugin(name = "Updater")
+public class UpdaterPlugin extends Plugin {
+
+    @PluginMethod
+    public void downloadAndInstall(PluginCall call) {
+        String url = call.getString("url");
+        if (url == null || url.isEmpty()) {
+            call.reject("url is required");
+            return;
+        }
+
+        new Thread(() -> {
+            try {
+                File dir = new File(getContext().getCacheDir(), "updates");
+                if (!dir.exists() && !dir.mkdirs()) {
+                    throw new IllegalStateException("cannot create the update cache directory");
+                }
+                File apk = new File(dir, "lifeos-update.apk");
+
+                HttpURLConnection connection = (HttpURLConnection) new URL(url).openConnection();
+                connection.setInstanceFollowRedirects(true);
+                connection.setConnectTimeout(15000);
+                connection.setReadTimeout(60000);
+                connection.setRequestProperty("User-Agent", "LifeOS-Updater");
+                try (InputStream in = connection.getInputStream();
+                     FileOutputStream out = new FileOutputStream(apk)) {
+                    byte[] buffer = new byte[16384];
+                    int read;
+                    while ((read = in.read(buffer)) != -1) out.write(buffer, 0, read);
+                } finally {
+                    connection.disconnect();
+                }
+
+                getActivity().runOnUiThread(() -> {
+                    try {
+                        install(apk);
+                        JSObject result = new JSObject();
+                        result.put("path", apk.getAbsolutePath());
+                        call.resolve(result);
+                    } catch (Exception error) {
+                        call.reject(error.getMessage());
+                    }
+                });
+            } catch (Exception error) {
+                getActivity().runOnUiThread(() ->
+                    call.reject("Update download failed: " + error.getMessage()));
+            }
+        }).start();
+    }
+
+    private void install(File apk) {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O
+                && !getContext().getPackageManager().canRequestPackageInstalls()) {
+            Intent settings = new Intent(
+                Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES,
+                Uri.parse("package:" + getContext().getPackageName())
+            );
+            settings.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+            getContext().startActivity(settings);
+            throw new IllegalStateException(
+                "Allow 'Install unknown apps' for LifeOS, then reopen the app"
+            );
+        }
+
+        Uri uri = FileProvider.getUriForFile(
+            getContext(),
+            getContext().getPackageName() + ".fileprovider",
+            apk
+        );
+        Intent intent = new Intent(Intent.ACTION_VIEW);
+        intent.setDataAndType(uri, "application/vnd.android.package-archive");
+        intent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_ACTIVITY_NEW_TASK);
+        getContext().startActivity(intent);
+    }
+}

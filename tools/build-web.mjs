@@ -28,6 +28,11 @@ const DIST = path.join(ROOT, 'dist');
 await rm(DIST, { recursive: true, force: true });
 await mkdir(path.join(DIST, 'assets'), { recursive: true });
 
+// The APK version is the single source of truth for the self-updater.
+const gradle = await readFile(path.join(ROOT, 'android/app/build.gradle'), 'utf8');
+const versionCode = Number((gradle.match(/versionCode\s+(\d+)/) || [])[1] || 0);
+const versionName = (gradle.match(/versionName\s+"([^"]+)"/) || [])[1] || 'dev';
+
 await build({
   entryPoints: [path.join(ROOT, 'src/ui/app.js')],
   bundle: true,
@@ -35,6 +40,10 @@ await build({
   target: ['es2022'],
   outfile: path.join(DIST, 'assets/app.js'),
   loader: { '.sql': 'text' },
+  define: {
+    __APP_VERSION_CODE__: JSON.stringify(versionCode),
+    __APP_VERSION_NAME__: JSON.stringify(versionName)
+  },
   sourcemap: true,
   legalComments: 'none',
   logLevel: 'info'

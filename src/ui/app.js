@@ -28,6 +28,7 @@ import { TABLE_ORDER, TABLE_COLUMNS } from '../data/tables.js';
 import { slugifyArea, uniqueSlug } from '../data/ids.js';
 import { applySchema, loadTables, createPersistence, isEmptyDatabase } from '../data/capacitor-sqlite.js';
 import { syncNotifications } from '../notifications.js';
+import { runUpdateCheck } from '../updater.js';
 import { nextStatus, nextNoteStatus } from './format.js';
 import { slotForFood } from '../domain/food.js';
 import { todayISO } from '../core/datetime.js';
@@ -43,7 +44,8 @@ const store = createStore({
   ready: false,
   revision: 0,
   menuOpen: false,
-  notifStatus: null
+  notifStatus: null,
+  updateStatus: null
 });
 
 /* ── configuration ───────────────────────────────────────────── */
@@ -191,6 +193,11 @@ async function boot() {
   window.location.replace(toHash(route));
   store.set({ repo, tables, persistence, ready: true, route });
   scheduleNotificationSync(0);
+
+  // Every launch checks GitHub for a newer APK (native only).
+  runUpdateCheck({
+    onStatus: (status) => store.set({ updateStatus: status })
+  });
 }
 
 /* ── notifications ───────────────────────────────────────────── */
@@ -231,7 +238,8 @@ function render(state) {
   const routeView = buildRouteView(state.repo, state.route);
   root.innerHTML = renderApp(routeView, state.route, {
     menuOpen: state.menuOpen,
-    notifStatus: state.notifStatus
+    notifStatus: state.notifStatus,
+    updateStatus: state.updateStatus
   });
 }
 

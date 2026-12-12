@@ -182,6 +182,32 @@ Android 13+ asks for notification permission on first schedule.
 
 ---
 
+## 5c. Self-update (no Play Store)
+
+Every launch checks `version.json` on the `main` branch of the GitHub
+repo and compares `versionCode` with the one compiled into the APK
+(`android/app/build.gradle`, injected by `tools/build-web.mjs`). If the
+published one is newer, the native `Updater` plugin
+(`android/.../UpdaterPlugin.java`) downloads the APK from the GitHub
+release and opens the system installer. Android never allows a silent
+install: the user confirms, and the first time the app needs the
+"Install unknown apps" permission (the app opens that settings page).
+
+The drawer shows the result as YES/NO with a message.
+
+Publishing a new version:
+
+1. Bump `versionCode` / `versionName` in `android/app/build.gradle`.
+2. `npm run build:web`, `npx cap sync android`, `gradlew assembleDebug`.
+3. Create/update `version.json` (same numbers, `apkUrl` unchanged).
+4. Upload the APK as the release asset named `lifeos.apk` on GitHub
+   (`releases/latest/download/lifeos.apk` is the stable URL).
+5. Commit and push.
+
+The debug keystore is per machine: updates only install over builds
+signed with the same key, so keep building on the same machine (or use
+a proper release keystore before distributing to other users).
+
 ## 6. Testing without a device
 
 `tests/capacitor-sqlite.test.mjs` runs the bridge against a fake

@@ -62,7 +62,7 @@ function header(view) {
 
 /* ── app bar + drawer ─────────────────────────────────────────── */
 
-export function renderTabs(tabs, { menuOpen = false, notifStatus = null } = {}) {
+export function renderTabs(tabs, { menuOpen = false, notifStatus = null, updateStatus = null } = {}) {
   const active = tabs.find((tab) => tab.active);
 
   return `
@@ -99,6 +99,12 @@ export function renderTabs(tabs, { menuOpen = false, notifStatus = null } = {}) 
         ? `<div class="notif-status ${notifStatus.ok ? 'yes' : 'no'}">
              <span class="notif-flag">${notifStatus.ok ? '🔔 YES' : '🔕 NO'}</span>
              <span class="notif-message">${esc(notifStatus.message)}</span>
+           </div>`
+        : ''}
+      ${updateStatus
+        ? `<div class="notif-status ${updateStatus.ok ? 'yes' : 'no'}">
+             <span class="notif-flag">${updateStatus.ok ? '⬆️ UPDATE YES' : '⬆️ UPDATE NO'}</span>
+             <span class="notif-message">${esc(updateStatus.message)}</span>
            </div>`
         : ''}
     </aside>`;
