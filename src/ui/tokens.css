@@ -845,6 +845,167 @@ h2 { font-size: 0.95rem; color: var(--muted); text-transform: uppercase; letter-
 .master-row.event-row input[name="notes"] { flex: 1 1 150px; }
 .master-row.event-row input[name="remind_min"] { width: 5rem; }
 
+/* ── routine timeline sections ────────────────────────────── */
+.routine-section { border-left: 5px solid var(--border); }
+
+.routine-section .section-title {
+  font-size: 0.78rem;
+  letter-spacing: 0.08em;
+}
+
+.section-early { border-left-color: #818cf8; }
+.section-early .section-title { color: #818cf8; }
+.section-morning { border-left-color: var(--gold); }
+.section-morning .section-title { color: var(--gold); }
+.section-afternoon { border-left-color: var(--ev); }
+.section-afternoon .section-title { color: var(--ev); }
+.section-evening { border-left-color: var(--ni); }
+.section-evening .section-title { color: var(--ni); }
+.section-night { border-left-color: var(--em); }
+.section-night .section-title { color: var(--em); }
+.section-anytime { border-left-color: var(--dim); }
+.section-anytime .section-title { color: var(--dim); }
+
+.task-category {
+  font-size: 0.66rem;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--dim);
+  margin-top: 1px;
+}
+
+/* ── health drill-down pips ───────────────────────────────── */
+.pips { display: flex; flex-wrap: wrap; gap: 4px; margin-top: var(--space-1); }
+
+.pip {
+  width: 18px;
+  height: 18px;
+  padding: 0;
+  border-radius: 50%;
+  border: 1px solid var(--no);
+  background: transparent;
+  cursor: pointer;
+}
+
+.pip.on { background: var(--yes); border-color: var(--yes); }
+.habit-hint { font-size: 0.72rem; }
+
+/* ── notes carousel ───────────────────────────────────────── */
+.notes-carousel { display: flex; align-items: center; gap: var(--space-2); }
+
+.notes-track {
+  display: flex;
+  gap: var(--space-3);
+  flex: 1;
+  overflow-x: auto;
+  scroll-snap-type: x mandatory;
+  scrollbar-width: none;
+}
+
+.notes-track::-webkit-scrollbar { display: none; }
+
+.notes-track .note-category {
+  flex: 0 0 100%;
+  scroll-snap-align: start;
+  border-top: 4px solid var(--border);
+}
+
+.carousel-arrow {
+  flex: 0 0 36px;
+  width: 36px;
+  height: 56px;
+  background: var(--card);
+  color: var(--text);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  font-size: 1.4rem;
+  cursor: pointer;
+}
+
+.note-cat-positive { border-top-color: var(--yes); }
+.note-cat-improve { border-top-color: var(--no); }
+.note-cat-common { border-top-color: var(--accent); }
+.note-cat-learned { border-top-color: var(--gold); }
+.note-cat-office { border-top-color: var(--ni); }
+
+/* ── dashboard chart ──────────────────────────────────────── */
+.chart {
+  display: flex;
+  align-items: flex-end;
+  gap: var(--space-1);
+  height: 140px;
+  padding-top: var(--space-2);
+}
+
+.chart-col {
+  flex: 1;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 2px;
+}
+
+.chart-bar {
+  width: 100%;
+  max-width: 26px;
+  min-height: 3px;
+  border-radius: 4px 4px 0 0;
+  background: linear-gradient(180deg, var(--accent), var(--yes));
+}
+
+.chart-label { font-size: 0.62rem; color: var(--dim); }
+
+/* ── master pickers ───────────────────────────────────────── */
+.master-row { flex-direction: column; align-items: stretch; }
+
+.master-line {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: var(--space-2);
+  width: 100%;
+}
+
+.master-line .grow { flex: 1 1 140px; }
+
+.mini-field {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  font-size: 0.7rem;
+  color: var(--muted);
+}
+
+.day-picker { gap: var(--space-1); }
+.day-chip { position: relative; }
+
+.day-chip input {
+  position: absolute;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.day-chip span {
+  display: inline-block;
+  padding: 4px 8px;
+  font-size: 0.72rem;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  color: var(--muted);
+  cursor: pointer;
+}
+
+.day-chip input:checked + span {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: #fff;
+}
+
+.master-section .master-row { border-bottom: 1px solid var(--border); }
+.master-section .master-row:last-child { border-bottom: none; }
+
 /* ── notification status (drawer) ─────────────────────────── */
 .notif-status {
   margin-top: auto;

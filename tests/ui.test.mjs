@@ -6,7 +6,8 @@ import { createStore } from '../src/ui/store.js';
 import { parseRoute, toHash, sameRoute, TABS } from '../src/ui/router.js';
 import {
   dateLabel, statusGlyph, statusLabel, nextStatus, nextNoteStatus, pct,
-  progressText, stripEmoji, calories, escapeHtml
+  progressText, stripEmoji, calories, escapeHtml,
+  minutesOfTime, parseTimeRange, formatTimeRange
 } from '../src/ui/format.js';
 import {
   buildRoutineView, buildHealthView, buildNotesView, buildFoodView,
@@ -60,17 +61,17 @@ test('store ignores empty updates', () => {
 /* ── router ───────────────────────────────────────────────────── */
 
 test('route parsing validates tab and date', () => {
-  assert.deepEqual(parseRoute(''), { tab: 'routine', date: '' });
+  assert.deepEqual(parseRoute(''), { tab: 'dashboard', date: '' });
   assert.deepEqual(parseRoute('#health'), { tab: 'health', date: '' });
   assert.deepEqual(parseRoute('#dashboard/2026-12-10'), { tab: 'dashboard', date: '2026-12-10' });
-  assert.deepEqual(parseRoute('#nope/2026-12-10'), { tab: 'routine', date: '2026-12-10' });
+  assert.deepEqual(parseRoute('#nope/2026-12-10'), { tab: 'dashboard', date: '2026-12-10' });
   assert.deepEqual(parseRoute('#notes/not-a-date'), { tab: 'notes', date: '' });
 });
 
 test('hash building round-trips and compares routes', () => {
   assert.equal(toHash({ tab: 'health' }), '#health');
   assert.equal(toHash({ tab: 'routine', date: '2026-12-10' }), '#routine/2026-12-10');
-  assert.equal(toHash({ tab: 'bogus' }), '#routine');
+  assert.equal(toHash({ tab: 'bogus' }), '#dashboard');
 
   for (const tab of TABS) {
     assert.deepEqual(parseRoute(toHash({ tab, date: '2026-12-10' })), { tab, date: '2026-12-10' });
@@ -104,6 +105,20 @@ test('dates and statuses format for display', () => {
   assert.equal(escapeHtml('<b>"x" & y</b>'), '&lt;b&gt;&quot;x&quot; &amp; y&lt;/b&gt;');
 });
 
+test('legacy time ranges parse and format back', () => {
+  assert.equal(minutesOfTime('4:40AM – 5:00 AM'), 4 * 60 + 40);
+  assert.equal(minutesOfTime('10:00 AM – 10:30 AM'), 10 * 60);
+  assert.equal(minutesOfTime('7:30 PM – 8:15 PM'), 19 * 60 + 30);
+  assert.equal(minutesOfTime(''), null);
+
+  assert.deepEqual(parseTimeRange('4:40AM – 5:00 AM'), { start: '04:40', end: '05:00' });
+  assert.deepEqual(parseTimeRange(''), { start: '', end: '' });
+
+  assert.equal(formatTimeRange('04:40', '05:00'), '4:40 AM – 5:00 AM');
+  assert.equal(formatTimeRange('19:30', ''), '7:30 PM');
+  assert.equal(formatTimeRange('', '05:00'), '');
+});
+
 test('status cycles through every state and back', () => {
   const order = [];
   let status = '';
@@ -134,17 +149,19 @@ test('routine view groups tasks by head and reports the day', () => {
   assert.equal(view.header.text, '3 / 4 · 75%');
   assert.equal(view.header.abandoned, false);
 
-  // Every visible task is listed. Walk is `MON|WeekA`, so it is absent
-  // on a Thursday but present on a Monday in week A.
-  assert.deepEqual(view.groups.map((g) => g.head), ['Morning', 'Work']);
-  assert.deepEqual(view.groups[0].tasks.map((t) => [t.area, t.status, t.glyph]), [
-    ['Wake up', 'YES', '✓'],
-    ['Bath', 'YES', '✓']
+  // Linear by time, grouped only by time-of-day section. Walk is
+  // `MON|WeekA`, so it is absent on a Thursday but present on a Monday.
+  const filled = view.sections.filter((section) => section.tasks.length);
+  assert.deepEqual(filled.map((section) => section.key), ['early', 'morning']);
+  assert.deepEqual(filled[0].tasks.map((t) => [t.area, t.status, t.glyph]), [
+    ['Wake up', 'YES', '✓']
   ]);
-  assert.equal(view.groups[1].tasks[0].statusLabel, 'Missed');
+  assert.deepEqual(filled[1].tasks.map((t) => t.area), ['Bath', 'Deep work']);
+  assert.equal(filled[1].tasks[1].statusLabel, 'Missed');
+  assert.equal(filled[0].tasks[0].category, 'Morning');
 
   const monday = buildRoutineView(repo, '2026-12-07');
-  assert.ok(monday.groups.some((g) => g.tasks.some((t) => t.area === 'Walk')));
+  assert.ok(monday.sections.some((s) => s.tasks.some((t) => t.area === 'Walk')));
 
   assert.equal(view.streak.current, 1);
 });
@@ -165,6 +182,13 @@ test('health view uses stored counts and the targets that apply', () => {
   assert.equal(fresh.habits.find((h) => h.key === 'break_count').target, 9);
 
   assert.equal(view.activity.find((a) => a.key === 'steps').value, 5000);
+
+  // Drill-down pips mirror the count and can be tapped individually.
+  assert.equal(water.pips.length, 12);
+  assert.equal(water.pips.filter(Boolean).length, 3);
+  assert.equal(water.hint, '3× every hour');
+  assert.equal(view.habits.find((h) => h.key === 'break_count').hint,
+    '5 min break at the end of each hour');
 });
 
 test('notes view decodes prefixes and computes per-category progress', () => {
@@ -178,22 +202,30 @@ test('notes view decodes prefixes and computes per-category progress', () => {
   assert.equal(view.categories.find((c) => c.key === 'office').progress.done, 1);
 });
 
-test('dashboard view combines streak, groups, health and notes', () => {
+test('dashboard view is cumulative, not one empty day', () => {
   const { repo } = demo();
   const view = buildDashboardView(repo, '2026-12-10');
 
-  assert.equal(view.header.pct, 75);
-  assert.equal(view.byHead.Morning.pct, 100);
-  assert.equal(view.byHead.Work.pct, 0);
+  assert.equal(view.today.pct, 75);
+  assert.equal(view.overallPct, 67, 'all history: 6 of 9 entries');
+  assert.ok(view.history.days >= 1);
+  assert.ok(view.history.yes >= 3);
+  assert.ok(view.history.notesTotal > 0);
+  assert.ok(view.history.recent.some((day) => day.date === '2026-12-10' && day.pct === 75));
 
   assert.equal(view.streak.current, 1);
-  assert.equal(view.streak.windowEnd, '2026-12-10');
-  assert.equal(view.streak.windowStart, '2026-11-11');
+  assert.ok(view.bestDay);
+});
 
-  assert.equal(view.nutrition, null);
-  assert.equal(view.health.water, 3);
-  // positive 1/3, improve 0/1, learned 1/1, office 1/1
-  assert.deepEqual(view.notes, { done: 3, total: 6, pct: 50 });
+test('history aggregates every tracked day', () => {
+  const { repo } = demo();
+  const history = repo.history();
+
+  assert.ok(history.days >= 1);
+  assert.ok(history.yes >= 3);
+  assert.ok(history.recent.length >= 1);
+  assert.ok(history.firstDate <= history.lastDate);
+  assert.ok(history.healthDays >= 1);
 });
 
 test('food view groups entries by meal and shows stored nutrition', () => {
@@ -311,7 +343,9 @@ test('master view groups tasks and lists events', () => {
   const view = buildMasterView(repo);
 
   assert.ok(view.tasks.length > 0);
-  assert.ok(view.groups.length > 0);
+  assert.ok(view.sections.some((section) => section.tasks.length > 0));
+  assert.equal(view.tasks[0].area, 'Wake up', 'earliest time first');
+  assert.equal(view.alternateOptions.length, view.tasks.length);
   assert.equal(view.canEditTasks, true);
   assert.ok(Array.isArray(view.events));
 
@@ -333,7 +367,7 @@ test('route view marks exactly one tab active and falls back to routine', () => 
 
   const fallback = buildRouteView(repo, { tab: 'nope', date: '2026-12-10' });
   assert.equal(fallback.tab, 'nope');
-  assert.ok(fallback.routine);
+  assert.ok(fallback.dashboard);
 });
 
 /* ── rendering ───────────────────────────────────────────────── */

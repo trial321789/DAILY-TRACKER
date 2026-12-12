@@ -203,7 +203,9 @@ test('legacy load maps to the repository read interface', async () => {
 
   // A task with no submission still appears in the routine, blank.
   const routine = buildRoutineView(repo, '2026-12-10');
-  const walk = routine.groups.find((g) => g.head === 'Health').tasks[0];
+  const walk = routine.sections
+    .flatMap((section) => section.tasks)
+    .find((task) => task.area === 'Walk');
   assert.deepEqual([walk.area, walk.status, walk.statusLabel], ['Walk', '', 'Not set']);
 
   const entries = repo.entriesForDate('2026-12-10');

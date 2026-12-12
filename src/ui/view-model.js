@@ -10,7 +10,10 @@
  * No DOM here: all of this is tested in Node.
  */
 
-import { dateLabel, statusGlyph, statusLabel, pct, counter, progressText } from './format.js';
+import {
+  dateLabel, statusGlyph, statusLabel, pct, counter, progressText,
+  minutesOfTime, parseTimeRange
+} from './format.js';
 import { MEALS, mealTotals, slotForFood } from '../domain/food.js';
 import { sumFoodEntries, nutritionDay } from '../domain/nutrition.js';
 import { isTaskVisible } from '../domain/schedule.js';
@@ -25,17 +28,35 @@ export const NOTE_LABELS = Object.freeze({
 });
 
 export const TAB_META = Object.freeze({
-  routine: { icon: '📋', label: 'Routine' },
+  dashboard: { icon: '📊', label: 'Dashboard' },
+  routine: { icon: '📋', label: 'To Do' },
   health: { icon: '💚', label: 'Health' },
   food: { icon: '🍽️', label: 'Food' },
   notes: { icon: '📝', label: 'Notes' },
   rem: { icon: '📅', label: 'Reminders' },
   countdown: { icon: '⏳', label: 'Countdown' },
   transform: { icon: '🎯', label: 'Aims' },
-  dashboard: { icon: '📊', label: 'Dashboard' },
   work: { icon: '💼', label: 'Work' },
   master: { icon: '🗂️', label: 'Master' }
 });
+
+/** Time-of-day sections shared by To Do and Master. */
+export const ROUTINE_SECTIONS = Object.freeze([
+  { key: 'early', label: 'EARLY MORNING', from: 0, to: 359 },
+  { key: 'morning', label: 'MORNING', from: 360, to: 719 },
+  { key: 'afternoon', label: 'AFTERNOON', from: 720, to: 1019 },
+  { key: 'evening', label: 'EVENING', from: 1020, to: 1259 },
+  { key: 'night', label: 'NIGHT', from: 1260, to: 1439 },
+  { key: 'anytime', label: 'ANY TIME', from: null, to: null }
+]);
+
+function sectionOf(minutes) {
+  if (minutes === null || minutes === undefined) return 'anytime';
+  const found = ROUTINE_SECTIONS.find(
+    (section) => section.from !== null && minutes >= section.from && minutes <= section.to
+  );
+  return found ? found.key : 'anytime';
+}
 
 /* ── header ─────────────────────────────────────────────────────── */
 
@@ -58,29 +79,26 @@ export function buildHeaderView(repo, iso) {
 export function buildRoutineView(repo, iso) {
   const entries = repo.entriesForDate(iso);
   const byTask = new Map(entries.map((entry) => [entry.task_id, entry]));
-  const groups = [];
-  const index = new Map();
+  const rows = [];
   const seen = new Set();
 
-  const push = (head, task) => {
-    if (!index.has(head)) {
-      const group = { head, tasks: [] };
-      index.set(head, group);
-      groups.push(group);
-    }
-    index.get(head).tasks.push(task);
+  const row = (task, entry = {}) => {
+    const planned = entry.planned_time || task.planned_time || '';
+    const minutes = minutesOfTime(planned);
+    return {
+      id: task.id,
+      area: task.area || entry.area || task.id,
+      category: task.head || entry.head || 'OTHER',
+      status: entry.status || '',
+      glyph: statusGlyph(entry.status),
+      statusLabel: statusLabel(entry.status),
+      planned,
+      actual: entry.actual_time || '',
+      reason: entry.reason || '',
+      minutes,
+      section: sectionOf(minutes)
+    };
   };
-
-  const row = (id, area, entry = {}) => ({
-    id,
-    area,
-    status: entry.status || '',
-    glyph: statusGlyph(entry.status),
-    statusLabel: statusLabel(entry.status),
-    planned: entry.planned_time || '',
-    actual: entry.actual_time || '',
-    reason: entry.reason || ''
-  });
 
   // Every visible task is listed, even with no status yet: that is what
   // the legacy routine screen showed. Entries only overlay the status.
@@ -91,18 +109,26 @@ export function buildRoutineView(repo, iso) {
     if (task.archived) continue;
     if (civil && !isTaskVisible(task, civil)) continue;
     seen.add(task.id);
-    push(task.head || 'Other', row(task.id, task.area, byTask.get(task.id)));
+    rows.push(row(task, byTask.get(task.id)));
   }
 
   // Entries without a catalogue task (archived-zone history, orphans).
   for (const entry of entries) {
     if (seen.has(entry.task_id) || entry.archived) continue;
-    push(entry.head || 'Other', row(entry.task_id, entry.area, entry));
+    rows.push(row({ id: entry.task_id, area: entry.area, head: entry.head }, entry));
   }
+
+  // Linear by time, never grouped by category.
+  rows.sort(
+    (a, b) => (a.minutes ?? 9999) - (b.minutes ?? 9999) || a.area.localeCompare(b.area)
+  );
 
   return {
     header: buildHeaderView(repo, iso),
-    groups,
+    sections: ROUTINE_SECTIONS.map((section) => ({
+      ...section,
+      tasks: rows.filter((task) => task.section === section.key)
+    })),
     streak: repo.streak(iso)
   };
 }
@@ -118,11 +144,23 @@ export function buildHealthView(repo, iso) {
     { key: 'hair', label: 'Hair', icon: '💇', value: h.hair, target: h.hair_target },
     { key: 'face', label: 'Face', icon: '🧴', value: h.face, target: h.face_target },
     { key: 'teeth', label: 'Teeth', icon: '🪥', value: h.teeth, target: h.teeth_target }
-  ].map((habit) => ({
-    ...habit,
-    pct: pct(habit.value, habit.target),
-    text: counter('', habit.value, habit.target).trim()
-  }));
+  ].map((habit) => {
+    const target = Math.max(0, Number(habit.target) || 0);
+    const value = Math.max(0, Number(habit.value) || 0);
+    return {
+      ...habit,
+      pct: pct(value, target),
+      text: counter('', value, target).trim(),
+      // Drill-down: one toggle per unit, green = done, red = not done.
+      pips: Array.from({ length: target }, (_, index) => index < value),
+      hint:
+        habit.key === 'water'
+          ? '3× every hour'
+          : habit.key === 'break_count'
+            ? '5 min break at the end of each hour'
+            : ''
+    };
+  });
 
   return {
     date: iso,
@@ -308,45 +346,30 @@ export function buildAimsView(repo, iso = '') {
 
 /* ── dashboard ────────────────────────────────────────────────── */
 
-export function buildDashboardView(repo, iso) {
-  const streak = repo.streak(iso);
-  const nutrition = repo.nutrition(iso);
-  const health = repo.health(iso);
-  const notes = repo.notesProgress(iso);
+const EMPTY_HISTORY = Object.freeze({
+  days: 0, entries: 0, yes: 0, no: 0, partial: 0,
+  firstDate: '', lastDate: '',
+  healthDays: 0, workDays: 0, workReported: 0,
+  notesDone: 0, notesTotal: 0, countdownsActive: 0, aims: 0,
+  recent: []
+});
 
-  const noteTotals = Object.values(notes).reduce(
-    (sum, value) => ({ done: sum.done + value.done, total: sum.total + value.total }),
-    { done: 0, total: 0 }
-  );
+export function buildDashboardView(repo, iso) {
+  const history = typeof repo.history === 'function' ? repo.history() : { ...EMPTY_HISTORY };
+  const streak = repo.streak(iso);
 
   return {
     date: iso,
-    header: buildHeaderView(repo, iso),
-    byHead: repo.completionByHead(iso),
-    streak: {
-      current: streak.current,
-      longest: streak.longest,
-      total: streak.total,
-      today: streak.today,
-      windowStart: streak.days.length ? streak.days[0].date : '',
-      windowEnd: streak.days.length ? streak.days[streak.days.length - 1].date : ''
-    },
-    nutrition: nutrition
-      ? {
-          calories: nutrition.food_consumed,
-          target: nutrition.target,
-          workoutBurn: nutrition.workout_burn,
-          watchBurn: nutrition.watch_burn,
-          deficit: nutrition.total_deficit,
-          status: nutrition.status
-        }
-      : null,
-    health: {
-      water: health.water,
-      break: health.break_count,
-      steps: health.steps
-    },
-    notes: { ...noteTotals, pct: pct(noteTotals.done, noteTotals.total) }
+    history,
+    streak: { current: streak.current, longest: streak.longest, total: streak.total },
+    today: buildHeaderView(repo, iso),
+    overallPct: pct(history.yes, history.yes + history.no + history.partial),
+    notesPct: pct(history.notesDone, history.notesTotal),
+    workPct: pct(history.workReported, history.workDays),
+    bestDay: history.recent.reduce(
+      (best, day) => (!best || day.pct > best.pct ? day : best),
+      null
+    )
   };
 }
 
@@ -401,25 +424,40 @@ export function buildMasterView(repo) {
   const tasks = typeof repo.tasks === 'function' ? repo.tasks() : [];
   const events = typeof repo.calendarItems === 'function' ? repo.calendarItems() : [];
 
-  const groups = [];
-  const byHead = new Map();
-  for (const task of tasks) {
-    const head = task.head || 'Other';
-    if (!byHead.has(head)) {
-      const group = { head, tasks: [] };
-      byHead.set(head, group);
-      groups.push(group);
-    }
-    byHead.get(head).tasks.push(task);
-  }
+  const rows = tasks
+    .map((task) => {
+      const raw = String(task.alternate_days || '').trim();
+      const parts = raw.split('|');
+      const dayPart = raw.startsWith('Week') ? '' : parts[0] || '';
+      const weekPart = parts[1] || (raw.startsWith('Week') ? raw : '');
+      return {
+        ...task,
+        category: task.head || 'OTHER',
+        minutes: minutesOfTime(task.planned_time),
+        range: parseTimeRange(task.planned_time),
+        dayTokens: dayPart.split(',').map((day) => day.trim().toUpperCase()).filter(Boolean),
+        weekPart: weekPart.trim()
+      };
+    })
+    .sort(
+      (a, b) => (a.minutes ?? 9999) - (b.minutes ?? 9999) || a.area.localeCompare(b.area)
+    );
 
   return {
-    tasks,
-    groups,
+    tasks: rows,
+    sections: ROUTINE_SECTIONS.map((section) => ({
+      ...section,
+      tasks: rows.filter((task) => sectionOf(task.minutes) === section.key)
+    })),
+    alternateOptions: rows.map((task) => ({ id: task.id, area: task.area })),
     canEditTasks: typeof repo.saveTask === 'function',
     canEditEvents: typeof repo.saveCalendarItem === 'function',
     events: events
-      .map((item) => ({ ...item, icon: REMINDER_ICONS[item.type] || '⏰' }))
+      .map((item) => ({
+        ...item,
+        icon: REMINDER_ICONS[item.type] || '⏰',
+        timeValue: parseTimeRange(item.time).start
+      }))
       .sort(
         (a, b) =>
           (a.date || '9999-99-99').localeCompare(b.date || '9999-99-99') ||
@@ -452,5 +490,6 @@ export function buildRouteView(repo, route) {
   if (tab === 'dashboard') return { tab, tabs, dashboard: buildDashboardView(repo, date) };
   if (tab === 'work') return { tab, tabs, work: buildWorkView(repo, date) };
   if (tab === 'master') return { tab, tabs, master: buildMasterView(repo) };
-  return { tab, tabs, routine: buildRoutineView(repo, date) };
+  if (tab === 'routine') return { tab, tabs, routine: buildRoutineView(repo, date) };
+  return { tab, tabs, dashboard: buildDashboardView(repo, date) };
 }

@@ -665,6 +665,61 @@ export function createRepository(db, options = {}) {
 
     /* ── aggregates ───────────────────────────────────────── */
 
+    /** Cumulative numbers for the Dashboard (all history, not one day). */
+    history() {
+      const tracker = plain(get(
+        db,
+        `SELECT COUNT(DISTINCT date) AS days,
+                COUNT(*) AS entries,
+                COALESCE(SUM(CASE WHEN status = 'YES' THEN 1 ELSE 0 END), 0) AS yes,
+                COALESCE(SUM(CASE WHEN status = 'NO' THEN 1 ELSE 0 END), 0) AS no,
+                COALESCE(SUM(CASE WHEN status = 'PARTIAL' THEN 1 ELSE 0 END), 0) AS partial,
+                MIN(date) AS first_date,
+                MAX(date) AS last_date
+           FROM tracker_entries`
+      )) || {};
+
+      const recent = all(
+        db,
+        `SELECT date,
+                SUM(CASE WHEN status = 'YES' THEN 1 ELSE 0 END) AS yes,
+                SUM(CASE WHEN status IN ('YES','NO','PARTIAL') THEN 1 ELSE 0 END) AS total
+           FROM tracker_entries
+          GROUP BY date
+          ORDER BY date DESC
+          LIMIT 14`
+      )
+        .map(plain)
+        .reverse()
+        .map((row) => ({
+          date: row.date,
+          yes: Number(row.yes) || 0,
+          total: Number(row.total) || 0,
+          pct: Number(row.total) > 0 ? Math.round((Number(row.yes) / Number(row.total)) * 100) : 0
+        }));
+
+      const count = (table, where = '') =>
+        Number(get(db, `SELECT COUNT(*) AS n FROM ${table}${where}`).n) || 0;
+
+      return {
+        days: Number(tracker.days) || 0,
+        entries: Number(tracker.entries) || 0,
+        yes: Number(tracker.yes) || 0,
+        no: Number(tracker.no) || 0,
+        partial: Number(tracker.partial) || 0,
+        firstDate: tracker.first_date || '',
+        lastDate: tracker.last_date || '',
+        healthDays: count('health_days'),
+        workDays: count('work_days'),
+        workReported: count('work_days', " WHERE actual_report <> ''"),
+        notesDone: count('note_items', " WHERE status = 'done'"),
+        notesTotal: count('note_items'),
+        countdownsActive: count('countdowns', " WHERE status <> 'done'"),
+        aims: count('aims'),
+        recent
+      };
+    },
+
     /** Everything the Routine tab needs for one date. */
     day(iso) {
       const entries = repo.entriesForDate(iso);

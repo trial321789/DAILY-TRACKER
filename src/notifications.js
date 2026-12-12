@@ -110,7 +110,7 @@ export function buildNotificationPlan(tables, now = new Date()) {
   // Reminders / birthdays / anniversaries from CALENDAR_ITEMS.
   (tables.calendar_items || []).forEach((item, index) => {
     const title = `${TYPE_ICONS[item.type] || '⏰'} ${item.title || 'Reminder'}`;
-    const body = [item.notes, item.time].filter(Boolean).join(' · ') || 'LifeOS reminder';
+    const body = [item.notes, item.time].filter(Boolean).join(' · ') || 'Daily Tracker reminder';
     const fallback = NOTIFICATION_TIMES.calendarFallback;
     const clock = timeOf(item.time) || fallback;
     const remind = Math.max(0, Number(item.remind_min) || 0);

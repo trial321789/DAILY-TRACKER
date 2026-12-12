@@ -36,6 +36,58 @@ export function dayShort(iso) {
   return c ? DAY_NAMES[dayOfWeek(c)] : '';
 }
 
+/**
+ * First clock time in a text -> minutes since midnight, or null.
+ * Handles the legacy range strings: "4:40AM – 5:00 AM", "10:00 AM – 10:30 AM".
+ */
+export function minutesOfTime(text) {
+  const match = String(text || '').match(/(\d{1,2})(?:[:.](\d{2}))?\s*([AP]M)?/i);
+  if (!match) return null;
+  let hour = Number(match[1]);
+  const minute = Number(match[2] || 0);
+  const suffix = (match[3] || '').toUpperCase();
+  if (suffix === 'PM' && hour < 12) hour += 12;
+  if (suffix === 'AM' && hour === 12) hour = 0;
+  if (hour > 23 || minute > 59) return null;
+  return hour * 60 + minute;
+}
+
+function to24(match) {
+  let hour = Number(match[1]);
+  const minute = Number(match[2] || 0);
+  const suffix = (match[3] || '').toUpperCase();
+  if (suffix === 'PM' && hour < 12) hour += 12;
+  if (suffix === 'AM' && hour === 12) hour = 0;
+  if (hour > 23 || minute > 59) return '';
+  return `${String(hour).padStart(2, '0')}:${String(minute).padStart(2, '0')}`;
+}
+
+/** "4:40AM – 5:00 AM" -> { start: "04:40", end: "05:00" } (for time inputs). */
+export function parseTimeRange(text) {
+  const matches = [...String(text || '').matchAll(/(\d{1,2})(?:[:.](\d{2}))?\s*([AP]M)?/gi)]
+    .filter((match) => match[3] || match[2]);
+  return {
+    start: matches[0] ? to24(matches[0]) : '',
+    end: matches[1] ? to24(matches[1]) : ''
+  };
+}
+
+/** "04:40" + "05:00" -> "4:40 AM – 5:00 AM" (the legacy display format). */
+export function formatTimeRange(start, end) {
+  const one = (value) => {
+    const match = String(value || '').match(/^(\d{2}):(\d{2})$/);
+    if (!match) return '';
+    const hour = Number(match[1]);
+    const suffix = hour >= 12 ? 'PM' : 'AM';
+    const hour12 = hour % 12 || 12;
+    return `${hour12}:${match[2]} ${suffix}`;
+  };
+  const a = one(start);
+  const b = one(end);
+  if (!a) return '';
+  return b ? `${a} – ${b}` : a;
+}
+
 export function statusGlyph(status) {
   const key = String(status || '').toUpperCase();
   return STATUS_GLYPH[key] ?? '·';

@@ -122,6 +122,56 @@ export function createMemoryRepository(tables, options = {}) {
     });
   };
 
+  const history = () => {
+    const byDate = new Map();
+    let yes = 0;
+    let no = 0;
+    let partial = 0;
+
+    for (const entry of tables.tracker_entries || []) {
+      const status = String(entry.status || '').toUpperCase();
+      if (!['YES', 'NO', 'PARTIAL'].includes(status)) continue;
+      if (status === 'YES') yes++;
+      else if (status === 'NO') no++;
+      else partial++;
+
+      const day = byDate.get(entry.date) || { date: entry.date, yes: 0, total: 0 };
+      if (status === 'YES') day.yes++;
+      day.total++;
+      byDate.set(entry.date, day);
+    }
+
+    const dates = [...byDate.keys()].sort();
+    const recent = [...byDate.values()]
+      .sort((a, b) => a.date.localeCompare(b.date))
+      .slice(-14)
+      .map((day) => ({
+        ...day,
+        pct: day.total ? Math.round((day.yes / day.total) * 100) : 0
+      }));
+
+    const notes = tables.note_items || [];
+    const work = tables.work_days || [];
+
+    return {
+      days: dates.length,
+      entries: yes + no + partial,
+      yes,
+      no,
+      partial,
+      firstDate: dates[0] || '',
+      lastDate: dates[dates.length - 1] || '',
+      healthDays: (tables.health_days || []).length,
+      workDays: work.length,
+      workReported: work.filter((day) => day.actual_report).length,
+      notesDone: notes.filter((note) => note.status === 'done').length,
+      notesTotal: notes.length,
+      countdownsActive: (tables.countdowns || []).filter((item) => item.status !== 'done').length,
+      aims: (tables.aims || []).length,
+      recent
+    };
+  };
+
   /* ── in-memory writes ─────────────────────────────────────── */
 
   const saveEntry = (iso, taskId, patch = {}) => {
@@ -379,6 +429,7 @@ export function createMemoryRepository(tables, options = {}) {
     notesProgress,
     streak,
     streakOverrides,
+    history,
     foodEntries: (iso) => (tables.food_entries || []).filter((f) => f.date === iso),
     nutrition: (iso) => (tables.nutrition_days || []).find((n) => n.date === iso) || null,
     workDay: (iso) => (tables.work_days || []).find((w) => w.date === iso) || null,

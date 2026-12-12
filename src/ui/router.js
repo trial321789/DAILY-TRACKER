@@ -13,6 +13,7 @@
 import { isISO } from '../core/datetime.js';
 
 export const TABS = Object.freeze([
+  'dashboard',
   'routine',
   'health',
   'food',
@@ -20,12 +21,11 @@ export const TABS = Object.freeze([
   'rem',
   'countdown',
   'transform',
-  'dashboard',
   'work',
   'master'
 ]);
 
-export const DEFAULT_TAB = 'routine';
+export const DEFAULT_TAB = 'dashboard';
 
 /** Parse a location hash into `{ tab, date }`. Unknown tabs fall back. */
 export function parseRoute(hash = '') {

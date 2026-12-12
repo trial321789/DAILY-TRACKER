@@ -61,9 +61,10 @@ repository (SQLite | legacy | demo) ──► view-model ──► render ──
 
 ## 3. Routing and state
 
-- Routes are `#routine`, `#health/2026-12-10`, … (`#tab/date`).
+- Routes are `#dashboard`, `#routine/2026-12-10`, … (`#tab/date`).
   `parseRoute` validates the tab against `TABS` and the date with
-  `isISO`; anything invalid falls back rather than throwing.
+  `isISO`; anything invalid falls back to the dashboard rather than
+  throwing. The dashboard is the default tab; the date defaults to today.
 - The store is a single object (`route`, `repo`, `ready`, `revision`).
   `set()` merges a patch, ignores empty patches, and notifies once.
 - After an in-memory write, `app.js` bumps `revision` so the view
@@ -117,16 +118,16 @@ submissions, and date changes reload through the hash router.
 | Screen | Status |
 |---|---|
 | App shell, collapsible drawer navigation, hash routing, date picker | done |
-| Routine | done (grouped tasks, status cycling, abandon/undo, streak) |
-| Health | done (habits with targets, ± counters, activity stats) |
+| Dashboard (default) | done (cumulative all-time stats, 14-day chart, today card) |
+| To Do (routine) | done (linear time sections, category labels, status cycling, abandon/undo, streak) |
+| Health | done (habits with targets, pip drill-down + ± counters, activity stats) |
 | Food | done (meals, per-meal totals, stored/computed nutrition, add/delete) |
-| Notes | done (categories, prefix statuses, progress, toggle/edit/delete/add) |
-| Reminders | done (upcoming/past, relative days, add/edit/delete) |
-| Countdown | done (days left, past deadlines, add/edit/done/delete) |
+| Notes | done (one coloured card per category, arrow carousel, prefix statuses, add under header) |
+| Reminders | done (add first, then upcoming/past, relative days, edit/delete) |
+| Countdown | done (add first, then days left, past deadlines, edit/done/delete) |
 | Aims | done (countdown link, entries, add/edit/delete aim, add/delete entry) |
-| Dashboard | done (streak, completion by head, nutrition, health, notes) |
 | Work | done (planned/actual report editor per day, month overview) |
-| Master | done (task and event editors, add new) |
+| Master | done (timeline sections, time/date pickers, weekday + week parity, alternate linking, event editor) |
 
 Writes wired so far: routine status cycling, abandon/undo, health
 counters, notes toggle/edit/delete/add, food add/delete, countdown

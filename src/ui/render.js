@@ -23,6 +23,7 @@ function taskRow(task, date) {
               title="${esc(task.statusLabel)}">${esc(task.glyph)}</button>
       <div class="task-main">
         <div class="task-area">${esc(task.area)}</div>
+        ${task.category ? `<div class="task-category">${esc(task.category)}</div>` : ''}
         ${task.planned || task.actual
           ? `<div class="task-time">${esc(task.planned)}${task.actual ? ` · actual ${esc(task.actual)}` : ''}</div>`
           : ''}
@@ -71,7 +72,7 @@ export function renderTabs(tabs, { menuOpen = false, notifStatus = null, updateS
               aria-label="${menuOpen ? 'Close menu' : 'Open menu'}"
               aria-expanded="${menuOpen ? 'true' : 'false'}"
               aria-controls="drawer">☰</button>
-      <span class="appbar-title">${active ? `${active.icon} ${esc(active.label)}` : 'LifeOS'}</span>
+      <span class="appbar-title">${active ? `${active.icon} ${esc(active.label)}` : 'Daily Tracker'}</span>
     </header>
     <div class="drawer-backdrop ${menuOpen ? 'show' : ''}" data-action="close-menu"></div>
     <aside id="drawer" class="drawer ${menuOpen ? 'open' : ''}"
@@ -80,8 +81,8 @@ export function renderTabs(tabs, { menuOpen = false, notifStatus = null, updateS
       <div class="drawer-head">
         <span class="drawer-logo">🌿</span>
         <div>
-          <div class="drawer-title">LifeOS</div>
-          <div class="muted">Tracker</div>
+          <div class="drawer-title">Daily Tracker</div>
+          <div class="muted">routine · health · work</div>
         </div>
       </div>
       <nav class="drawer-nav" role="tablist">
@@ -113,12 +114,13 @@ export function renderTabs(tabs, { menuOpen = false, notifStatus = null, updateS
 /* ── routine ──────────────────────────────────────────────────── */
 
 export function renderRoutine(view) {
-  const groups = view.groups
+  const sections = view.sections
+    .filter((section) => section.tasks.length)
     .map(
-      (group) => `
-      <section class="card group">
-        <h2>${esc(group.head)}</h2>
-        ${group.tasks.map((task) => taskRow(task, view.header.date)).join('')}
+      (section) => `
+      <section class="card routine-section section-${section.key}">
+        <h2 class="section-title">${section.label} <span class="muted">${section.tasks.length}</span></h2>
+        ${section.tasks.map((task) => taskRow(task, view.header.date)).join('')}
       </section>`
     )
     .join('');
@@ -129,7 +131,7 @@ export function renderRoutine(view) {
       <span class="streak-current">🔥 ${view.streak.current}</span>
       <span class="muted">current · longest ${view.streak.longest} · total ${view.streak.total}</span>
     </section>
-    ${groups || '<p class="empty">No tasks for this day.</p>'}`;
+    ${sections || '<p class="empty">No tasks for this day.</p>'}`;
 }
 
 /* ── health ───────────────────────────────────────────────────── */
@@ -146,6 +148,17 @@ export function renderHealth(view) {
             <span class="muted">${habit.value} / ${habit.target}</span>
           </div>
           ${bar(habit.pct)}
+          ${habit.hint ? `<span class="habit-hint muted">${esc(habit.hint)}</span>` : ''}
+          <div class="pips" role="group" aria-label="${esc(habit.label)}">
+            ${habit.pips
+              .map(
+                (on, index) => `
+              <button class="pip ${on ? 'on' : 'off'}" data-action="health-set"
+                      data-key="${esc(habit.key)}" data-value="${index + 1}"
+                      aria-label="${esc(habit.label)} ${index + 1} ${on ? 'done' : 'not done'}"></button>`
+              )
+              .join('')}
+          </div>
         </div>
         <div class="habit-controls">
           <button data-action="health-inc" data-key="${esc(habit.key)}" data-delta="-1"
@@ -244,8 +257,12 @@ export function renderNotes(view) {
   const categories = view.categories
     .map(
       (category) => `
-      <section class="card note-category">
+      <section class="card note-category note-cat-${esc(category.key)}">
         <h2>${esc(category.label)} <span class="muted">${category.progress.done}/${category.progress.total}</span></h2>
+        <form class="note-add" data-form="note-add" data-category="${esc(category.key)}">
+          <input name="text" placeholder="Add to ${esc(category.label)}" maxlength="300">
+          <button type="submit">+</button>
+        </form>
         ${category.items.length
           ? category.items
               .map(
@@ -265,15 +282,17 @@ export function renderNotes(view) {
               )
               .join('')
           : '<p class="muted">Nothing yet.</p>'}
-        <form class="note-add" data-form="note-add" data-category="${esc(category.key)}">
-          <input name="text" placeholder="Add to ${esc(category.label)}" maxlength="300">
-          <button type="submit">+</button>
-        </form>
       </section>`
     )
     .join('');
 
-  return `<h2 class="view-title">Notes · ${esc(view.date)}</h2>${categories}`;
+  return `
+    <h2 class="view-title">Notes · ${esc(view.date)}</h2>
+    <div class="notes-carousel">
+      <button class="carousel-arrow" data-action="notes-prev" aria-label="Previous notes section">‹</button>
+      <div class="notes-track">${categories}</div>
+      <button class="carousel-arrow" data-action="notes-next" aria-label="Next notes section">›</button>
+    </div>`;
 }
 
 /* ── reminders ───────────────────────────────────────────────── */
@@ -315,16 +334,16 @@ export function renderReminders(view) {
   return `
     <h2 class="view-title">Reminders · ${esc(view.date)}</h2>
     <section class="card">
+      <h2>Add reminder</h2>
+      <div class="inline-edit">${fields()}</div>
+    </section>
+    <section class="card">
       <h2>Upcoming</h2>
       ${view.upcoming.length ? view.upcoming.map(row).join('') : '<p class="muted">Nothing upcoming.</p>'}
     </section>
     ${view.past.length
       ? `<section class="card"><h2>Past</h2>${view.past.map(row).join('')}</section>`
-      : ''}
-    <section class="card">
-      <h2>Add reminder</h2>
-      <div class="inline-edit">${fields()}</div>
-    </section>`;
+      : ''}`;
 }
 
 /* ── countdown ───────────────────────────────────────────────── */
@@ -363,11 +382,6 @@ export function renderCountdown(view) {
   return `
     <h2 class="view-title">Countdown · ${esc(view.date)}</h2>
     <section class="card">
-      ${view.countdowns.length
-        ? view.countdowns.map(card).join('')
-        : '<p class="muted">No countdowns.</p>'}
-    </section>
-    <section class="card">
       <h2>Add countdown</h2>
       <form class="inline-edit" data-form="countdown-save">
         <input name="title" placeholder="Title" required maxlength="120">
@@ -375,6 +389,11 @@ export function renderCountdown(view) {
         <input name="notes" placeholder="Notes" maxlength="300">
         <button type="submit">Add</button>
       </form>
+    </section>
+    <section class="card">
+      ${view.countdowns.length
+        ? view.countdowns.map(card).join('')
+        : '<p class="muted">No countdowns.</p>'}
     </section>`;
 }
 
@@ -456,59 +475,65 @@ function dateLabelShort(iso) {
 /* ── dashboard ───────────────────────────────────────────────── */
 
 export function renderDashboard(view) {
-  const heads = Object.entries(view.byHead)
-    .map(
-      ([head, value]) => `
-      <div class="head-row">
-        <span class="head-name">${esc(head || 'Other')}</span>
-        <span class="muted">${value.yes}/${value.total}</span>
-        ${bar(pct(value.yes, value.total))}
-      </div>`
-    )
-    .join('');
+  const h = view.history;
+  const stat = (value, label) =>
+    `<div class="stat"><span class="stat-value">${esc(String(value))}</span><span class="muted">${esc(label)}</span></div>`;
 
-  const nutrition = view.nutrition
-    ? `
-      <div class="dash-grid">
-        <div class="stat"><span class="stat-value">${calories(view.nutrition.calories)}</span><span class="muted">food</span></div>
-        <div class="stat"><span class="stat-value">${calories(view.nutrition.target)}</span><span class="muted">target</span></div>
-        <div class="stat"><span class="stat-value">${calories(view.nutrition.workoutBurn)}</span><span class="muted">workout</span></div>
-        <div class="stat"><span class="stat-value">${calories(view.nutrition.watchBurn)}</span><span class="muted">watch</span></div>
-        <div class="stat"><span class="stat-value">${calories(view.nutrition.deficit)}</span><span class="muted">deficit</span></div>
-      </div>
-      <p class="status-line">${esc(view.nutrition.status)}</p>`
-    : '<p class="muted">No nutrition record for this day.</p>';
+  const chart = h.recent.length
+    ? `<div class="chart" role="img" aria-label="Completion of the last tracked days">
+         ${h.recent
+           .map(
+             (day) => `
+           <div class="chart-col" title="${esc(day.date)} · ${day.pct}%">
+             <div class="chart-bar" style="height:${Math.max(3, day.pct)}%"></div>
+             <span class="chart-label">${esc(String(day.date).slice(8))}</span>
+           </div>`
+           )
+           .join('')}
+       </div>`
+    : '<p class="muted">No tracked days yet.</p>';
 
   return `
-    ${header(view.header)}
+    <h2 class="view-title">Dashboard</h2>
     <section class="card">
-      <h2>Streak</h2>
-      <div class="dash-grid">
-        <div class="stat"><span class="stat-value">${view.streak.current}</span><span class="muted">current</span></div>
-        <div class="stat"><span class="stat-value">${view.streak.longest}</span><span class="muted">longest</span></div>
-        <div class="stat"><span class="stat-value">${view.streak.total}</span><span class="muted">30-day total</span></div>
-      </div>
-      <p class="muted">Window ${esc(view.streak.windowStart)} → ${esc(view.streak.windowEnd)}</p>
-    </section>
-    <section class="card">
-      <h2>Completion by group</h2>
-      ${heads || '<p class="muted">No data.</p>'}
-    </section>
-    <section class="card">
-      <h2>Nutrition</h2>
-      ${nutrition}
-    </section>
-    <section class="card">
-      <h2>Health</h2>
-      <div class="dash-grid">
-        <div class="stat"><span class="stat-value">${view.health.water}</span><span class="muted">water</span></div>
-        <div class="stat"><span class="stat-value">${view.health.break}</span><span class="muted">break</span></div>
-        <div class="stat"><span class="stat-value">${view.health.steps}</span><span class="muted">steps</span></div>
+      <h2>Today · ${esc(view.today.label)}</h2>
+      <div class="hdr-row">
+        <input type="date" class="date-picker" value="${esc(view.date)}"
+               data-action="change-date" aria-label="Date">
+        <span class="pct">${esc(view.today.text)}</span>
+        ${bar(view.today.pct)}
       </div>
     </section>
     <section class="card">
-      <h2>Notes</h2>
-      <p>${view.notes.done} / ${view.notes.total} done · ${view.notes.pct}%</p>
+      <h2>All time</h2>
+      <div class="dash-grid">
+        ${stat(h.days, 'days tracked')}
+        ${stat(`${view.overallPct}%`, 'completion')}
+        ${stat(h.yes, 'tasks done')}
+        ${stat(h.no, 'missed')}
+        ${stat(h.partial, 'partial')}
+        ${stat(h.entries, 'entries')}
+        ${stat(view.streak.current, 'streak now')}
+        ${stat(view.streak.longest, 'best streak')}
+      </div>
+      <p class="muted">${h.firstDate ? `${esc(h.firstDate)} → ${esc(h.lastDate)}` : 'No history yet.'}</p>
+    </section>
+    <section class="card">
+      <h2>Last tracked days</h2>
+      ${chart}
+    </section>
+    <section class="card">
+      <h2>Everything else</h2>
+      <div class="dash-grid">
+        ${stat(h.healthDays, 'health days')}
+        ${stat(`${view.workPct}%`, 'work reported')}
+        ${stat(`${h.workReported}/${h.workDays}`, 'work days')}
+        ${stat(`${view.notesPct}%`, 'notes done')}
+        ${stat(`${h.notesDone}/${h.notesTotal}`, 'notes')}
+        ${stat(h.countdownsActive, 'countdowns')}
+        ${stat(h.aims, 'aims')}
+        ${stat(view.bestDay ? `${view.bestDay.pct}%` : '—', 'best recent day')}
+      </div>
     </section>`;
 }
 
@@ -572,46 +597,91 @@ export function renderWork(view) {
 
 /* ── master data ─────────────────────────────────────────────── */
 
+const WEEKDAYS = ['MON', 'TUE', 'WED', 'THU', 'FRI', 'SAT', 'SUN'];
+
 export function renderMaster(view) {
-  const taskRow = (task) => `
-    <form class="master-row" data-form="task-save">
+  const taskRow = (task = {}) => `
+    <form class="master-row task-row" data-form="task-save">
       <input type="hidden" name="id" value="${esc(task.id || '')}">
-      <input name="area" value="${esc(task.area || '')}" placeholder="Task name"
-             aria-label="Task name" required maxlength="80">
-      <input name="planned_time" value="${esc(task.planned_time || '')}" placeholder="time"
-             aria-label="Planned time" maxlength="20">
-      <input name="alternate_days" value="${esc(task.alternate_days || '')}" placeholder="alt days"
-             aria-label="Alternate days" maxlength="20">
-      <input name="burn_calories" type="number" min="0" step="1"
-             value="${Number(task.burn_calories) || 0}" aria-label="Burn calories">
+      <div class="master-line">
+        <input class="grow" name="area" value="${esc(task.area || '')}" placeholder="Task name"
+               aria-label="Task name" required maxlength="80">
+        <span class="task-category">${esc(task.category || 'NEW')}</span>
+      </div>
+      <div class="master-line">
+        <label class="mini-field">From
+          <input name="time_start" type="time" value="${esc(task.range?.start || '')}"></label>
+        <label class="mini-field">To
+          <input name="time_end" type="time" value="${esc(task.range?.end || '')}"></label>
+        <label class="mini-field">Burn
+          <input name="burn_calories" type="number" min="0" step="1"
+                 value="${Number(task.burn_calories) || 0}"></label>
+      </div>
+      <div class="master-line day-picker">
+        ${WEEKDAYS.map(
+          (day) => `<label class="day-chip">
+            <input type="checkbox" name="days" value="${day}"
+                   ${(task.dayTokens || []).includes(day) ? 'checked' : ''}>
+            <span>${day[0]}${day.slice(1).toLowerCase()}</span>
+          </label>`
+        ).join('')}
+      </div>
+      <div class="master-line">
+        <label class="mini-field">Week
+          <select name="week_part">
+            <option value="">Every week</option>
+            <option value="WeekA" ${task.weekPart === 'WeekA' ? 'selected' : ''}>Week A</option>
+            <option value="WeekB" ${task.weekPart === 'WeekB' ? 'selected' : ''}>Week B</option>
+          </select>
+        </label>
+        <label class="mini-field">Alternate with
+          <select name="alternate_copy" data-action="copy-alternate">
+            <option value="">—</option>
+            ${view.alternateOptions
+              .filter((option) => option.id !== task.id)
+              .map((option) => `<option value="${esc(option.id)}">${esc(option.area)}</option>`)
+              .join('')}
+          </select>
+        </label>
+      </div>
       <button type="submit">Save</button>
     </form>`;
 
-  const groups = view.groups
+  const sections = view.sections
+    .filter((section) => section.tasks.length)
     .map(
-      (group) => `
-      <details class="master-group">
-        <summary>${esc(group.head)} <span class="muted">${group.tasks.length}</span></summary>
-        ${group.tasks.map(taskRow).join('')}
-      </details>`
+      (section) => `
+      <section class="card routine-section section-${section.key} master-section">
+        <h2 class="section-title">${section.label} <span class="muted">${section.tasks.length}</span></h2>
+        ${section.tasks.map(taskRow).join('')}
+      </section>`
     )
     .join('');
 
   const eventForm = (item = {}) => `
     <form class="master-row event-row" data-form="calendar-save"
           ${item.id ? `data-id="${esc(item.id)}"` : ''}>
-      <select name="type">
-        ${['reminder', 'birthday', 'anniversary']
-          .map((type) => `<option value="${type}" ${item.type === type ? 'selected' : ''}>${type}</option>`)
-          .join('')}
-      </select>
-      <input name="title" value="${esc(item.title || '')}" placeholder="Event name" required maxlength="120">
-      <input name="date" type="date" value="${esc(item.date || '')}">
-      <input name="time" type="time" value="${esc(item.time || '')}">
-      <input name="remind_min" type="number" min="0" step="1"
-             value="${item.remind_min ?? 15}" aria-label="Minutes before" title="Minutes before">
-      <input name="notes" value="${esc(item.notes || '')}" placeholder="Notes" maxlength="300">
-      <button type="submit">Save</button>
+      <div class="master-line">
+        <input class="grow" name="title" value="${esc(item.title || '')}" placeholder="Event name"
+               required maxlength="120">
+        <select name="type">
+          ${['reminder', 'birthday', 'anniversary']
+            .map((type) => `<option value="${type}" ${item.type === type ? 'selected' : ''}>${type}</option>`)
+            .join('')}
+        </select>
+      </div>
+      <div class="master-line">
+        <label class="mini-field">Date
+          <input name="date" type="date" value="${esc(item.date || '')}"></label>
+        <label class="mini-field">Time
+          <input name="time" type="time" value="${esc(item.timeValue || '')}"></label>
+        <label class="mini-field">Before
+          <input name="remind_min" type="number" min="0" step="1" value="${item.remind_min ?? 15}"></label>
+      </div>
+      <div class="master-line">
+        <input class="grow" name="notes" value="${esc(item.notes || '')}" placeholder="Notes" maxlength="300">
+        <button type="submit">Save</button>
+      </div>
     </form>`;
 
   const events = view.events
@@ -630,24 +700,13 @@ export function renderMaster(view) {
 
   return `
     <h2 class="view-title">Master data</h2>
-    <section class="card">
-      <h2>Tasks <span class="muted">${view.tasks.length}</span></h2>
-      ${groups || '<p class="muted">No tasks.</p>'}
-      ${view.canEditTasks
-        ? `<details class="master-group">
-             <summary>➕ New task</summary>
-             ${taskRow({})}
-           </details>`
-        : ''}
-    </section>
+    ${sections || '<p class="empty">No tasks.</p>'}
+    ${view.canEditTasks ? `<section class="card"><h2>New task</h2>${taskRow()}</section>` : ''}
     <section class="card">
       <h2>Events <span class="muted">${view.events.length}</span></h2>
       ${events || '<p class="muted">No events.</p>'}
       ${view.canEditEvents
-        ? `<details class="master-group">
-             <summary>➕ New event</summary>
-             ${eventForm()}
-           </details>`
+        ? `<details class="master-group"><summary>➕ New event</summary>${eventForm()}</details>`
         : ''}
     </section>`;
 }
@@ -678,14 +737,5 @@ export function renderApp(routeView, route, ui = {}) {
       <main class="content" data-tab="${esc(route.tab)}">
         ${renderView(routeView, route)}
       </main>
-      <footer class="app-footer">
-        <details>
-          <summary>Data</summary>
-          <label class="import-label">
-            Import backup (JSON)
-            <input type="file" accept=".json,application/json" data-action="import-bundle">
-          </label>
-        </details>
-      </footer>
     </div>`;
 }

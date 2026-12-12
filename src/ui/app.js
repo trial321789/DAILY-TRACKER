@@ -29,7 +29,7 @@ import { slugifyArea, uniqueSlug } from '../data/ids.js';
 import { applySchema, loadTables, createPersistence, isEmptyDatabase } from '../data/capacitor-sqlite.js';
 import { syncNotifications } from '../notifications.js';
 import { runUpdateCheck } from '../updater.js';
-import { nextStatus, nextNoteStatus } from './format.js';
+import { nextStatus, nextNoteStatus, formatTimeRange } from './format.js';
 import { slotForFood } from '../domain/food.js';
 import { todayISO } from '../core/datetime.js';
 
@@ -77,14 +77,6 @@ function clearError() {
 }
 
 /* ── boot ───────────────────────────────────────────────────── */
-
-function defaultDate(tables) {
-  const today = todayISO();
-  const dates = new Set((tables.tracker_entries || []).map((entry) => entry.date));
-  if (dates.has(today)) return today;
-  const sorted = [...dates].sort();
-  return sorted.length ? sorted[sorted.length - 1] : today;
-}
 
 function isNativePlatform() {
   return Boolean(
@@ -168,7 +160,7 @@ async function boot() {
 
   if (isNativePlatform()) {
     ({ repo, tables, persistence } = await bootNative());
-    if (!route.date) route.date = defaultDate(tables);
+    if (!route.date) route.date = todayISO();
   } else {
     const apiUrl = resolveApiUrl();
     if (apiUrl) {
@@ -186,7 +178,7 @@ async function boot() {
       tables = imported.tables;
       repo = createMemoryRepository(tables);
 
-      if (!route.date) route.date = defaultDate(tables);
+      if (!route.date) route.date = todayISO();
     }
   }
 
@@ -247,37 +239,6 @@ function navigate(patch) {
   const route = { ...store.get().route, ...patch };
   if (sameRoute(route, store.get().route)) return;
   window.location.hash = toHash(route);
-}
-
-/**
- * Load a LifeOS JSON backup (the bundle from tools/appsscript/export.gs)
- * into the current tables. In native mode the whole database is then
- * written back to SQLite.
- */
-async function importBundleFile(file) {
-  const state = store.get();
-  if (!state.tables) {
-    showError(new Error('Import is not available in this mode'));
-    return;
-  }
-
-  let bundle;
-  try {
-    bundle = JSON.parse(await file.text());
-  } catch (_) {
-    showError(new Error('That file is not valid JSON'));
-    return;
-  }
-
-  try {
-    clearError();
-    const imported = importBundle(bundle, { now: new Date().toISOString() });
-    for (const table of TABLE_ORDER) state.tables[table] = imported.tables[table];
-    if (state.persistence) await state.persistence.flushAll();
-    store.set({ revision: state.revision + 1 });
-  } catch (error) {
-    showError(error);
-  }
 }
 
 async function applyRoute(next) {
@@ -347,11 +308,39 @@ root.addEventListener('click', async (event) => {
     return;
   }
 
+  if (action === 'notes-prev' || action === 'notes-next') {
+    const track = root.querySelector('.notes-track');
+    if (track) {
+      track.scrollBy({
+        left: (action === 'notes-next' ? 1 : -1) * track.clientWidth,
+        behavior: 'smooth'
+      });
+    }
+    return;
+  }
+
   if (action === 'cycle-status') {
     const { task, date, status } = target.dataset;
     try {
       clearError();
       await store.get().repo.saveEntry(date, task, { status: nextStatus(status) });
+      store.set({ revision: store.get().revision + 1 });
+    } catch (error) {
+      showError(error);
+    }
+    return;
+  }
+
+  if (action === 'health-set') {
+    const { key, value } = target.dataset;
+    const { repo, route } = store.get();
+    const current = Number(repo.health(route.date)[key]) || 0;
+    const wanted = Number(value) || 0;
+    // Tapping the last filled pip clears it; any other pip fills up to it.
+    const next = current === wanted ? Math.max(0, wanted - 1) : wanted;
+    try {
+      clearError();
+      await repo.saveHealth(route.date, { [key]: next });
       store.set({ revision: store.get().revision + 1 });
     } catch (error) {
       showError(error);
@@ -625,11 +614,15 @@ root.addEventListener('submit', async (event) => {
       id = uniqueSlug(slugifyArea(area), used);
     }
 
+    const days = data.getAll('days').map((day) => String(day).toUpperCase());
+    const weekPart = String(data.get('week_part') || '');
+    const alternate = weekPart ? `${days.join(',')}|${weekPart}` : days.join(',');
+
     const task = {
       id,
       area,
-      planned_time: String(data.get('planned_time') || '').trim(),
-      alternate_days: String(data.get('alternate_days') || '').trim(),
+      planned_time: formatTimeRange(data.get('time_start'), data.get('time_end')),
+      alternate_days: alternate,
       burn_calories: Number(data.get('burn_calories')) || 0
     };
 
@@ -671,9 +664,24 @@ root.addEventListener('change', async (event) => {
     return;
   }
 
-  if (target.dataset.action === 'import-bundle' && target.files && target.files[0]) {
-    await importBundleFile(target.files[0]);
-    target.value = '';
+  if (target.dataset.action === 'copy-alternate' && target.value) {
+    const form = target.closest('form');
+    const tables = store.get().tables;
+    const all = (tables && tables.tasks) || store.get().repo.tasks();
+    const source = all.find((task) => task.id === target.value);
+    if (!form || !source) return;
+
+    const raw = String(source.alternate_days || '').trim();
+    const [dayPart, weekPart] = raw.includes('|')
+      ? raw.split('|')
+      : [raw.startsWith('Week') ? '' : raw, raw.startsWith('Week') ? raw : ''];
+    const tokens = dayPart.split(',').map((day) => day.trim().toUpperCase()).filter(Boolean);
+
+    form.querySelectorAll('input[name="days"]').forEach((input) => {
+      input.checked = tokens.includes(input.value);
+    });
+    const week = form.querySelector('select[name="week_part"]');
+    if (week) week.value = weekPart || '';
     return;
   }
 
