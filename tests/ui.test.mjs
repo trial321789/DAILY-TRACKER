@@ -452,6 +452,40 @@ test('drawer shows the notification yes/no status', () => {
   assert.match(no, /permission denied/);
 });
 
+test('an available update renders a popup with update and later actions', () => {
+  const { repo } = demo();
+  const route = { tab: 'routine', date: '2026-12-10' };
+  const view = buildRouteView(repo, route);
+
+  const plain = renderApp(view, route);
+  assert.doesNotMatch(plain, /class="modal"/);
+  assert.doesNotMatch(plain, /Update available/);
+
+  const html = renderApp(view, route, {
+    updateAvailable: { versionCode: 8, versionName: '1.7' },
+    appVersion: '1.6'
+  });
+  assert.match(html, /class="modal"/);
+  assert.match(html, /Update available/);
+  assert.match(html, /Daily Tracker 1\.7 is ready to install/);
+  assert.match(html, /You are on version 1\.6/);
+  assert.match(html, /data-action="update-now"/);
+  assert.match(html, /data-action="update-later"/);
+  assert.doesNotMatch(html, /github/i);
+});
+
+test('the app never names the source host', () => {
+  const { repo } = demo();
+  const route = { tab: 'routine', date: '2026-12-10' };
+  const html = renderApp(buildRouteView(repo, route), route, {
+    menuOpen: true,
+    notifStatus: { ok: true, message: '12 scheduled' },
+    updateStatus: { ok: true, message: 'v1.7 available' },
+    appVersion: '1.6'
+  });
+  assert.doesNotMatch(html, /github/i);
+});
+
 test('renderers escape user text', () => {
   const repo = {
     entriesForDate: () => [{

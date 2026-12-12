@@ -20,9 +20,9 @@ import java.net.HttpURLConnection;
 import java.net.URL;
 
 /**
- * Self-update support: there is no Play Store distribution, so the app
- * downloads the newest APK from the GitHub release and hands it to the
- * system package installer (the user confirms the install).
+ * Self-update support: the app downloads the newest APK from the
+ * published release and hands it to the system package installer
+ * (the user confirms the install).
  */
 @CapacitorPlugin(name = "Updater")
 public class UpdaterPlugin extends Plugin {
@@ -84,7 +84,7 @@ public class UpdaterPlugin extends Plugin {
             settings.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
             getContext().startActivity(settings);
             throw new IllegalStateException(
-                "Allow 'Install unknown apps' for LifeOS, then reopen the app"
+                "Allow 'Install unknown apps' for Daily Tracker, then reopen the app"
             );
         }
 

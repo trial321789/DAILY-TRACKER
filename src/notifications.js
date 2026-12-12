@@ -18,6 +18,10 @@ import { isTaskVisible } from './domain/schedule.js';
 import { minutesOfTime } from './ui/format.js';
 
 export const NIGHTLY_ID = 1;
+
+/** A shown notification is removed after this long without a response. */
+export const CANCEL_AFTER_MINUTES = 15;
+
 const NIGHTLY_DAYS = 7;
 const HEALTH_BASE = 100;
 const HEALTH_DAYS = 3;
@@ -231,6 +235,37 @@ export function buildNotificationPlan(tables, now = new Date()) {
   return plan.sort((a, b) => a.schedule.at - b.schedule.at).slice(0, 400);
 }
 
+/**
+ * What tapping Yes/No on a notification should change in the app data.
+ * Pure: the UI applies the patch through the repository. Returns null
+ * when there is nothing to update (the notification is only dismissed).
+ */
+export function notificationActionPatch(actionId, extra = {}) {
+  if (actionId !== 'yes' && actionId !== 'no') return null;
+
+  if (extra.type === 'water') {
+    if (actionId !== 'yes') return null;
+    return { kind: 'water', date: extra.date || '' };
+  }
+
+  if (extra.type === 'task' && extra.id) {
+    return {
+      kind: 'task',
+      date: extra.date || '',
+      taskId: extra.id,
+      status: actionId === 'yes' ? 'YES' : 'NO'
+    };
+  }
+
+  return null;
+}
+
+/** When a shown notification should be removed (its time + 15 min). */
+export function cleanupAt(entry) {
+  const at = entry && entry.schedule && entry.schedule.at;
+  return at ? at.getTime() + CANCEL_AFTER_MINUTES * 60000 : 0;
+}
+
 /* ── native side ──────────────────────────────────────────────── */
 
 function isNative() {
@@ -264,6 +299,95 @@ async function ensureActionTypes(LocalNotifications) {
   });
 }
 
+const NOTIFICATION_LOG_KEY = 'lifeos.notif.times';
+
+function readLog() {
+  try {
+    const raw = globalThis.localStorage && globalThis.localStorage.getItem(NOTIFICATION_LOG_KEY);
+    return raw ? JSON.parse(raw) : {};
+  } catch (_) {
+    return {};
+  }
+}
+
+function writeLog(log) {
+  try {
+    if (globalThis.localStorage) {
+      globalThis.localStorage.setItem(NOTIFICATION_LOG_KEY, JSON.stringify(log));
+    }
+  } catch (_) {
+    // Storage can be unavailable; the native cleanup alarms still run.
+  }
+}
+
+/** Remember when each notification fires so stale ones can be pruned later. */
+function rememberPlan(plan) {
+  const log = readLog();
+  const cutoff = Date.now() - 7 * 86400000;
+  for (const key of Object.keys(log)) {
+    if (Number(log[key]) < cutoff) delete log[key];
+  }
+  for (const entry of plan) log[entry.id] = entry.schedule.at.getTime();
+  writeLog(log);
+  return log;
+}
+
+/** Remove delivered notifications that were not answered within 15 min. */
+async function pruneDelivered(LocalNotifications, plan, log, now) {
+  let delivered = [];
+  try {
+    const result = await LocalNotifications.getDeliveredNotifications();
+    delivered = result.notifications || [];
+  } catch (_) {
+    return;
+  }
+
+  const planned = new Set(plan.map((entry) => String(entry.id)));
+  const expired = delivered
+    .filter((notification) => owned(notification.id) && !planned.has(String(notification.id)))
+    .filter((notification) => {
+      const at = Number(log[notification.id]);
+      return Number.isFinite(at) && now.getTime() > at + CANCEL_AFTER_MINUTES * 60000;
+    })
+    .map((notification) => notification.id);
+
+  if (expired.length) {
+    try {
+      await LocalNotifications.removeDeliveredNotificationsById({ ids: expired });
+    } catch (_) {
+      // Best effort: the native cleanup alarms handle the normal case.
+    }
+  }
+}
+
+/** Arm a native alarm that cancels each notification 15 min after it fires. */
+async function armCleanup(LocalNotifications, plan, log) {
+  const items = plan.map((entry) => ({ id: entry.id, at: cleanupAt(entry) }));
+
+  // Notifications already showing (e.g. after a reboot) get theirs too.
+  try {
+    const delivered = await LocalNotifications.getDeliveredNotifications();
+    const nowMs = Date.now();
+    for (const notification of delivered.notifications || []) {
+      if (!owned(notification.id)) continue;
+      const at = Number(log[notification.id]);
+      if (!Number.isFinite(at)) continue;
+      const due = at + CANCEL_AFTER_MINUTES * 60000;
+      if (due > nowMs) items.push({ id: notification.id, at: due });
+    }
+  } catch (_) {
+    // The delivered list is only available on native; the plan still works.
+  }
+
+  try {
+    const { registerPlugin } = await import('@capacitor/core');
+    const NotificationCleanup = registerPlugin('NotificationCleanup');
+    await NotificationCleanup.schedule({ items });
+  } catch (_) {
+    // Older builds may not ship the cleanup plugin; scheduling still works.
+  }
+}
+
 /**
  * Make the device match the plan. Safe to call on every boot and after
  * every write: it always replaces the previous set.
@@ -286,6 +410,9 @@ export async function syncNotifications(tables, now = new Date()) {
   if (ours.length) await LocalNotifications.cancel({ notifications: ours });
 
   const plan = buildNotificationPlan(tables || {}, now);
+  const log = rememberPlan(plan);
+  await pruneDelivered(LocalNotifications, plan, log, now);
+  await armCleanup(LocalNotifications, plan, log);
   if (!plan.length) return { scheduled: 0 };
 
   await ensureActionTypes(LocalNotifications);

@@ -4,8 +4,11 @@ import assert from 'node:assert/strict';
 import {
   buildNotificationPlan,
   syncNotifications,
+  notificationActionPatch,
+  cleanupAt,
   NIGHTLY_ID,
-  NOTIFICATION_TIMES
+  NOTIFICATION_TIMES,
+  CANCEL_AFTER_MINUTES
 } from '../src/notifications.js';
 
 // Local time on purpose: the plan works in device time.
@@ -130,4 +133,34 @@ test('work days get a morning plan and an evening report reminder', () => {
 
 test('sync is a no-op outside the native app', async () => {
   assert.deepEqual(await syncNotifications(tables, NOW), { skipped: 'not-native' });
+});
+
+test('yes/no taps map to data updates without opening the app', () => {
+  assert.deepEqual(
+    notificationActionPatch('yes', { type: 'water', date: '2026-12-10' }),
+    { kind: 'water', date: '2026-12-10' }
+  );
+  assert.equal(notificationActionPatch('no', { type: 'water' }), null);
+
+  assert.deepEqual(
+    notificationActionPatch('yes', { type: 'task', id: 't1', date: '2026-12-10' }),
+    { kind: 'task', date: '2026-12-10', taskId: 't1', status: 'YES' }
+  );
+  assert.deepEqual(
+    notificationActionPatch('no', { type: 'task', id: 't1', date: '2026-12-10' }),
+    { kind: 'task', date: '2026-12-10', taskId: 't1', status: 'NO' }
+  );
+
+  // Reminders and other types have no status to record.
+  assert.equal(notificationActionPatch('yes', { type: 'calendar' }), null);
+  assert.equal(notificationActionPatch('tap', { type: 'task', id: 't1' }), null);
+});
+
+test('cleanup fires 15 minutes after the notification time', () => {
+  const at = new Date(2026, 11, 10, 9, 0, 0);
+  assert.equal(
+    cleanupAt({ schedule: { at } }),
+    at.getTime() + CANCEL_AFTER_MINUTES * 60000
+  );
+  assert.equal(cleanupAt({}), 0);
 });

@@ -142,7 +142,7 @@ export function renderTabs(
         </div>
 
         <button class="drawer-btn" data-action="check-updates">Check for updates</button>
-        <p class="muted">Updates download from the GitHub release and Android asks you to confirm the install. Allow “Install unknown apps” for Daily Tracker when it asks.</p>
+        <p class="muted">Updates install directly in the app. Android asks you to confirm the install — allow “Install unknown apps” for Daily Tracker when it asks.</p>
 
         <button class="drawer-btn" data-action="test-notification">Send test notification</button>
         <p class="muted">Notifications include Yes/No buttons. Allow notifications (and “Alarms &amp; reminders”) when Android asks.</p>
@@ -863,6 +863,22 @@ export function renderMaster(view) {
 
 /* ── app shell ───────────────────────────────────────────────── */
 
+function updateDialog(update, appVersion) {
+  if (!update) return '';
+
+  return `
+    <div class="modal-backdrop" data-action="update-later"></div>
+    <section class="modal" role="dialog" aria-modal="true" aria-labelledby="update-title">
+      <h2 class="modal-title" id="update-title">Update available</h2>
+      <p class="modal-text">Daily Tracker ${esc(update.versionName || '')} is ready to install.</p>
+      <p class="modal-text muted">You are on version ${esc(appVersion || 'dev')}. Install the newer version to get the latest fixes.</p>
+      <div class="modal-actions">
+        <button class="ghost" data-action="update-later">Later</button>
+        <button class="drawer-btn" data-action="update-now">Update</button>
+      </div>
+    </section>`;
+}
+
 export function renderView(routeView, route, ui = {}) {
   if (route.tab === 'health') return renderHealth(routeView.health);
   if (route.tab === 'workout') return renderWorkout(routeView.workout);
@@ -888,5 +904,6 @@ export function renderApp(routeView, route, ui = {}) {
       <main class="content" data-tab="${esc(route.tab)}">
         ${renderView(routeView, route, ui)}
       </main>
-    </div>`;
+    </div>
+    ${updateDialog(ui.updateAvailable, ui.appVersion)}`;
 }

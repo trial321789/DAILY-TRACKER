@@ -27,8 +27,8 @@ import { createLegacyRepository } from './legacy-repository.js';
 import { TABLE_ORDER, TABLE_COLUMNS } from '../data/tables.js';
 import { slugifyArea, uniqueSlug } from '../data/ids.js';
 import { applySchema, loadTables, createPersistence, isEmptyDatabase } from '../data/capacitor-sqlite.js';
-import { syncNotifications, sendTestNotification } from '../notifications.js';
-import { runUpdateCheck, APP_VERSION } from '../updater.js';
+import { syncNotifications, sendTestNotification, notificationActionPatch } from '../notifications.js';
+import { runUpdateCheck, downloadAndInstallUpdate, APP_VERSION } from '../updater.js';
 import {
   nextStatus, nextNoteStatus, formatTimeRange,
   minutesOfTime, parseTimeRange, statusLabel, progressText
@@ -62,7 +62,8 @@ const store = createStore({
   revision: 0,
   menuOpen: false,
   notifStatus: null,
-  updateStatus: null
+  updateStatus: null,
+  updateAvailable: null
 });
 
 /* ── configuration ───────────────────────────────────────────── */
@@ -202,10 +203,13 @@ async function boot() {
   window.location.replace(toHash(route));
   store.set({ repo, tables, persistence, ready: true, route });
   scheduleNotificationSync(0);
+  flushNotificationActions();
 
-  // Every launch checks GitHub for a newer APK (native only).
+  // Every launch checks for a newer APK (native only); the popup asks
+  // before anything is downloaded.
   runUpdateCheck({
-    onStatus: (status) => store.set({ updateStatus: status })
+    onStatus: (status) => store.set({ updateStatus: status }),
+    onUpdateAvailable: (remote) => store.set({ updateAvailable: remote })
   });
 }
 
@@ -254,6 +258,7 @@ function render(state) {
     menuOpen: state.menuOpen,
     notifStatus: state.notifStatus,
     updateStatus: state.updateStatus,
+    updateAvailable: state.updateAvailable,
     theme: state.theme,
     workView: state.workView,
     appVersion: APP_VERSION.name
@@ -317,6 +322,9 @@ window.addEventListener('hashchange', () => {
 window.addEventListener('keydown', (event) => {
   if (event.key === 'Escape' && store.get().menuOpen) {
     store.set({ menuOpen: false });
+  }
+  if (event.key === 'Escape' && store.get().updateAvailable) {
+    store.set({ updateAvailable: null });
   }
 });
 
@@ -406,7 +414,26 @@ root.addEventListener('click', async (event) => {
 
   if (action === 'check-updates') {
     store.set({ updateStatus: { ok: true, message: 'checking…' } });
-    runUpdateCheck({ onStatus: (status) => store.set({ updateStatus: status }) });
+    runUpdateCheck({
+      onStatus: (status) => store.set({ updateStatus: status }),
+      onUpdateAvailable: (remote) => store.set({ updateAvailable: remote })
+    });
+    return;
+  }
+
+  if (action === 'update-now') {
+    const remote = store.get().updateAvailable;
+    store.set({ updateAvailable: null });
+    if (remote) {
+      downloadAndInstallUpdate(remote, {
+        onStatus: (status) => store.set({ updateStatus: status })
+      });
+    }
+    return;
+  }
+
+  if (action === 'update-later') {
+    store.set({ updateAvailable: null });
     return;
   }
 
@@ -964,35 +991,84 @@ root.addEventListener('change', async (event) => {
 });
 
 /* ── notification actions (Yes / No buttons) ────────────────── */
+/*
+ * Yes/No only updates the data; it never navigates the app. The
+ * action can arrive before boot has finished (cold start), so it is
+ * queued and applied once the repository exists. Afterwards the
+ * native side sends the task back to the background so the tap
+ * stays an update, not an app session.
+ */
+
+const pendingNotificationActions = [];
+
+async function leaveAfterNotificationAction() {
+  try {
+    const { registerPlugin } = await import('@capacitor/core');
+    const AppControl = registerPlugin('AppControl');
+    await AppControl.moveToBackground();
+  } catch (_) {
+    // Web preview or an older build: nothing to minimize.
+  }
+}
+
+function applyNotificationAction(event) {
+  const extra = (event.notification && event.notification.extra) || {};
+  const state = store.get();
+  const repo = state.repo;
+  const patch = notificationActionPatch(event.actionId, extra);
+
+  if (!patch) {
+    // Nothing to record (No on a water nudge, reminders, ...): the
+    // plugin already dismissed the notification.
+    leaveAfterNotificationAction();
+    return;
+  }
+
+  const date = patch.date || state.route.date;
+
+  let save;
+  try {
+    if (patch.kind === 'water') {
+      const current = Number(repo.health(date).water) || 0;
+      save = repo.saveHealth(date, { water: current + 1 });
+    } else {
+      save = repo.saveEntry(date, patch.taskId, { status: patch.status });
+    }
+  } catch (error) {
+    showError(error);
+    leaveAfterNotificationAction();
+    return;
+  }
+
+  Promise.resolve(save)
+    .then(async () => {
+      const { persistence } = store.get();
+      if (persistence && typeof persistence.flush === 'function') await persistence.flush();
+      store.set({ revision: store.get().revision + 1 });
+    })
+    .catch(showError)
+    .finally(() => leaveAfterNotificationAction());
+}
+
+function queueNotificationAction(event) {
+  const state = store.get();
+  if (!state.ready || !state.repo) {
+    pendingNotificationActions.push(event);
+    return;
+  }
+  applyNotificationAction(event);
+}
+
+function flushNotificationActions() {
+  while (pendingNotificationActions.length) {
+    applyNotificationAction(pendingNotificationActions.shift());
+  }
+}
 
 if (isNativePlatform()) {
   import('@capacitor/local-notifications').then(({ LocalNotifications }) => {
     LocalNotifications.addListener('localNotificationActionPerformed', (event) => {
-      const extra = (event.notification && event.notification.extra) || {};
-      const state = store.get();
-
-      if (event.actionId === 'yes' && extra.type === 'water') {
-        if (!state.ready || !state.repo) return;
-        const current = Number(state.repo.health(state.route.date).water) || 0;
-        state.repo
-          .saveHealth(state.route.date, { water: current + 1 })
-          .then(() => store.set({ revision: state.revision + 1 }))
-          .catch(showError);
-        return;
-      }
-
-      if (event.actionId === 'yes' && extra.type === 'task' && extra.id) {
-        if (!state.ready || !state.repo) return;
-        state.repo
-          .saveEntry(extra.date || state.route.date, extra.id, { status: 'YES' })
-          .then(() => store.set({ revision: state.revision + 1 }))
-          .catch(showError);
-        return;
-      }
-
-      if (event.actionId === 'yes') {
-        navigate({ tab: extra.type === 'work' ? 'work' : 'routine' });
-      }
+      queueNotificationAction(event);
     });
   });
 }

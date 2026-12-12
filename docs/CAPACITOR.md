@@ -186,11 +186,16 @@ from "now + interval" each time they are scheduled, and the app
 reschedules on every launch, so repeating alarms were pushed forward
 forever and never fired.
 
-Notifications carry **Yes/No action buttons** (`ACTION_TYPE`): Yes on a
-water nudge adds a drink; Yes elsewhere opens the relevant screen.
-Settings in the drawer shows the schedule status (YES/NO + count, plus
-"exact alarms off" when Android withholds exact timing) and has a
-**Send test notification** button.
+Notifications carry **Yes/No action buttons** (`ACTION_TYPE`). An action
+only updates data — it never navigates the app: Yes on a water nudge adds
+a drink, Yes/No on a task reminder saves that status, and anything else
+is just dismissed. When the app was not in front, `AppControl` sends the
+task back to the background once the change is saved, so the tap stays an
+update instead of an app session. A shown notification is cancelled 15
+minutes after it fires if it was not answered (native cleanup alarms, so
+it works while the app is closed). Settings in the drawer shows the
+schedule status (YES/NO + count, plus "exact alarms off" when Android
+withholds exact timing) and has a **Send test notification** button.
 
 Permissions and the exact-alarm receivers come from the plugin manifest;
 Android 13+ asks for notification permission on first schedule, and
@@ -209,7 +214,9 @@ release and opens the system installer. Android never allows a silent
 install: the user confirms, and the first time the app needs the
 "Install unknown apps" permission (the app opens that settings page).
 
-The drawer shows the result as YES/NO with a message.
+The drawer shows the result as YES/NO with a message. A newer version
+opens a popup with **Update** and **Later**: nothing is downloaded until
+Update is tapped.
 
 Publishing a new version:
 
