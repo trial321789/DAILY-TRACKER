@@ -208,12 +208,25 @@ full-screen alarm instead of a plain notification.
 ## 5d. Home-screen notes widget
 
 `NotesWidgetProvider` adds a **Quick notes** widget: one row per note type
-(positive, improve, common, learned, office) showing the latest note. A row
-opens `QuickNoteActivity`; saving writes the note straight into the app's
-SQLite database (`NoteStore`), so it is stored without opening the app, and
-refreshes the widget. The note is also kept in a small pending queue
+(positive, improve, common, learned, office) with today's count and latest
+note, plus a mic at the top right. A row opens `NotesListActivity` (today's
+notes for that type with add / edit / delete), and the mic opens
+`QuickNoteActivity` already listening. Saving writes the note straight into
+the app's SQLite database (`NoteStore`), so it is stored without opening the
+app, and refreshes the widget. The note is also kept in a small pending queue
 (`QuickNotes` plugin) that the app merges on its next launch, in case a
 running in-memory copy rewrites the notes table.
+
+## 5e. Voice to text
+
+The native `Voice` plugin wraps Android's speech recognizer (English `en-IN`
+or Tamil `ta-IN`; Tanglish is spoken Tamil, so it uses the Tamil recognizer).
+`src/domain/voice-input.js` parses the transcript into a reminder draft
+(time, date words like tomorrow/naalai, English, Tamil script and Tanglish
+keywords such as `maniku` or `nyabaga paduthu`). The Reminders tab has a
+**Speak** button and a language choice: the parsed draft fills the add form
+and is only saved after the user confirms. The widget activities use the
+same recognizer.
 
 Permissions and the exact-alarm receivers come from the plugin manifest;
 Android 13+ asks for notification permission on first schedule, and

@@ -6,15 +6,30 @@
     android:orientation="vertical"
     android:padding="12dp">
 
-    <TextView
-        android:id="@+id/widget_title"
+    <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:paddingBottom="6dp"
-        android:text="Quick notes"
-        android:textColor="#f1f5f9"
-        android:textSize="15sp"
-        android:textStyle="bold" />
+        android:gravity="center_vertical"
+        android:orientation="horizontal"
+        android:paddingBottom="6dp">
+
+        <TextView
+            android:id="@+id/widget_title"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:text="Quick notes"
+            android:textColor="#f1f5f9"
+            android:textSize="15sp"
+            android:textStyle="bold" />
+
+        <ImageView
+            android:id="@+id/widget_mic"
+            android:layout_width="28dp"
+            android:layout_height="28dp"
+            android:contentDescription="Voice note"
+            android:src="@drawable/ic_mic" />
+    </LinearLayout>
 
     <LinearLayout
         android:id="@+id/row_positive"
@@ -25,7 +40,6 @@
         android:orientation="horizontal">
 
         <TextView
-            android:id="@+id/label_positive"
             android:layout_width="0dp"
             android:layout_height="wrap_content"
             android:layout_weight="1"
@@ -46,12 +60,15 @@
             android:textSize="12sp" />
 
         <TextView
+            android:id="@+id/count_positive"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:paddingStart="6dp"
-            android:text="+"
+            android:minWidth="24dp"
+            android:gravity="center"
+            android:text="0"
             android:textColor="#60a5fa"
-            android:textSize="18sp" />
+            android:textSize="13sp"
+            android:textStyle="bold" />
     </LinearLayout>
 
     <LinearLayout
@@ -63,7 +80,6 @@
         android:orientation="horizontal">
 
         <TextView
-            android:id="@+id/label_improve"
             android:layout_width="0dp"
             android:layout_height="wrap_content"
             android:layout_weight="1"
@@ -84,12 +100,15 @@
             android:textSize="12sp" />
 
         <TextView
+            android:id="@+id/count_improve"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:paddingStart="6dp"
-            android:text="+"
+            android:minWidth="24dp"
+            android:gravity="center"
+            android:text="0"
             android:textColor="#60a5fa"
-            android:textSize="18sp" />
+            android:textSize="13sp"
+            android:textStyle="bold" />
     </LinearLayout>
 
     <LinearLayout
@@ -101,7 +120,6 @@
         android:orientation="horizontal">
 
         <TextView
-            android:id="@+id/label_common"
             android:layout_width="0dp"
             android:layout_height="wrap_content"
             android:layout_weight="1"
@@ -122,12 +140,15 @@
             android:textSize="12sp" />
 
         <TextView
+            android:id="@+id/count_common"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:paddingStart="6dp"
-            android:text="+"
+            android:minWidth="24dp"
+            android:gravity="center"
+            android:text="0"
             android:textColor="#60a5fa"
-            android:textSize="18sp" />
+            android:textSize="13sp"
+            android:textStyle="bold" />
     </LinearLayout>
 
     <LinearLayout
@@ -139,7 +160,6 @@
         android:orientation="horizontal">
 
         <TextView
-            android:id="@+id/label_learned"
             android:layout_width="0dp"
             android:layout_height="wrap_content"
             android:layout_weight="1"
@@ -160,12 +180,15 @@
             android:textSize="12sp" />
 
         <TextView
+            android:id="@+id/count_learned"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:paddingStart="6dp"
-            android:text="+"
+            android:minWidth="24dp"
+            android:gravity="center"
+            android:text="0"
             android:textColor="#60a5fa"
-            android:textSize="18sp" />
+            android:textSize="13sp"
+            android:textStyle="bold" />
     </LinearLayout>
 
     <LinearLayout
@@ -177,7 +200,6 @@
         android:orientation="horizontal">
 
         <TextView
-            android:id="@+id/label_office"
             android:layout_width="0dp"
             android:layout_height="wrap_content"
             android:layout_weight="1"
@@ -198,11 +220,14 @@
             android:textSize="12sp" />
 
         <TextView
+            android:id="@+id/count_office"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:paddingStart="6dp"
-            android:text="+"
+            android:minWidth="24dp"
+            android:gravity="center"
+            android:text="0"
             android:textColor="#60a5fa"
-            android:textSize="18sp" />
+            android:textSize="13sp"
+            android:textStyle="bold" />
     </LinearLayout>
 </LinearLayout>

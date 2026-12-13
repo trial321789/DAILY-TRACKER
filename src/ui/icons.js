@@ -88,6 +88,10 @@ export const ICONS = Object.freeze({
     '<path d="M12 5c-2-2-6-2-7 1-1 3 1 6 1 9 0 3 1 5 2 5s2-2 2-4 1-2 2-2 2 0 2 2 1 4 2 4 2-2 2-5c0-3 2-6 1-9-1-3-5-3-7-1z"/>'
   ),
   clock: wrap('<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>'),
+  mic: wrap(
+    '<rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 10a7 7 0 0 0 14 0"/>' +
+    '<path d="M12 17v5"/><path d="M8 22h8"/>'
+  ),
   menu: wrap('<path d="M3 6h18"/><path d="M3 12h18"/><path d="M3 18h18"/>'),
   workout: wrap(
     '<path d="M6 6v12"/><path d="M18 6v12"/><path d="M3 9v6"/><path d="M21 9v6"/>' +

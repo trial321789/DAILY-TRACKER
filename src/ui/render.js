@@ -412,8 +412,12 @@ function reminderFields(item = {}, id = '', formId = '') {
     </form>`;
 }
 
-export function renderReminders(view) {
+export function renderReminders(view, ui = {}) {
   const fields = (item, id) => reminderFields(item, id);
+  const voiceLanguage = ui.voiceLanguage || 'en-IN';
+  const voiceLine = ui.voiceStatus
+    ? esc(ui.voiceStatus)
+    : 'Say e.g. “remind me at 6 pm to go to market” or “6 maniku market poganum nyabaga paduthu”.';
 
   const row = (item) => `
     <div class="reminder">
@@ -439,7 +443,15 @@ export function renderReminders(view) {
         <h2>Add reminder</h2>
         <button type="submit" form="reminder-add" class="head-btn">Save</button>
       </div>
-      ${reminderFields({}, '', 'reminder-add')}
+      <div class="voice-bar">
+        <button type="button" class="voice-btn" data-action="voice-reminder">${ICONS.mic} Speak</button>
+        <select class="voice-lang" data-action="voice-language" aria-label="Voice language">
+          <option value="en-IN" ${voiceLanguage === 'en-IN' ? 'selected' : ''}>English</option>
+          <option value="ta-IN" ${voiceLanguage === 'ta-IN' ? 'selected' : ''}>தமிழ்</option>
+        </select>
+      </div>
+      <p class="voice-preview ${ui.voiceStatus ? '' : 'muted'}">${voiceLine}</p>
+      ${reminderFields(ui.voiceDraft || {}, '', 'reminder-add')}
     </section>
     <section class="card">
       <h2>Upcoming</h2>
@@ -864,7 +876,7 @@ export function renderView(routeView, route, ui = {}) {
   if (route.tab === 'workout') return renderWorkout(routeView.workout);
   if (route.tab === 'food') return renderFood(routeView.food);
   if (route.tab === 'notes') return renderNotes(routeView.notes);
-  if (route.tab === 'rem') return renderReminders(routeView.reminders);
+  if (route.tab === 'rem') return renderReminders(routeView.reminders, ui);
   if (route.tab === 'countdown') return renderCountdown(routeView.countdown);
   if (route.tab === 'transform') return renderAims(routeView.aims);
   if (route.tab === 'dashboard') return renderDashboard(routeView.dashboard);

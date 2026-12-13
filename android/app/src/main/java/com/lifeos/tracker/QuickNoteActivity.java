@@ -1,6 +1,8 @@
 package com.lifeos.tracker;
 
+import android.Manifest;
 import android.app.Activity;
+import android.content.pm.PackageManager;
 import android.graphics.Typeface;
 import android.os.Bundle;
 import android.view.Gravity;
@@ -9,14 +11,22 @@ import android.widget.Button;
 import android.widget.EditText;
 import android.widget.LinearLayout;
 import android.widget.TextView;
+import android.widget.Toast;
 
 /**
- * Small dialog opened from the widget to type one note. Saving writes it
- * to the app database in the background and refreshes the widget.
+ * Small dialog opened from the widget to type or speak one note.
+ * Saving writes it to the app database in the background and refreshes
+ * the widget.
  */
 public class QuickNoteActivity extends Activity {
 
     public static final String EXTRA_CATEGORY = "category";
+    public static final String EXTRA_VOICE = "voice";
+    private static final int MIC_REQUEST = 42;
+
+    private EditText input;
+    private Button micButton;
+    private VoiceRecognizer voice;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -32,13 +42,24 @@ public class QuickNoteActivity extends Activity {
         layout.setOrientation(LinearLayout.VERTICAL);
         layout.setPadding(pad, pad, pad, pad);
 
+        LinearLayout header = new LinearLayout(this);
+        header.setGravity(Gravity.CENTER_VERTICAL);
+
         TextView title = new TextView(this);
         title.setText("New " + label(category) + " note");
         title.setTextSize(18);
         title.setTypeface(Typeface.DEFAULT_BOLD);
-        layout.addView(title);
+        title.setLayoutParams(new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
+        header.addView(title);
 
-        EditText input = new EditText(this);
+        micButton = new Button(this);
+        micButton.setText("Mic");
+        micButton.setOnClickListener((view) -> startVoice());
+        header.addView(micButton);
+
+        layout.addView(header);
+
+        input = new EditText(this);
         input.setHint("Type the note…");
         input.setMinLines(3);
         input.setGravity(Gravity.TOP | Gravity.START);
@@ -87,6 +108,57 @@ public class QuickNoteActivity extends Activity {
             } catch (Exception ignored) {
             }
         }, 200);
+
+        if (getIntent().getBooleanExtra(EXTRA_VOICE, false)) {
+            input.postDelayed(this::startVoice, 400);
+        }
+    }
+
+    private void startVoice() {
+        if (checkSelfPermission(Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) {
+            requestPermissions(new String[] { Manifest.permission.RECORD_AUDIO }, MIC_REQUEST);
+            return;
+        }
+
+        if (voice == null) voice = new VoiceRecognizer(this);
+        micButton.setText("● listening");
+        voice.start(VoiceRecognizer.language(this), new VoiceRecognizer.Callback() {
+            @Override
+            public void onPartial(String text) {
+                input.setText(text);
+            }
+
+            @Override
+            public void onResult(String text) {
+                micButton.setText("Mic");
+                input.setText(text);
+                input.setSelection(text.length());
+            }
+
+            @Override
+            public void onError(String message) {
+                micButton.setText("Mic");
+                Toast.makeText(QuickNoteActivity.this, message, Toast.LENGTH_SHORT).show();
+            }
+        });
+    }
+
+    @Override
+    public void onRequestPermissionsResult(int requestCode, String[] permissions, int[] grantResults) {
+        super.onRequestPermissionsResult(requestCode, permissions, grantResults);
+        if (requestCode == MIC_REQUEST && grantResults.length > 0
+                && grantResults[0] == PackageManager.PERMISSION_GRANTED) {
+            startVoice();
+        }
+    }
+
+    @Override
+    protected void onDestroy() {
+        if (voice != null) {
+            voice.destroy();
+            voice = null;
+        }
+        super.onDestroy();
     }
 
     private static String label(String category) {

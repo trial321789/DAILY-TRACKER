@@ -92,26 +92,80 @@ public final class NoteStore {
         }
     }
 
-    /** Latest note text for a category, or "" when the database is unreadable. */
-    public static String latest(Context context, String category) {
+    /** One saved note. */
+    public static final class Note {
+        public final String id;
+        public final int position;
+        public final String text;
+
+        Note(String id, int position, String text) {
+            this.id = id;
+            this.position = position;
+            this.text = text;
+        }
+    }
+
+    /** Today's notes for one category, oldest first. */
+    public static java.util.List<Note> todayNotes(Context context, String category) {
+        java.util.List<Note> notes = new java.util.ArrayList<>();
         File file = databaseFile(context);
-        if (!file.exists()) return "";
+        if (!file.exists()) return notes;
 
         SQLiteDatabase db = null;
         Cursor cursor = null;
         try {
-            db = SQLiteDatabase.openDatabase(
-                    file.getPath(), null, SQLiteDatabase.OPEN_READONLY);
+            db = SQLiteDatabase.openDatabase(file.getPath(), null, SQLiteDatabase.OPEN_READONLY);
             db.execSQL("PRAGMA busy_timeout = 500");
             cursor = db.rawQuery(
-                    "SELECT text FROM note_items WHERE category = ? AND text <> '' " +
-                    "ORDER BY date DESC, position DESC LIMIT 1",
-                    new String[] { category });
-            return cursor.moveToFirst() ? String.valueOf(cursor.getString(0)) : "";
+                    "SELECT id, position, text FROM note_items " +
+                    "WHERE date = ? AND category = ? ORDER BY position",
+                    new String[] { today(), category });
+            while (cursor.moveToNext()) {
+                notes.add(new Note(cursor.getString(0), cursor.getInt(1), cursor.getString(2)));
+            }
         } catch (Exception locked) {
-            return "";
+            // Unreadable right now: the widget just shows no notes.
         } finally {
             if (cursor != null) cursor.close();
+            if (db != null) db.close();
+        }
+        return notes;
+    }
+
+    public static int countToday(Context context, String category) {
+        return todayNotes(context, category).size();
+    }
+
+    /** Latest note text for a category today, or "" when there is none. */
+    public static String latestToday(Context context, String category) {
+        java.util.List<Note> notes = todayNotes(context, category);
+        return notes.isEmpty() ? "" : notes.get(notes.size() - 1).text;
+    }
+
+    /** Edit a note's text. */
+    public static boolean update(Context context, String id, String text) {
+        return write(context, "UPDATE note_items SET text = ?, updated_at = ? WHERE id = ?",
+                new Object[] { text, isoNow(), id });
+    }
+
+    /** Delete a note. */
+    public static boolean delete(Context context, String id) {
+        return write(context, "DELETE FROM note_items WHERE id = ?", new Object[] { id });
+    }
+
+    private static boolean write(Context context, String sql, Object[] args) {
+        File file = databaseFile(context);
+        if (!file.exists()) return false;
+
+        SQLiteDatabase db = null;
+        try {
+            db = SQLiteDatabase.openDatabase(file.getPath(), null, SQLiteDatabase.OPEN_READWRITE);
+            db.execSQL("PRAGMA busy_timeout = 1500");
+            db.execSQL(sql, args);
+            return true;
+        } catch (Exception locked) {
+            return false;
+        } finally {
             if (db != null) db.close();
         }
     }

@@ -29,6 +29,8 @@ import { slugifyArea, uniqueSlug } from '../data/ids.js';
 import { applySchema, loadTables, createPersistence, isEmptyDatabase } from '../data/capacitor-sqlite.js';
 import { syncNotifications, sendTestNotification, sendTestAlarm, notificationActionPatch } from '../notifications.js';
 import { runUpdateCheck, downloadAndInstallUpdate, APP_VERSION } from '../updater.js';
+import { startVoiceInput } from '../voice.js';
+import { parseVoiceReminder, describeVoiceReminder } from '../domain/voice-input.js';
 import {
   nextStatus, nextNoteStatus, formatTimeRange,
   minutesOfTime, parseTimeRange, statusLabel, progressText
@@ -64,7 +66,10 @@ const store = createStore({
   notifStatus: null,
   updateStatus: null,
   updateAvailable: null,
-  updateProgress: null
+  updateProgress: null,
+  voiceLanguage: 'en-IN',
+  voiceStatus: '',
+  voiceDraft: null
 });
 
 /* ── configuration ───────────────────────────────────────────── */
@@ -293,6 +298,9 @@ function render(state) {
     updateStatus: state.updateStatus,
     updateAvailable: state.updateAvailable,
     updateProgress: state.updateProgress,
+    voiceLanguage: state.voiceLanguage,
+    voiceStatus: state.voiceStatus,
+    voiceDraft: state.voiceDraft,
     theme: state.theme,
     workView: state.workView,
     appVersion: APP_VERSION.name
@@ -477,6 +485,49 @@ root.addEventListener('click', async (event) => {
       })
       .catch((error) =>
         store.set({ notifStatus: { ok: false, message: String(error.message || error) } })
+      );
+    return;
+  }
+
+  if (action === 'voice-reminder') {
+    if (!isNativePlatform()) {
+      store.set({ voiceStatus: 'Voice input needs the Android app.' });
+      return;
+    }
+
+    store.set({ voiceStatus: 'Listening… speak now.', voiceDraft: null });
+
+    startVoiceInput({ language: store.get().voiceLanguage })
+      .then(({ text, skipped }) => {
+        if (skipped) {
+          store.set({ voiceStatus: 'Voice input is not available here.' });
+          return;
+        }
+
+        const spoken = String(text || '').trim();
+        const parsed = parseVoiceReminder(spoken);
+
+        if (!parsed) {
+          store.set({
+            voiceStatus: `Heard: “${spoken}” — no time found. Set one below and Save.`,
+            voiceDraft: { title: spoken }
+          });
+          return;
+        }
+
+        store.set({
+          voiceStatus: `Heard: “${spoken}” → ${describeVoiceReminder(parsed)} · check and Save`,
+          voiceDraft: {
+            title: parsed.title,
+            date: parsed.date,
+            time: parsed.time,
+            notes: '',
+            remind_min: 0
+          }
+        });
+      })
+      .catch((error) =>
+        store.set({ voiceStatus: `Voice input failed: ${String(error.message || error)}` })
       );
     return;
   }
@@ -955,7 +1006,11 @@ root.addEventListener('submit', async (event) => {
     try {
       clearError();
       await repo.saveCalendarItem(item);
-      store.set({ revision: store.get().revision + 1 });
+      store.set({
+        revision: store.get().revision + 1,
+        voiceDraft: null,
+        voiceStatus: ''
+      });
     } catch (error) {
       showError(error);
     }
@@ -1143,6 +1198,11 @@ root.addEventListener('submit', async (event) => {
 
 root.addEventListener('change', async (event) => {
   const target = event.target;
+
+  if (target.dataset.action === 'voice-language') {
+    store.set({ voiceLanguage: target.value });
+    return;
+  }
 
   if (target.dataset.action === 'change-date' && target.value) {
     navigate({ date: target.value });

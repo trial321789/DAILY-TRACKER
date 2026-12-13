@@ -10,9 +10,9 @@ import android.os.Build;
 import android.widget.RemoteViews;
 
 /**
- * Home-screen "Quick notes" widget: one row per note type (positive,
- * improve, common, learned, office) with the latest note and a tap
- * target that opens the quick entry dialog.
+ * Home-screen "Quick notes" widget: one row per note type with today's
+ * count and latest note. A row opens the day's list (drill-down) and the
+ * mic opens voice entry.
  */
 public class NotesWidgetProvider extends AppWidgetProvider {
 
@@ -27,12 +27,17 @@ public class NotesWidgetProvider extends AppWidgetProvider {
         R.id.preview_learned, R.id.preview_office
     };
 
+    private static final int[] COUNTS = {
+        R.id.count_positive, R.id.count_improve, R.id.count_common,
+        R.id.count_learned, R.id.count_office
+    };
+
     @Override
     public void onUpdate(Context context, AppWidgetManager manager, int[] appWidgetIds) {
         for (int id : appWidgetIds) manager.updateAppWidget(id, buildViews(context));
     }
 
-    /** Refresh every placed widget (after a note is saved). */
+    /** Refresh every placed widget (after a note changes). */
     public static void updateAll(Context context) {
         AppWidgetManager manager = AppWidgetManager.getInstance(context);
         ComponentName widget = new ComponentName(context, NotesWidgetProvider.class);
@@ -53,15 +58,22 @@ public class NotesWidgetProvider extends AppWidgetProvider {
         views.setOnClickPendingIntent(
                 R.id.widget_title, PendingIntent.getActivity(context, 1, open, flags));
 
-        for (int i = 0; i < CATEGORIES.length; i++) {
-            Intent edit = new Intent(context, QuickNoteActivity.class);
-            edit.putExtra(QuickNoteActivity.EXTRA_CATEGORY, CATEGORIES[i]);
-            edit.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
-            views.setOnClickPendingIntent(
-                    ROWS[i], PendingIntent.getActivity(context, 10 + i, edit, flags));
+        Intent mic = new Intent(context, QuickNoteActivity.class);
+        mic.putExtra(QuickNoteActivity.EXTRA_VOICE, true);
+        mic.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+        views.setOnClickPendingIntent(
+                R.id.widget_mic, PendingIntent.getActivity(context, 2, mic, flags));
 
-            String latest = NoteStore.latest(context, CATEGORIES[i]);
+        for (int i = 0; i < CATEGORIES.length; i++) {
+            Intent list = new Intent(context, NotesListActivity.class);
+            list.putExtra(NotesListActivity.EXTRA_CATEGORY, CATEGORIES[i]);
+            list.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+            views.setOnClickPendingIntent(
+                    ROWS[i], PendingIntent.getActivity(context, 20 + i, list, flags));
+
+            String latest = NoteStore.latestToday(context, CATEGORIES[i]);
             views.setTextViewText(PREVIEWS[i], latest.isEmpty() ? "Tap to add" : latest);
+            views.setTextViewText(COUNTS[i], String.valueOf(NoteStore.countToday(context, CATEGORIES[i])));
         }
 
         return views;
