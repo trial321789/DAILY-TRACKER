@@ -1,6 +1,6 @@
 {
-  "versionCode": 12,
-  "versionName": "2.1",
+  "versionCode": 13,
+  "versionName": "2.2",
   "apkUrl": "https://github.com/trial321789/DAILY-TRACKER/releases/latest/download/lifeos.apk",
-  "notes": "Alarm screen: notification sound, big title card with event time, Dismiss and Remind me later. Health slots: drag to pick a range. Settings: Test drill-down, cleaner status text, version row. Master: old events list removed. Drawer no longer scrolls the page behind it."
+  "notes": "Reminders now ring the alarm screen (with Dismiss / Remind me later). Master carousel swipes loop. New home-screen Quick notes widget: add notes by type without opening the app."
 }

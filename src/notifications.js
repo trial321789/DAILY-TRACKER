@@ -194,26 +194,6 @@ export function buildNotificationPlan(tables, now = new Date()) {
     }
   }
 
-  // Reminders / birthdays / anniversaries from CALENDAR_ITEMS.
-  (tables.calendar_items || []).forEach((item, index) => {
-    const title = item.title || 'Reminder';
-    const body = [item.notes, item.time].filter(Boolean).join(' · ') || 'Daily Tracker reminder';
-    const fallback = NOTIFICATION_TIMES.calendarFallback;
-    const clock = timeOf(item.time) || fallback;
-    const remind = Math.max(0, Number(item.remind_min) || 0);
-
-    let at = null;
-    if (item.date) {
-      at = dateAt(item.date, clock.hour, clock.minute);
-      if (at) at = new Date(at.getTime() - remind * 60000);
-    } else if (item.month && item.day) {
-      at = nextYearly(now, Number(item.month), Number(item.day), clock.hour, clock.minute);
-      if (at) at = new Date(at.getTime() - remind * 60000);
-    }
-
-    add(CALENDAR_BASE + index, title, body, at, { type: 'calendar', id: item.id });
-  });
-
   // Countdowns: a morning nudge on the deadline day.
   (tables.countdowns || []).forEach((item, index) => {
     if (item.status === 'done') return;
@@ -254,6 +234,45 @@ export function buildNotificationPlan(tables, now = new Date()) {
   });
 
   return plan.sort((a, b) => a.schedule.at - b.schedule.at).slice(0, 400);
+}
+
+/**
+ * Reminders / birthdays / anniversaries ring the full-screen alarm
+ * instead of posting a plain notification. Same timing rules as before
+ * (item time minus remind_min), two minutes early like everything else.
+ */
+export function buildReminderAlarmPlan(tables, now = new Date()) {
+  const alarms = [];
+  const fallback = NOTIFICATION_TIMES.calendarFallback;
+
+  (tables.calendar_items || []).forEach((item, index) => {
+    const title = item.title || 'Reminder';
+    const body = [item.notes, item.time].filter(Boolean).join(' · ') || 'Daily Tracker reminder';
+    const clock = timeOf(item.time) || fallback;
+    const remind = Math.max(0, Number(item.remind_min) || 0);
+
+    let at = null;
+    if (item.date) {
+      at = dateAt(item.date, clock.hour, clock.minute);
+      if (at) at = new Date(at.getTime() - remind * 60000);
+    } else if (item.month && item.day) {
+      at = nextYearly(now, Number(item.month), Number(item.day), clock.hour, clock.minute);
+      if (at) at = new Date(at.getTime() - remind * 60000);
+    }
+    if (!at) return;
+
+    const fireAt = new Date(at.getTime() - LEAD_MINUTES * 60000);
+    if (fireAt.getTime() <= now.getTime()) return;
+
+    alarms.push({
+      id: String(item.id || `cal-${index}`),
+      at: fireAt,
+      title,
+      body
+    });
+  });
+
+  return alarms.sort((a, b) => a.at - b.at).slice(0, 200);
 }
 
 /**
@@ -413,6 +432,61 @@ async function armCleanup(LocalNotifications, plan, log) {
   }
 }
 
+/** Keep one native full-screen alarm per future reminder. */
+const ALARM_LOG_KEY = 'lifeos.alarm.ids';
+
+function readAlarmLog() {
+  try {
+    const raw = globalThis.localStorage && globalThis.localStorage.getItem(ALARM_LOG_KEY);
+    const parsed = raw ? JSON.parse(raw) : {};
+    // Older format was a plain id array.
+    if (Array.isArray(parsed)) return Object.fromEntries(parsed.map((id) => [id, 0]));
+    return parsed && typeof parsed === 'object' ? parsed : {};
+  } catch (_) {
+    return {};
+  }
+}
+
+function writeAlarmLog(entries) {
+  try {
+    if (globalThis.localStorage) {
+      globalThis.localStorage.setItem(ALARM_LOG_KEY, JSON.stringify(entries));
+    }
+  } catch (_) {
+    // Storage unavailable; alarms are still scheduled.
+  }
+}
+
+async function syncReminderAlarms(alarms) {
+  try {
+    const { registerPlugin } = await import('@capacitor/core');
+    const Alarm = registerPlugin('Alarm');
+
+    const nowMs = Date.now();
+    const previous = readAlarmLog();
+    const current = new Map(alarms.map((entry) => [entry.id, entry.at.getTime()]));
+
+    for (const [id, at] of Object.entries(previous)) {
+      // Gone from the plan while still in the future: the reminder was
+      // deleted or moved. Past ones may be a snoozed alarm - leave them.
+      if (!current.has(id) && Number(at) > nowMs) await Alarm.cancel({ id });
+    }
+
+    for (const entry of alarms) {
+      await Alarm.schedule({
+        id: entry.id,
+        at: entry.at.getTime(),
+        title: entry.title,
+        body: entry.body
+      });
+    }
+
+    writeAlarmLog(Object.fromEntries(current));
+  } catch (_) {
+    // Older build without the Alarm plugin.
+  }
+}
+
 /**
  * Make the device match the plan. Safe to call on every boot and after
  * every write: it always replaces the previous set.
@@ -435,10 +509,12 @@ export async function syncNotifications(tables, now = new Date()) {
   if (ours.length) await LocalNotifications.cancel({ notifications: ours });
 
   const plan = buildNotificationPlan(tables || {}, now);
+  const alarmPlan = buildReminderAlarmPlan(tables || {}, now);
   const log = rememberPlan(plan);
   await pruneDelivered(LocalNotifications, plan, log, now);
   await armCleanup(LocalNotifications, plan, log);
-  if (!plan.length) return { scheduled: 0 };
+  await syncReminderAlarms(alarmPlan);
+  if (!plan.length) return { scheduled: 0, alarms: alarmPlan.length };
 
   await ensureActionTypes(LocalNotifications);
   await LocalNotifications.schedule({ notifications: plan });
@@ -451,7 +527,7 @@ export async function syncNotifications(tables, now = new Date()) {
     // Older Android has no exact-alarm setting.
   }
 
-  return { scheduled: plan.length, exact };
+  return { scheduled: plan.length, alarms: alarmPlan.length, exact };
 }
 
 /** Fire a notification in 5 seconds so the user can verify the setup. */

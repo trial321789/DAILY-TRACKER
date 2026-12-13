@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 
 import {
   buildNotificationPlan,
+  buildReminderAlarmPlan,
   syncNotifications,
   notificationActionPatch,
   cleanupAt,
@@ -35,6 +36,9 @@ const tables = {
 
 const plan = buildNotificationPlan(tables, NOW);
 const find = (predicate) => plan.find(predicate);
+
+const alarmPlan = buildReminderAlarmPlan(tables, NOW);
+const findAlarm = (predicate) => alarmPlan.find(predicate);
 
 /** Clock of an event minus the notification lead. */
 const before = (hour, minute) => {
@@ -112,27 +116,29 @@ test('visible tasks become notifications at their planned time', () => {
   assert.ok(result.find((p) => p.extra.type === 'task' && p.extra.id === 't2'));
 });
 
-test('calendar reminders fire at time minus remind_min and skip the past', () => {
-  const meeting = find((p) => p.extra.id === 'cal_1');
+test('calendar reminders ring the alarm at time minus remind_min and skip the past', () => {
+  const meeting = findAlarm((p) => p.id === 'cal_1');
   assert.ok(meeting);
   assert.match(meeting.title, /Meeting/);
-  assert.equal(meeting.schedule.at.getFullYear(), 2026);
-  assert.equal(meeting.schedule.at.getMonth(), 11);
-  assert.equal(meeting.schedule.at.getDate(), 20);
+  assert.equal(meeting.at.getFullYear(), 2026);
+  assert.equal(meeting.at.getMonth(), 11);
+  assert.equal(meeting.at.getDate(), 20);
   const meetingAt = before(18, 15);
-  assert.equal(meeting.schedule.at.getHours(), meetingAt.hours);
-  assert.equal(meeting.schedule.at.getMinutes(), meetingAt.minutes);
+  assert.equal(meeting.at.getHours(), meetingAt.hours);
+  assert.equal(meeting.at.getMinutes(), meetingAt.minutes);
 
-  assert.equal(find((p) => p.extra.id === 'cal_2'), undefined);
+  assert.equal(findAlarm((p) => p.id === 'cal_2'), undefined);
+  // Reminders are alarms now, not plain notifications.
+  assert.equal(find((p) => p.extra.type === 'calendar'), undefined);
 });
 
 test('yearly items resolve to the next occurrence', () => {
-  const years = find((p) => p.extra.id === 'cal_3');
+  const years = findAlarm((p) => p.id === 'cal_3');
   assert.ok(years);
-  assert.equal(years.schedule.at.getFullYear(), 2026);
-  assert.equal(years.schedule.at.getMonth(), 11);
-  assert.equal(years.schedule.at.getDate(), 31);
-  assert.equal(years.schedule.at.getHours(), before(10, 0).hours);
+  assert.equal(years.at.getFullYear(), 2026);
+  assert.equal(years.at.getMonth(), 11);
+  assert.equal(years.at.getDate(), 31);
+  assert.equal(years.at.getHours(), before(10, 0).hours);
 });
 
 test('countdowns nudge on the deadline and completed ones stay quiet', () => {

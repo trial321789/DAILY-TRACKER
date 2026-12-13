@@ -24,6 +24,7 @@ public class AlarmReceiver extends BroadcastReceiver {
     public static final String EXTRA_TITLE = "alarmTitle";
     public static final String EXTRA_BODY = "alarmBody";
     public static final String EXTRA_AT = "alarmAt";
+    public static final String EXTRA_ID = "alarmId";
     public static final String CHANNEL_ID = "lifeos_alarm_v2";
     public static final int NOTIFICATION_ID = 9500;
 
@@ -35,6 +36,7 @@ public class AlarmReceiver extends BroadcastReceiver {
         if (title == null || title.isEmpty()) title = "Alarm";
         String body = intent.getStringExtra(EXTRA_BODY);
         long at = intent.getLongExtra(EXTRA_AT, 0L);
+        int code = intent.getIntExtra(EXTRA_ID, NOTIFICATION_ID);
         String when = at > 0
                 ? android.text.format.DateFormat.getTimeFormat(context).format(new Date(at))
                 : "";
@@ -43,6 +45,7 @@ public class AlarmReceiver extends BroadcastReceiver {
         activityIntent.putExtra(EXTRA_TITLE, title);
         activityIntent.putExtra(EXTRA_BODY, body);
         activityIntent.putExtra(EXTRA_AT, at);
+        activityIntent.putExtra(EXTRA_ID, code);
         activityIntent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TOP);
 
         int flags = PendingIntent.FLAG_UPDATE_CURRENT;
@@ -50,7 +53,7 @@ public class AlarmReceiver extends BroadcastReceiver {
             flags |= PendingIntent.FLAG_IMMUTABLE;
         }
         PendingIntent fullScreen =
-                PendingIntent.getActivity(context, NOTIFICATION_ID, activityIntent, flags);
+                PendingIntent.getActivity(context, code, activityIntent, flags);
 
         NotificationManager manager =
                 (NotificationManager) context.getSystemService(Context.NOTIFICATION_SERVICE);
@@ -68,7 +71,7 @@ public class AlarmReceiver extends BroadcastReceiver {
                 .setOngoing(true)
                 .setAutoCancel(false);
 
-        if (manager != null) manager.notify(NOTIFICATION_ID, builder.build());
+        if (manager != null) manager.notify(code, builder.build());
 
         // When the app is allowed to, skip the notification step entirely.
         try {

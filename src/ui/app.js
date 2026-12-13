@@ -167,8 +167,39 @@ async function bootNative() {
   const repo = createMemoryRepository(tables, { onChange: persistence.onChange });
 
   if (firstLaunch) await persistence.flushAll();
+  await mergeQuickNotes(repo);
+  await persistence.flush();
 
   return { repo, tables, persistence };
+}
+
+/**
+ * Notes typed from the home-screen widget are written to SQLite directly.
+ * This merges the small pending queue (in case a running app's in-memory
+ * copy was written over them) and then clears it.
+ */
+async function mergeQuickNotes(repo) {
+  try {
+    const { registerPlugin } = await import('@capacitor/core');
+    const QuickNotes = registerPlugin('QuickNotes');
+    const { notes } = await QuickNotes.takePending();
+    if (!Array.isArray(notes) || !notes.length) return;
+
+    for (const note of notes) {
+      const text = String(note.text || '').trim();
+      if (!text) continue;
+      const date = note.date || todayISO();
+      const category = note.category || 'common';
+      const items = (repo.notes(date)[category] || []).slice();
+      if (items.some((item) => String(item.text || '').trim() === text)) continue;
+      items.push({ text, status: '' });
+      await repo.saveNotes(date, category, items);
+    }
+
+    await QuickNotes.clearPending();
+  } catch (_) {
+    // Older build without the widget bridge: nothing to merge.
+  }
 }
 
 async function boot() {
@@ -237,7 +268,7 @@ function scheduleNotificationSync(delay = 1500) {
       store.set({
         notifStatus: {
           ok: true,
-          message: `${result.scheduled} scheduled${result.exact === false ? ' · exact alarms off' : ''}`
+          message: `${result.scheduled} scheduled${result.alarms ? ` · ${result.alarms} alarms` : ''}${result.exact === false ? ' · exact alarms off' : ''}`
         }
       });
     } catch (error) {
@@ -769,6 +800,35 @@ window.addEventListener('pointercancel', () => {
   clearHealthDragPaint();
   healthDrag = null;
 });
+
+/* ── master carousel: swiping loops around ─────────────────── */
+
+let carouselTouchX = null;
+
+root.addEventListener('touchstart', (event) => {
+  const track = event.target.closest('.master-track');
+  carouselTouchX = track && event.touches[0] ? event.touches[0].clientX : null;
+}, { passive: true });
+
+root.addEventListener('touchend', (event) => {
+  const track = event.target.closest('.master-track');
+  const startX = carouselTouchX;
+  carouselTouchX = null;
+  if (!track || startX === null) return;
+
+  const touch = event.changedTouches[0];
+  if (!touch) return;
+  const delta = touch.clientX - startX;
+
+  const atEnd = track.scrollLeft + track.clientWidth >= track.scrollWidth - 8;
+  const atStart = track.scrollLeft <= 8;
+
+  if (atEnd && delta < -40) {
+    track.scrollTo({ left: 0, behavior: 'smooth' });
+  } else if (atStart && delta > 40) {
+    track.scrollTo({ left: track.scrollWidth, behavior: 'smooth' });
+  }
+}, { passive: true });
 
 root.addEventListener('submit', async (event) => {
   const form = event.target;

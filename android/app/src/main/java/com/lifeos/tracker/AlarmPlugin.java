@@ -14,30 +14,34 @@ import com.getcapacitor.annotation.CapacitorPlugin;
 
 /**
  * Schedules real alarms (full-screen ringing screen, not just a
- * notification). Reminders, aims and special events will use this;
- * the drawer's Test alarm exercises it today.
+ * notification). Each `id` keeps its own alarm, so reminders, aims and
+ * special events can all be scheduled at once.
  */
 @CapacitorPlugin(name = "Alarm")
 public class AlarmPlugin extends Plugin {
 
-    private static final int ALARM_REQUEST = 9500;
+    // Above every local-notification id (those stay below 10000).
+    private static final int ALARM_BASE = 20000;
+
+    /** Stable per-reminder request / notification code. */
+    static int codeFor(String id) {
+        return ALARM_BASE + Math.floorMod(String.valueOf(id).hashCode(), 9000);
+    }
 
     @PluginMethod
     public void schedule(PluginCall call) {
         long at = call.getLong("at", 0L);
         if (at <= System.currentTimeMillis()) at = System.currentTimeMillis() + 1000;
 
+        int code = codeFor(call.getString("id", "alarm"));
+
         Intent intent = new Intent(getContext(), AlarmReceiver.class);
+        intent.putExtra(AlarmReceiver.EXTRA_ID, code);
         intent.putExtra(AlarmReceiver.EXTRA_TITLE, call.getString("title", "Alarm"));
         intent.putExtra(AlarmReceiver.EXTRA_BODY, call.getString("body", ""));
         intent.putExtra(AlarmReceiver.EXTRA_AT, at);
 
-        int flags = PendingIntent.FLAG_UPDATE_CURRENT;
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-            flags |= PendingIntent.FLAG_IMMUTABLE;
-        }
-        PendingIntent pending = PendingIntent.getBroadcast(getContext(), ALARM_REQUEST, intent, flags);
-
+        PendingIntent pending = pendingIntent(intent, code, PendingIntent.FLAG_UPDATE_CURRENT);
         AlarmManager alarms = (AlarmManager) getContext().getSystemService(Context.ALARM_SERVICE);
         try {
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S && !alarms.canScheduleExactAlarms()) {
@@ -58,17 +62,27 @@ public class AlarmPlugin extends Plugin {
 
     @PluginMethod
     public void cancel(PluginCall call) {
+        int code = codeFor(call.getString("id", "alarm"));
         Intent intent = new Intent(getContext(), AlarmReceiver.class);
+
         int flags = PendingIntent.FLAG_NO_CREATE;
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
             flags |= PendingIntent.FLAG_IMMUTABLE;
         }
-        PendingIntent pending = PendingIntent.getBroadcast(getContext(), ALARM_REQUEST, intent, flags);
+        PendingIntent pending = PendingIntent.getBroadcast(getContext(), code, intent, flags);
         if (pending != null) {
             AlarmManager alarms = (AlarmManager) getContext().getSystemService(Context.ALARM_SERVICE);
             alarms.cancel(pending);
             pending.cancel();
         }
         call.resolve();
+    }
+
+    private PendingIntent pendingIntent(Intent intent, int code, int behavior) {
+        int flags = behavior;
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+            flags |= PendingIntent.FLAG_IMMUTABLE;
+        }
+        return PendingIntent.getBroadcast(getContext(), code, intent, flags);
     }
 }

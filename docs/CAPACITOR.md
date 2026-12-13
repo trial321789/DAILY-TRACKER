@@ -200,8 +200,20 @@ drawer shows the schedule status (YES/NO + count, plus "exact alarms off"
 when Android withholds exact timing), has a **Send test notification**
 button and a **Test alarm** button. The alarm is a real full-screen
 alarm screen (native `AlarmActivity`): it shows over the lock screen,
-loops the alarm ringtone and vibrates until Dismissed. Reminders, aims
-and special events will use the same `Alarm` plugin later.
+rings with the notification sound, vibrates, and has Dismiss plus
+"Remind me later" (5/10/15/30 minutes). Calendar reminders are scheduled
+through the native `Alarm` plugin, so every reminder keeps its own
+full-screen alarm instead of a plain notification.
+
+## 5d. Home-screen notes widget
+
+`NotesWidgetProvider` adds a **Quick notes** widget: one row per note type
+(positive, improve, common, learned, office) showing the latest note. A row
+opens `QuickNoteActivity`; saving writes the note straight into the app's
+SQLite database (`NoteStore`), so it is stored without opening the app, and
+refreshes the widget. The note is also kept in a small pending queue
+(`QuickNotes` plugin) that the app merges on its next launch, in case a
+running in-memory copy rewrites the notes table.
 
 Permissions and the exact-alarm receivers come from the plugin manifest;
 Android 13+ asks for notification permission on first schedule, and

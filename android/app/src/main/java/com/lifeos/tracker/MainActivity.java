@@ -21,6 +21,7 @@ public class MainActivity extends BridgeActivity {
         registerPlugin(AppControlPlugin.class);
         registerPlugin(NotificationCleanupPlugin.class);
         registerPlugin(AlarmPlugin.class);
+        registerPlugin(QuickNotesPlugin.class);
 
         minimizeAfterAction = isNotificationAction(getIntent());
         super.onCreate(savedInstanceState);

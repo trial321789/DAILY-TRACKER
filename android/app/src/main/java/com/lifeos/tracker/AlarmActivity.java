@@ -41,6 +41,7 @@ public class AlarmActivity extends Activity {
     private String title;
     private String body;
     private long eventAt;
+    private int notificationId;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -61,6 +62,7 @@ public class AlarmActivity extends Activity {
         if (title == null || title.isEmpty()) title = "Alarm";
         body = getIntent().getStringExtra(AlarmReceiver.EXTRA_BODY);
         eventAt = getIntent().getLongExtra(AlarmReceiver.EXTRA_AT, 0L);
+        notificationId = getIntent().getIntExtra(AlarmReceiver.EXTRA_ID, AlarmReceiver.NOTIFICATION_ID);
 
         float density = getResources().getDisplayMetrics().density;
         int pad = (int) (24 * density);
@@ -200,12 +202,13 @@ public class AlarmActivity extends Activity {
         intent.putExtra(AlarmReceiver.EXTRA_TITLE, title);
         intent.putExtra(AlarmReceiver.EXTRA_BODY, body);
         intent.putExtra(AlarmReceiver.EXTRA_AT, at);
+        intent.putExtra(AlarmReceiver.EXTRA_ID, notificationId);
 
         int flags = PendingIntent.FLAG_UPDATE_CURRENT;
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
             flags |= PendingIntent.FLAG_IMMUTABLE;
         }
-        PendingIntent pending = PendingIntent.getBroadcast(this, AlarmReceiver.NOTIFICATION_ID, intent, flags);
+        PendingIntent pending = PendingIntent.getBroadcast(this, notificationId, intent, flags);
 
         AlarmManager alarms = (AlarmManager) getSystemService(Context.ALARM_SERVICE);
         try {
@@ -231,7 +234,7 @@ public class AlarmActivity extends Activity {
 
         NotificationManager manager =
                 (NotificationManager) getSystemService(Context.NOTIFICATION_SERVICE);
-        if (manager != null) manager.cancel(AlarmReceiver.NOTIFICATION_ID);
+        if (manager != null) manager.cancel(notificationId);
     }
 
     @Override
