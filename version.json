@@ -1,6 +1,6 @@
 {
-  "versionCode": 17,
-  "versionName": "2.6",
+  "versionCode": 18,
+  "versionName": "2.7",
   "apkUrl": "https://github.com/trial321789/DAILY-TRACKER/releases/latest/download/lifeos.apk",
-  "notes": "Health: header/hint container, icon before the title, AM/PM hour pickers, min-or-hour interval, all sections editable (hair/skin/teeth slot counts). Workout: phone steps auto-detected from the phone sensor, watch/other field, live total on one row. Reminder custom time moved under the options."
+  "notes": "Health editor: from/to row, every + unit row, save/cancel row (add section has its own button row). Notes use the same tick / wrong / partial / not-set indicators as the To Do list and no longer jump back to the first card. Reminder row: date, custom time and time together."
 }

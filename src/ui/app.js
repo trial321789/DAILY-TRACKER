@@ -293,6 +293,13 @@ function render(state) {
   const locked = Boolean(state.menuOpen || state.updateAvailable || state.updateProgress);
   document.documentElement.classList.toggle('locked', locked);
 
+  // Keep the carousels where the user left them: a status tap must not
+  // jump back to the first card.
+  const carousels = ['.notes-track', '.master-track'].map((selector) => {
+    const element = root.querySelector(selector);
+    return { selector, left: element ? element.scrollLeft : 0 };
+  });
+
   const routeView = buildRouteView(state.repo, state.route);
   root.innerHTML = renderApp(routeView, state.route, {
     menuOpen: state.menuOpen,
@@ -308,6 +315,12 @@ function render(state) {
     workView: state.workView,
     appVersion: APP_VERSION.name
   });
+
+  for (const { selector, left } of carousels) {
+    if (!left) continue;
+    const element = root.querySelector(selector);
+    if (element) element.scrollLeft = left;
+  }
 }
 
 function navigate(patch) {

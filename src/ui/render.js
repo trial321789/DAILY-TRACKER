@@ -213,18 +213,20 @@ function healthEditForm(habit) {
                <select name="start">${hourOptions(0, 23, habit.window.start)}</select></label>
              <label class="mini-field">To
                <select name="end">${hourOptions(1, 24, habit.window.end)}</select></label>
+           </div>
+           <div class="health-edit-row">
              <label class="mini-field">Every
-               <span class="inline-pair">
-                 <input name="interval" type="number" min="1" max="720" value="${interval.value}">
-                 <select name="interval_unit">
-                   <option value="min" ${interval.unit === 'min' ? 'selected' : ''}>min</option>
-                   <option value="hour" ${interval.unit === 'hour' ? 'selected' : ''}>hour</option>
-                 </select>
-               </span>
-             </label>
+               <input name="interval" type="number" min="1" max="720" value="${interval.value}"></label>
+             <label class="mini-field">Unit
+               <select name="interval_unit">
+                 <option value="min" ${interval.unit === 'min' ? 'selected' : ''}>minute</option>
+                 <option value="hour" ${interval.unit === 'hour' ? 'selected' : ''}>hour</option>
+               </select></label>
            </div>`
-        : `<label class="mini-field">Slots
-             <input name="count" type="number" min="1" max="48" value="${habit.target}"></label>`}
+        : `<div class="health-edit-row">
+             <label class="mini-field">Slots
+               <input name="count" type="number" min="1" max="48" value="${habit.target}"></label>
+           </div>`}
       <div class="health-edit-actions">
         <button type="submit">Save</button>
         <button type="button" class="ghost" data-action="health-edit-cancel">Cancel</button>
@@ -289,15 +291,15 @@ export function renderHealth(view, ui = {}) {
             <select name="start">${hourOptions(0, 23, view.defaultWindow.start)}</select></label>
           <label class="mini-field">To
             <select name="end">${hourOptions(1, 24, view.defaultWindow.end)}</select></label>
+        </div>
+        <div class="health-edit-row">
           <label class="mini-field">Every
-            <span class="inline-pair">
-              <input name="interval" type="number" min="1" max="720" value="1">
-              <select name="interval_unit">
-                <option value="min">min</option>
-                <option value="hour" selected>hour</option>
-              </select>
-            </span>
-          </label>
+            <input name="interval" type="number" min="1" max="720" value="1"></label>
+          <label class="mini-field">Unit
+            <select name="interval_unit">
+              <option value="min">minute</option>
+              <option value="hour" selected>hour</option>
+            </select></label>
         </div>
         <button type="submit">Add section</button>
         <p class="muted">An icon is picked at random.</p>
@@ -450,7 +452,7 @@ export function renderNotes(view) {
           <div class="note ${item.status ? `note-${item.status}` : ''}">
             <button class="note-status" data-action="note-toggle"
                     data-category="${esc(category.key)}" data-position="${position}"
-                    title="Cycle status">${item.status === 'done' ? '✓' : item.status === 'pending' ? '✕' : item.status === 'ignored' ? '⊘' : '·'}</button>
+                    title="Cycle status">${statusIcon(item.status)}</button>
             <input class="note-text" value="${esc(item.text)}"
                    data-action="note-edit"
                    data-category="${esc(category.key)}" data-position="${position}"
@@ -479,9 +481,12 @@ function reminderFields(item = {}, id = '', formId = '') {
         <label class="field full">Title
           <input name="title" value="${esc(item.title || '')}" placeholder="What is it?" required maxlength="120">
         </label>
-        <div class="field-pair">
+        <div class="field-pair field-pair-3">
           <label class="field">Date
             <input name="date" type="date" value="${esc(item.date || '')}">
+          </label>
+          <label class="field">Custom time
+            <input name="custom_time" type="time">
           </label>
           <label class="field">Time
             <input name="time" type="time" value="${esc(parseTimeRange(item.time).start)}">
@@ -514,9 +519,6 @@ function reminderFields(item = {}, id = '', formId = '') {
           Remind me one day before, at night (8:00 pm)
         </label>
       </div>
-      <label class="field custom-time">Custom time (overrides Time)
-        <input name="custom_time" type="time">
-      </label>
     </form>`;
 }
 

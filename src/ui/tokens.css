@@ -572,13 +572,20 @@ h2 { font-size: 0.95rem; color: var(--muted); text-transform: uppercase; letter-
 .note-status {
   width: 1.6em;
   flex: 0 0 1.6em;
-  text-align: center;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
   background: transparent;
   border: 0;
   color: inherit;
   font-size: 1rem;
   cursor: pointer;
 }
+
+.note-status .icon { width: 18px; height: 18px; }
+.note-done .note-status { color: var(--yes); }
+.note-pending .note-status { color: var(--no); }
+.note-ignored .note-status { color: var(--gold); }
 
 .note-text {
   flex: 1;
@@ -1420,6 +1427,8 @@ h2 { font-size: 0.95rem; color: var(--muted); text-transform: uppercase; letter-
   grid-template-columns: 1fr 1fr;
   gap: var(--space-2);
 }
+
+.field-pair-3 { grid-template-columns: 1.15fr 1fr 1fr; }
 
 .field select {
   background: var(--bg);

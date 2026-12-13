@@ -110,11 +110,11 @@ export const ICONS = Object.freeze({
   )
 });
 
-/** Status circle content for a tracker entry. */
+/** Status circle content for a tracker entry (and the notes statuses). */
 export function statusIcon(status) {
   const key = String(status || '').toUpperCase();
-  if (key === 'YES') return ICONS.check;
-  if (key === 'NO') return ICONS.cross;
-  if (key === 'PARTIAL') return ICONS.partial;
+  if (key === 'YES' || key === 'DONE') return ICONS.check;
+  if (key === 'NO' || key === 'PENDING') return ICONS.cross;
+  if (key === 'PARTIAL' || key === 'IGNORED') return ICONS.partial;
   return ICONS.dot;
 }
