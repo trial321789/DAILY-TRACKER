@@ -1,6 +1,6 @@
 {
-  "versionCode": 8,
-  "versionName": "1.7",
+  "versionCode": 9,
+  "versionName": "1.8",
   "apkUrl": "https://github.com/trial321789/DAILY-TRACKER/releases/latest/download/lifeos.apk",
-  "notes": "Notification Yes/No now updates the app without opening it, unanswered notifications disappear after 15 minutes, update available popup, task and health-hour reminders"
+  "notes": "First launch now seeds your migrated Google Sheet data. Also: Notification Yes/No updates the app without opening it, unanswered notifications disappear after 15 minutes, update available popup"
 }

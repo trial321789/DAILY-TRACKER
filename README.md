@@ -154,8 +154,14 @@ launch seeds the database from the bundled Google Sheet snapshot
 (`src/ui/seed.json`), so there is nothing to upload; a backup can still be
 imported from the app footer (**Data → Import backup**). Local notifications
 are scheduled for reminders, countdowns, work days and the nightly check-in.
-There is no store, so every launch also checks `version.json` on GitHub and
-offers the newer APK from the release (`docs/CAPACITOR.md` §5c).
+Every launch also checks the published `version.json` and offers a newer APK
+in an in-app popup (`docs/CAPACITOR.md` §5c).
+
+> **Personal data files — do not delete.** `src/ui/seed.json`, `exports/`
+> and `migration/` hold the migrated Google Sheet snapshot the app seeds
+> from. They are git-ignored (personal data, public repo) but must stay on
+> this machine: without `seed.json` a fresh install starts with an empty app.
+> The Google Sheet is the master copy if they ever need to be rebuilt.
 
 Building the APK needs JDK 21 + Android SDK 36 (both available with Android
 Studio installed); `android/gradlew assembleDebug` then produces
