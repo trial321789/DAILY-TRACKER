@@ -287,6 +287,32 @@ export function createMemoryRepository(tables, options = {}) {
     touch('food_entries');
   };
 
+  const saveFood = (food = {}) => {
+    tables.foods = tables.foods || [];
+    const name = String(food.name || '').trim();
+    if (!name) throw new Error('Food name is required');
+
+    const index = tables.foods.findIndex((row) => row.name === name);
+    const row = {
+      meal_types: '', category: '', sub_category: '',
+      calories: 0, protein: 0, default_qty: 1, is_default: 0,
+      ...(index >= 0 ? tables.foods[index] : {}),
+      ...food,
+      name,
+      updated_at: now()
+    };
+
+    if (index >= 0) tables.foods[index] = row;
+    else tables.foods.push(row);
+    touch('foods');
+    return row;
+  };
+
+  const deleteFood = (name) => {
+    tables.foods = (tables.foods || []).filter((row) => row.name !== name);
+    touch('foods');
+  };
+
   const saveTask = (task = {}) => {
     if (!task.id) throw new Error('saveTask needs an id');
     tables.tasks = tables.tasks || [];
@@ -482,6 +508,8 @@ export function createMemoryRepository(tables, options = {}) {
     saveNotes,
     addFoodEntry,
     deleteFoodEntry,
+    saveFood,
+    deleteFood,
     saveCountdown,
     deleteCountdown,
     setCountdownStatus,

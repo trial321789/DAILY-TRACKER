@@ -1,6 +1,6 @@
 {
-  "versionCode": 19,
-  "versionName": "2.8",
+  "versionCode": 20,
+  "versionName": "2.9",
   "apkUrl": "https://github.com/trial321789/DAILY-TRACKER/releases/latest/download/lifeos.apk",
-  "notes": "Health: delete section button (asks twice) and restore for hidden sections. Reminders: the event date/time is back to a clean row, and the custom reminder date and time is a 4th option under 'choose one or more'."
+  "notes": "Master: food catalogue editor (add, edit, delete) with a note that calories are approximate - verify with Google. To Do list stays editable as before."
 }

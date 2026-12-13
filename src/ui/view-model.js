@@ -623,6 +623,7 @@ export function buildWorkView(repo, iso) {
 
 export function buildMasterView(repo) {
   const tasks = typeof repo.tasks === 'function' ? repo.tasks() : [];
+  const foods = typeof repo.foods === 'function' ? repo.foods() : [];
 
   const rows = tasks
     .map((task) => {
@@ -650,7 +651,13 @@ export function buildMasterView(repo) {
       tasks: rows.filter((task) => sectionOf(task.minutes) === section.key)
     })),
     alternateOptions: rows.map((task) => ({ id: task.id, area: task.area })),
-    canEditTasks: typeof repo.saveTask === 'function'
+    canEditTasks: typeof repo.saveTask === 'function',
+    foods: foods.map((food) => ({
+      ...food,
+      calories: Number(food.calories) || 0,
+      protein: Number(food.protein) || 0
+    })),
+    canEditFoods: typeof repo.saveFood === 'function'
   };
 }
 

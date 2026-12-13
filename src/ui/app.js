@@ -824,6 +824,19 @@ root.addEventListener('click', async (event) => {
     return;
   }
 
+  if (action === 'food-catalogue-delete') {
+    if (!window.confirm('Delete this food from the list?')) return;
+    const { repo } = store.get();
+    try {
+      clearError();
+      await repo.deleteFood(target.dataset.name);
+      store.set({ revision: store.get().revision + 1 });
+    } catch (error) {
+      showError(error);
+    }
+    return;
+  }
+
   if (action === 'countdown-delete' || action === 'countdown-status') {
     const { repo } = store.get();
     const { id, status } = target.dataset;
@@ -1132,6 +1145,32 @@ root.addEventListener('submit', async (event) => {
     try {
       clearError();
       await repo.saveNotes(route.date, category, items);
+      store.set({ revision: store.get().revision + 1 });
+    } catch (error) {
+      showError(error);
+    }
+    return;
+  }
+
+  if (form.dataset.form === 'food-save') {
+    const data = new FormData(form);
+    const name = String(data.get('name') || '').trim();
+    if (!name) return;
+
+    const original = String(data.get('original') || '');
+    try {
+      clearError();
+      if (original && original !== name) await repo.deleteFood(original);
+      await repo.saveFood({
+        name,
+        meal_types: String(data.get('meal_types') || '').trim(),
+        category: String(data.get('category') || '').trim(),
+        sub_category: String(data.get('sub_category') || '').trim(),
+        calories: Number(data.get('calories')) || 0,
+        protein: Number(data.get('protein')) || 0,
+        default_qty: Number(data.get('default_qty')) || 1,
+        is_default: data.get('is_default') ? 1 : 0
+      });
       store.set({ revision: store.get().revision + 1 });
     } catch (error) {
       showError(error);

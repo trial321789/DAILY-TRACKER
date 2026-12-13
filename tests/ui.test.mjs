@@ -388,6 +388,12 @@ test('master view groups tasks without the old events list', () => {
   const first = view.tasks[0];
   repo.saveTask({ id: first.id, area: first.area, planned_time: '07:45' });
   assert.equal(repo.task(first.id).planned_time, '07:45');
+
+  // The food catalogue is editable from the same view.
+  repo.saveFood({ name: 'Test snack', calories: 123, protein: 4 });
+  assert.ok(buildMasterView(repo).foods.some((food) => food.name === 'Test snack'));
+  repo.deleteFood('Test snack');
+  assert.ok(!buildMasterView(repo).foods.some((food) => food.name === 'Test snack'));
 });
 
 test('route view marks exactly one tab active and falls back to routine', () => {

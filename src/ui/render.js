@@ -887,6 +887,42 @@ export function renderWork(view, ui = {}) {
 
 const WEEKDAYS = ['MON', 'TUE', 'WED', 'THU', 'FRI', 'SAT', 'SUN'];
 
+function foodForm(food = {}) {
+  return `
+    <form class="master-row food-row" data-form="food-save">
+      <input type="hidden" name="original" value="${esc(food.name || '')}">
+      <div class="master-line">
+        <label class="mini-field grow">Name
+          <input name="name" value="${esc(food.name || '')}" placeholder="Food name" required maxlength="80"></label>
+        <label class="mini-field">Calories
+          <input name="calories" type="number" min="0" step="1" value="${Number(food.calories) || 0}"></label>
+      </div>
+      <div class="master-line">
+        <label class="mini-field">Protein (g)
+          <input name="protein" type="number" min="0" step="0.1" value="${Number(food.protein) || 0}"></label>
+        <label class="mini-field">Default qty
+          <input name="default_qty" type="number" min="0" step="0.5" value="${Number(food.default_qty) || 1}"></label>
+        <label class="mini-field">Meal types
+          <input name="meal_types" value="${esc(food.meal_types || '')}" placeholder="Breakfast, Lunch"></label>
+      </div>
+      <div class="master-line">
+        <label class="mini-field">Category
+          <input name="category" value="${esc(food.category || '')}" placeholder="Main"></label>
+        <label class="mini-field">Sub category
+          <input name="sub_category" value="${esc(food.sub_category || '')}" placeholder="Side1"></label>
+        <label class="check">
+          <input type="checkbox" name="is_default" ${Number(food.is_default) ? 'checked' : ''}> Default
+        </label>
+      </div>
+      <div class="master-line master-actions">
+        <button type="submit">Save</button>
+        ${food.name
+          ? `<button type="button" class="danger-btn" data-action="food-catalogue-delete" data-name="${esc(food.name)}">Delete</button>`
+          : ''}
+      </div>
+    </form>`;
+}
+
 export function renderMaster(view) {
   const taskRow = (task = {}) => `
     <details class="master-task">
@@ -961,7 +997,28 @@ export function renderMaster(view) {
     ${slides
       ? `<div class="master-carousel"><div class="master-track">${slides}</div></div>`
       : '<p class="empty">No tasks.</p>'}
-    ${view.canEditTasks ? `<section class="card"><h2>New task</h2>${taskRow()}</section>` : ''}`;
+    ${view.canEditTasks ? `<section class="card"><h2>New task</h2>${taskRow()}</section>` : ''}
+    <section class="card">
+      <h2>Food <span class="muted">${view.foods.length}</span></h2>
+      <p class="muted">Enter calories by checking with Google. Calories mentioned here are approximate, not accurate.</p>
+      ${view.foods.length
+        ? view.foods
+            .map(
+              (food) => `
+        <details class="master-task">
+          <summary>
+            <span class="master-task-name">${esc(food.name)}</span>
+            <span class="muted">${food.calories} cal${food.protein ? ` · ${food.protein} g` : ''}</span>
+          </summary>
+          ${foodForm(food)}
+        </details>`
+            )
+            .join('')
+        : '<p class="muted">No foods yet.</p>'}
+      ${view.canEditFoods
+        ? `<details class="master-group"><summary>➕ New food</summary>${foodForm()}</details>`
+        : ''}
+    </section>`;
 }
 
 /* ── app shell ───────────────────────────────────────────────── */
