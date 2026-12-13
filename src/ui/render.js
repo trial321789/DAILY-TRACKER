@@ -182,24 +182,49 @@ export function renderRoutine(view) {
 
 /* ── health ───────────────────────────────────────────────────── */
 
+function hourOptions(min, max, selected) {
+  return Array.from({ length: max - min + 1 }, (_, index) => {
+    const hour = min + index;
+    const label = hour === 24 ? '12 am' : `${hour % 12 || 12} ${hour < 12 ? 'am' : 'pm'}`;
+    return `<option value="${hour}" ${Number(selected) === hour ? 'selected' : ''}>${label}</option>`;
+  }).join('');
+}
+
+function intervalParts(minutes) {
+  const value = Math.max(5, Number(minutes) || 60);
+  if (value >= 60 && value % 60 === 0) return { value: value / 60, unit: 'hour' };
+  return { value, unit: 'min' };
+}
+
 function healthEditForm(habit) {
+  const isTime = habit.kind === 'time';
+  const interval = intervalParts(habit.interval);
+  const formName = habit.custom ? 'health-custom-save' : isTime ? 'health-window-save' : 'health-count-save';
+
   return `
-    <form class="health-edit" data-form="${habit.custom ? 'health-custom-save' : 'health-window-save'}"
-          data-key="${esc(habit.key)}">
+    <form class="health-edit" data-form="${formName}" data-key="${esc(habit.key)}">
       ${habit.custom
         ? `<label class="mini-field">Title
              <input name="title" value="${esc(habit.label)}" maxlength="40" required></label>`
         : ''}
-      <div class="health-edit-row">
-        <label class="mini-field">From hour
-          <input name="start" type="number" min="0" max="23" value="${habit.window.start}"></label>
-        <label class="mini-field">To hour
-          <input name="end" type="number" min="1" max="24" value="${habit.window.end}"></label>
-        ${habit.custom
-          ? `<label class="mini-field">Every (min)
-               <input name="interval" type="number" min="5" step="5" value="${habit.interval}"></label>`
-          : ''}
-      </div>
+      ${isTime
+        ? `<div class="health-edit-row">
+             <label class="mini-field">From
+               <select name="start">${hourOptions(0, 23, habit.window.start)}</select></label>
+             <label class="mini-field">To
+               <select name="end">${hourOptions(1, 24, habit.window.end)}</select></label>
+             <label class="mini-field">Every
+               <span class="inline-pair">
+                 <input name="interval" type="number" min="1" max="720" value="${interval.value}">
+                 <select name="interval_unit">
+                   <option value="min" ${interval.unit === 'min' ? 'selected' : ''}>min</option>
+                   <option value="hour" ${interval.unit === 'hour' ? 'selected' : ''}>hour</option>
+                 </select>
+               </span>
+             </label>
+           </div>`
+        : `<label class="mini-field">Slots
+             <input name="count" type="number" min="1" max="48" value="${habit.target}"></label>`}
       <div class="health-edit-actions">
         <button type="submit">Save</button>
         <button type="button" class="ghost" data-action="health-edit-cancel">Cancel</button>
@@ -216,21 +241,21 @@ function renderHabit(habit, ui) {
   return `
     <section class="card habit-card habit-${esc(habit.key)}">
       <div class="habit">
-        <span class="habit-icon">${habit.icon}</span>
         <div class="habit-body">
-          <div class="habit-top">
-            <span class="habit-title">${esc(habit.label)}</span>
-            <span class="habit-right">
-              <span class="muted">${habit.value} / ${habit.target}</span>
-              ${habit.editable
-                ? `<button type="button" class="habit-edit" data-action="health-edit"
-                           data-key="${esc(habit.key)}" data-label="${esc(habit.label)}"
-                           aria-label="Edit ${esc(habit.label)}">${ICONS.pencil}</button>`
-                : ''}
-            </span>
+          <div class="habit-head-box">
+            <div class="habit-top">
+              <span class="habit-icon">${habit.icon}</span>
+              <span class="habit-title">${esc(habit.label)}</span>
+              <span class="habit-right">
+                <span class="muted">${habit.value} / ${habit.target}</span>
+                <button type="button" class="habit-edit" data-action="health-edit"
+                        data-key="${esc(habit.key)}" data-label="${esc(habit.label)}"
+                        aria-label="Edit ${esc(habit.label)}">${ICONS.pencil}</button>
+              </span>
+            </div>
+            ${habit.hint ? `<span class="habit-hint muted">${esc(habit.hint)}</span>` : ''}
           </div>
           ${bar(habit.pct)}
-          ${habit.hint ? `<span class="habit-hint muted">${esc(habit.hint)}</span>` : ''}
           ${editing ? healthEditForm(habit) : ''}
           <div class="health-grid" role="group" aria-label="${esc(habit.label)}">
             ${habit.grid
@@ -260,12 +285,19 @@ export function renderHealth(view, ui = {}) {
         <label class="mini-field">Title
           <input name="title" placeholder="e.g. Stretch" maxlength="40" required></label>
         <div class="health-edit-row">
-          <label class="mini-field">From hour
-            <input name="start" type="number" min="0" max="23" value="${view.defaultWindow.start}"></label>
-          <label class="mini-field">To hour
-            <input name="end" type="number" min="1" max="24" value="${view.defaultWindow.end}"></label>
-          <label class="mini-field">Every (min)
-            <input name="interval" type="number" min="5" step="5" value="60"></label>
+          <label class="mini-field">From
+            <select name="start">${hourOptions(0, 23, view.defaultWindow.start)}</select></label>
+          <label class="mini-field">To
+            <select name="end">${hourOptions(1, 24, view.defaultWindow.end)}</select></label>
+          <label class="mini-field">Every
+            <span class="inline-pair">
+              <input name="interval" type="number" min="1" max="720" value="1">
+              <select name="interval_unit">
+                <option value="min">min</option>
+                <option value="hour" selected>hour</option>
+              </select>
+            </span>
+          </label>
         </div>
         <button type="submit">Add section</button>
         <p class="muted">An icon is picked at random.</p>
@@ -285,6 +317,8 @@ export function renderWorkout(view) {
       </label>`
     )
     .join('');
+
+  const steps = view.steps || { phone: 0, watch: 0, total: 0 };
 
   const groupCard = (group) => {
     const list = (items) =>
@@ -309,6 +343,20 @@ export function renderWorkout(view) {
         <button type="submit" form="activity-form" class="head-btn">Save</button>
       </div>
       <form id="activity-form" class="activity-form" data-form="activity-save">
+        <div class="steps-row">
+          <div class="steps-field">
+            <span class="steps-label">Phone steps
+              <button type="button" class="steps-auto" data-action="steps-auto">Auto</button>
+            </span>
+            <input name="steps_phone" type="number" min="0" step="1" value="${Number(steps.phone) || 0}">
+          </div>
+          <label class="field">Watch / other
+            <input name="steps_watch" type="number" min="0" step="1" value="${Number(steps.watch) || 0}">
+          </label>
+          <label class="field">Total
+            <input name="steps_total" type="number" readonly value="${Number(steps.total) || 0}">
+          </label>
+        </div>
         ${activity}
       </form>
     </section>
@@ -449,9 +497,6 @@ function reminderFields(item = {}, id = '', formId = '') {
         <label class="field full">Notes
           <input name="notes" value="${esc(item.notes || '')}" placeholder="Notes" maxlength="300">
         </label>
-        <label class="field full">Custom time (overrides Time)
-          <input name="custom_time" type="time">
-        </label>
       </div>
       <div class="rem-options">
         <span class="muted">Choose one or more:</span>
@@ -469,6 +514,9 @@ function reminderFields(item = {}, id = '', formId = '') {
           Remind me one day before, at night (8:00 pm)
         </label>
       </div>
+      <label class="field custom-time">Custom time (overrides Time)
+        <input name="custom_time" type="time">
+      </label>
     </form>`;
 }
 

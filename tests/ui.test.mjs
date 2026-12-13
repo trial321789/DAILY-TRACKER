@@ -178,9 +178,16 @@ test('health view builds slots from the hour window', () => {
   assert.equal(fresh.habits.find((h) => h.key === 'water').target, 27);
   assert.equal(fresh.habits.find((h) => h.key === 'break_count').target, 9);
 
-  // Activity moved to the Workout screen.
+  // Activity moved to the Workout screen; steps are split phone/watch.
   const workout = buildWorkoutView(repo, '2026-12-10');
-  assert.equal(workout.activity.find((a) => a.key === 'steps').value, 5000);
+  assert.equal(workout.steps.total, 5000);
+  assert.equal(workout.steps.phone, 5000);
+  assert.equal(workout.steps.watch, 0);
+
+  repo.setSetting('activity.watch_steps.2026-12-10', '1500');
+  const split = buildWorkoutView(repo, '2026-12-10');
+  assert.equal(split.steps.watch, 1500);
+  assert.equal(split.steps.phone, 3500);
 
   // Timestamped drill-down buttons, toggled individually.
   assert.equal(water.grid.length, 27);
@@ -196,7 +203,7 @@ test('health view builds slots from the hour window', () => {
   assert.equal(breaks.grid[0].time, '9:00 AM');
   assert.equal(breaks.grid[1].time, '10:00 AM');
   assert.equal(breaks.grid[0].sub, '5 min');
-  assert.equal(breaks.hint, '9 am – 6 pm · 5 min break each hour');
+  assert.equal(breaks.hint, '9 am – 6 pm · 5 min break every 1 hour');
 });
 
 test('a section window can be narrowed and custom sections are added', () => {

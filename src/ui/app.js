@@ -31,6 +31,7 @@ import { syncNotifications, sendTestNotification, sendTestAlarm, notificationAct
 import { runUpdateCheck, downloadAndInstallUpdate, APP_VERSION } from '../updater.js';
 import { startVoiceInput } from '../voice.js';
 import { parseVoiceReminder, describeVoiceReminder } from '../domain/voice-input.js';
+import { stepsAvailable, startSteps, readSteps, resetSteps } from '../steps.js';
 import {
   nextStatus, nextNoteStatus, formatTimeRange,
   minutesOfTime, parseTimeRange, statusLabel, progressText
@@ -663,6 +664,42 @@ root.addEventListener('click', async (event) => {
     return;
   }
 
+  if (action === 'steps-auto') {
+    (async () => {
+      try {
+        if (!(await stepsAvailable())) {
+          showError(new Error('This device has no step counter'));
+          return;
+        }
+        await startSteps();
+        const detected = await readSteps();
+        await resetSteps();
+
+        const form = target.closest('form') || root;
+        const phoneInput = form.querySelector('input[name="steps_phone"]');
+        const watchInput = form.querySelector('input[name="steps_watch"]');
+        const totalInput = form.querySelector('input[name="steps_total"]');
+
+        if (phoneInput) {
+          phoneInput.value = String((Number(phoneInput.value) || 0) + detected);
+        }
+        if (totalInput) {
+          totalInput.value = String(
+            (Number(phoneInput && phoneInput.value) || 0) +
+            (Number(watchInput && watchInput.value) || 0)
+          );
+        }
+
+        if (!detected) {
+          showError(new Error('No new steps yet - walk with the phone and tap Auto again'));
+        }
+      } catch (error) {
+        showError(error);
+      }
+    })();
+    return;
+  }
+
   if (action === 'health-edit') {
     const label = target.dataset.label || target.dataset.key || 'this section';
     if (!window.confirm(`Edit the ${label} section?`)) return;
@@ -945,7 +982,15 @@ root.addEventListener('submit', async (event) => {
   if (form.dataset.form === 'health-window-save' || form.dataset.form === 'health-custom-save') {
     const data = new FormData(form);
     const key = form.dataset.key;
-    const window = { start: Number(data.get('start')), end: Number(data.get('end')) };
+    const interval = Math.max(
+      5,
+      (Number(data.get('interval')) || 1) * (data.get('interval_unit') === 'hour' ? 60 : 1)
+    );
+    const window = {
+      start: Number(data.get('start')),
+      end: Number(data.get('end')),
+      interval
+    };
 
     if (form.dataset.form === 'health-window-save') {
       const windows = healthSetting(repo, 'health.windows', {});
@@ -961,7 +1006,7 @@ root.addEventListener('submit', async (event) => {
               title: String(data.get('title') || item.title || 'Custom'),
               start: window.start,
               end: window.end,
-              interval: Number(data.get('interval')) || item.interval || 60
+              interval
             }
           : item
       );
@@ -970,6 +1015,17 @@ root.addEventListener('submit', async (event) => {
       }
     }
 
+    store.set({ healthEdit: null, revision: store.get().revision + 1 });
+    return;
+  }
+
+  if (form.dataset.form === 'health-count-save') {
+    const data = new FormData(form);
+    const counts = healthSetting(repo, 'health.counts', {});
+    counts[form.dataset.key] = Math.max(1, Number(data.get('count')) || 1);
+    if (typeof repo.setSetting === 'function') {
+      repo.setSetting('health.counts', JSON.stringify(counts));
+    }
     store.set({ healthEdit: null, revision: store.get().revision + 1 });
     return;
   }
@@ -986,7 +1042,10 @@ root.addEventListener('submit', async (event) => {
       title,
       start: Number(data.get('start')),
       end: Number(data.get('end')),
-      interval: Number(data.get('interval')) || 60,
+      interval: Math.max(
+        5,
+        (Number(data.get('interval')) || 1) * (data.get('interval_unit') === 'hour' ? 60 : 1)
+      ),
       icon: icons[Math.floor(Math.random() * icons.length)]
     });
     if (typeof repo.setSetting === 'function') {
@@ -1206,13 +1265,19 @@ root.addEventListener('submit', async (event) => {
 
   if (form.dataset.form === 'activity-save') {
     const data = new FormData(form);
+    const phone = Math.max(0, Number(data.get('steps_phone')) || 0);
+    const watch = Math.max(0, Number(data.get('steps_watch')) || 0);
     const values = {
-      steps: Number(data.get('steps')) || 0,
+      steps: phone + watch,
       cycling_m: Number(data.get('cycling_m')) || 0,
       skipping: Number(data.get('skipping')) || 0
     };
     try {
       clearError();
+      // The database keeps the total; the phone/watch split is UI state.
+      if (typeof repo.setSetting === 'function') {
+        repo.setSetting(`activity.watch_steps.${route.date}`, String(watch));
+      }
       await repo.saveHealth(route.date, values);
       store.set({ revision: store.get().revision + 1 });
     } catch (error) {
@@ -1303,6 +1368,19 @@ root.addEventListener('submit', async (event) => {
       showError(error);
     }
   }
+});
+
+root.addEventListener('input', (event) => {
+  const target = event.target;
+  if (target.name !== 'steps_phone' && target.name !== 'steps_watch') return;
+
+  const form = target.closest('form');
+  if (!form) return;
+
+  const total = form.querySelector('input[name="steps_total"]');
+  const phone = Number((form.querySelector('input[name="steps_phone"]') || {}).value) || 0;
+  const watch = Number((form.querySelector('input[name="steps_watch"]') || {}).value) || 0;
+  if (total) total.value = String(phone + watch);
 });
 
 root.addEventListener('change', async (event) => {

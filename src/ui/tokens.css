@@ -448,18 +448,30 @@ h2 { font-size: 0.95rem; color: var(--muted); text-transform: uppercase; letter-
 .habit-body { flex: 1; display: flex; flex-direction: column; gap: var(--space-1); }
 .habit-top {
   display: flex;
-  justify-content: space-between;
+  align-items: center;
   flex-wrap: wrap;
+  justify-content: flex-start;
   gap: var(--space-1) var(--space-2);
 }
 
-.habit-title { min-width: 0; overflow-wrap: anywhere; }
+.habit-head-box {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: var(--space-2);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: rgba(148, 163, 184, 0.04);
+}
+
+.habit-title { flex: 1 1 auto; min-width: 0; overflow-wrap: anywhere; }
 
 .habit-right {
   display: inline-flex;
   align-items: center;
   gap: var(--space-1);
   flex: 0 0 auto;
+  margin-left: auto;
 }
 
 .habit-edit {
@@ -498,6 +510,24 @@ h2 { font-size: 0.95rem; color: var(--muted); text-transform: uppercase; letter-
   display: flex;
   flex-wrap: wrap;
   gap: var(--space-2);
+}
+
+.inline-pair {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+}
+
+.inline-pair input { width: 4.5rem; }
+
+.inline-pair select {
+  background: var(--bg);
+  color: var(--text);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  padding: var(--space-1);
+  font: inherit;
+  font-size: 0.8rem;
 }
 
 .habit-custom-add h2 { margin-bottom: var(--space-2); }
@@ -1485,6 +1515,47 @@ h2 { font-size: 0.95rem; color: var(--muted); text-transform: uppercase; letter-
   grid-template-columns: 1fr;
   gap: var(--space-2);
 }
+
+.steps-row {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--space-2);
+}
+
+.steps-field {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  font-size: 0.8rem;
+  color: var(--muted);
+}
+
+.steps-label { display: flex; align-items: center; gap: var(--space-1); }
+
+.steps-auto {
+  background: var(--accent);
+  color: #fff;
+  border: 0;
+  border-radius: 999px;
+  font-size: 0.62rem;
+  font-weight: 700;
+  padding: 2px 8px;
+  cursor: pointer;
+}
+
+.steps-row input {
+  width: 100%;
+  min-width: 0;
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  color: var(--text);
+  padding: var(--space-2);
+  font: inherit;
+  font-size: 0.95rem;
+}
+
+.steps-row input[readonly] { opacity: 0.7; }
 
 /* ── notification status (drawer) ─────────────────────────── */
 .notif-status {

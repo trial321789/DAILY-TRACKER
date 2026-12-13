@@ -149,6 +149,15 @@ function hourLabel(hour) {
   return `${value % 12 || 12} ${value < 12 ? 'am' : 'pm'}`;
 }
 
+function formatInterval(minutes) {
+  const value = Math.max(5, Number(minutes) || 60);
+  if (value >= 60 && value % 60 === 0) {
+    const hours = value / 60;
+    return `${hours} hour${hours === 1 ? '' : 's'}`;
+  }
+  return `${value} min`;
+}
+
 /** Default health window: 9 am to 6 pm. */
 export const HEALTH_WINDOW = Object.freeze({ start: 9, end: 18 });
 
@@ -194,11 +203,11 @@ export function buildHealthView(repo, iso) {
   const custom = readSettingJSON(repo, 'health.custom', []);
 
   const base = [
-    { key: 'water', label: 'Water', icon: ICONS.droplet, value: h.water, target: h.water_target, interval: HEALTH_INTERVALS.water },
-    { key: 'break_count', label: 'Break', icon: ICONS.walk, value: h.break_count, target: h.break_target, interval: HEALTH_INTERVALS.break_count },
-    { key: 'hair', label: 'Hair routine', icon: ICONS.scissors, value: h.hair, target: h.hair_target, fixed: true },
-    { key: 'face', label: 'Skin routine', icon: ICONS.smile, value: h.face, target: h.face_target, fixed: true },
-    { key: 'teeth', label: 'Teeth routine', icon: ICONS.tooth, value: h.teeth, target: h.teeth_target, fixed: true }
+    { key: 'water', label: 'Water', icon: ICONS.droplet, value: h.water, target: h.water_target, kind: 'time', interval: HEALTH_INTERVALS.water },
+    { key: 'break_count', label: 'Break', icon: ICONS.walk, value: h.break_count, target: h.break_target, kind: 'time', interval: HEALTH_INTERVALS.break_count },
+    { key: 'hair', label: 'Hair routine', icon: ICONS.scissors, value: h.hair, target: h.hair_target, kind: 'count' },
+    { key: 'face', label: 'Skin routine', icon: ICONS.smile, value: h.face, target: h.face_target, kind: 'count' },
+    { key: 'teeth', label: 'Teeth routine', icon: ICONS.tooth, value: h.teeth, target: h.teeth_target, kind: 'count' }
   ];
 
   const fromCustom = (Array.isArray(custom) ? custom : []).map((item, index) => ({
@@ -209,44 +218,58 @@ export function buildHealthView(repo, iso) {
     iconKey: String(item.icon || 'leaf'),
     value: 0,
     target: 0,
+    kind: 'time',
     interval: Math.max(5, Number(item.interval) || 60),
     window: clampWindow({ start: item.start, end: item.end }),
     custom: true
   }));
 
-  const habits = [...base.map((habit) => ({ ...habit, window: habit.fixed ? null : clampWindow(windows[habit.key]) })), ...fromCustom]
-    .map((habit) => {
-      const stored = Array.isArray(slots[habit.key]) ? slots[habit.key] : null;
-      const times = habit.fixed ? null : slotMinutes(habit.window, habit.interval);
-      const target = times ? times.length : Math.max(0, Number(habit.target) || 0);
-      const value = Math.max(0, Number(habit.value) || 0);
-      const onSet = new Set(
-        stored || Array.from({ length: Math.min(value, target || value) }, (_, index) => index + 1)
-      );
+  const counts = readSettingJSON(repo, 'health.counts', {});
 
-      const hint = habit.fixed
-        ? ''
-        : habit.custom
-          ? `${hourLabel(habit.window.start)} – ${hourLabel(habit.window.end)} · every ${habit.interval} min`
-          : habit.key === 'water'
-            ? `${hourLabel(habit.window.start)} – ${hourLabel(habit.window.end)} · every ${habit.interval} min`
-            : `${hourLabel(habit.window.start)} – ${hourLabel(habit.window.end)} · 5 min break each hour`;
-
+  const habits = [
+    ...base.map((habit) => {
+      if (habit.kind !== 'time') return habit;
+      const stored = windows[habit.key] || {};
       return {
         ...habit,
-        value: onSet.size,
-        target,
-        pct: pct(onSet.size, target),
-        hint,
-        editable: !habit.fixed,
-        grid: (times || Array.from({ length: target }, (_, index) => null)).map((minutes, index) => ({
-          slot: index + 1,
-          on: onSet.has(index + 1),
-          time: minutes === null ? '' : clockLabel(minutes),
-          sub: habit.key === 'break_count' ? '5 min' : ''
-        }))
+        window: clampWindow(stored),
+        interval: Math.max(5, Number(stored.interval) || habit.interval)
       };
-    });
+    }),
+    ...fromCustom
+  ].map((habit) => {
+    const storedSlots = Array.isArray(slots[habit.key]) ? slots[habit.key] : null;
+    const times = habit.kind === 'time' ? slotMinutes(habit.window, habit.interval) : null;
+    const target = times
+      ? times.length
+      : Math.max(1, Number(counts[habit.key]) || Number(habit.target) || 1);
+    const value = Math.max(0, Number(habit.value) || 0);
+    const onSet = new Set(
+      storedSlots || Array.from({ length: Math.min(value, target || value) }, (_, index) => index + 1)
+    );
+
+    const hint = times
+      ? habit.key === 'break_count'
+        ? `${hourLabel(habit.window.start)} – ${hourLabel(habit.window.end)} · 5 min break every ${formatInterval(habit.interval)}`
+        : `${hourLabel(habit.window.start)} – ${hourLabel(habit.window.end)} · every ${formatInterval(habit.interval)}`
+      : 'Tap each time you do it';
+
+    return {
+      ...habit,
+      value: onSet.size,
+      target,
+      pct: pct(onSet.size, target),
+      hint,
+      editable: true,
+      intervalText: times ? formatInterval(habit.interval) : '',
+      grid: (times || Array.from({ length: target }, (_, index) => null)).map((minutes, index) => ({
+        slot: index + 1,
+        on: onSet.has(index + 1),
+        time: minutes === null ? '' : clockLabel(minutes),
+        sub: habit.key === 'break_count' ? '5 min' : ''
+      }))
+    };
+  });
 
   return {
     date: iso,
@@ -265,6 +288,8 @@ export function buildWorkoutView(repo, iso) {
   const entries = repo.entriesForDate(iso);
   const byTask = new Map(entries.map((entry) => [entry.task_id, entry]));
   const civil = parseISO(iso);
+  // The watch/other split is display state; the database keeps the total.
+  const watchSteps = Math.max(0, Number(readSettingJSON(repo, `activity.watch_steps.${iso}`, 0)) || 0);
 
   // The same workout tasks the To Do list shows, so checking one here
   // or there is the same data.
@@ -306,10 +331,14 @@ export function buildWorkoutView(repo, iso) {
   return {
     date: iso,
     activity: [
-      { key: 'steps', label: 'Steps', value: h.steps },
       { key: 'cycling_m', label: 'Cycling (min)', value: h.cycling_m },
       { key: 'skipping', label: 'Skipping (min)', value: h.skipping }
     ],
+    steps: {
+      phone: Math.max(0, (Number(h.steps) || 0) - watchSteps),
+      watch: watchSteps,
+      total: Math.max(0, Number(h.steps) || 0)
+    },
     groups,
     tasks,
     burned
