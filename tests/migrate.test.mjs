@@ -59,6 +59,33 @@ test('unparseable rows are rejected with the original value', () => {
   assert.equal(aimReject.reason, 'unknown aim_id');
 });
 
+test('duplicate primary keys are merged (last row wins) like the SQL writer', () => {
+  const mini = {
+    sheets: {
+      NUTRITION_SUMMARY: {
+        headers: ['Date', 'Target', 'Food Consumed', 'Food Deficit', 'Workout Burn', 'Total Deficit', 'Status', 'Watch Burn'],
+        rows: [
+          ['01-Oct-2026', 2000, 100, 0, 0, 0, 'x', 0],
+          ['01-Oct-2026', 2300, 900, 0, 0, 0, 'y', 0]
+        ]
+      },
+      FOOD_CALORIES_DB: {
+        headers: ['mealType', 'name', 'category', 'subCategory', '', 'calories', 'protein', 'defaultQty', 'isDefault'],
+        rows: [
+          ['Main', 'Rice', 'Main', '', '', 100, 2, 1, 1],
+          ['Main', 'Rice', 'Main', '', '', 200, 3, 1, 0]
+        ]
+      }
+    }
+  };
+
+  const { tables } = importBundle(mini, { now: NOW });
+  assert.equal(tables.nutrition_days.length, 1);
+  assert.equal(tables.nutrition_days[0].target, 2300);
+  assert.equal(tables.foods.length, 1);
+  assert.equal(tables.foods[0].calories, 200);
+});
+
 test('known data-quality issues surface as warnings', () => {
   const codes = new Map(imported().warnings.map((w) => [w.code, w.count]));
   assert.equal(codes.get('tracker-task-not-in-master'), 1); // archived task

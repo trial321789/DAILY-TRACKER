@@ -405,19 +405,19 @@ function dayNameFor(iso) {
    ──────────────────────────────────────────────────────────────── */
 
 export function importFoods(sheet, ctx, now) {
-  const rows = [];
-  const seen = new Set();
-  if (!sheet) return rows;
+  const byName = new Map();
+  if (!sheet) return [];
 
   sheet.rows.forEach((row, offset) => {
     const rowNumber = offset + 2;
     const name = text(cell(row, 1));
     if (!name) return; // blank or separator row
-    if (seen.has(name)) {
+    if (byName.has(name)) {
       warn(ctx, 'food-duplicate-name', 'FOOD_CALORIES_DB has a duplicate food name; the last row wins.', { row: rowNumber, name });
     }
-    seen.add(name);
-    rows.push({
+    // Same semantics as the migration writer (INSERT OR REPLACE): one row
+    // per primary key, the last occurrence wins.
+    byName.set(name, {
       name,
       meal_types: text(cell(row, 0)),
       category: text(cell(row, 2)),
@@ -430,7 +430,7 @@ export function importFoods(sheet, ctx, now) {
     });
   });
 
-  return rows;
+  return [...byName.values()];
 }
 
 export function importFoodEntries(sheet, ctx, now) {
@@ -482,8 +482,8 @@ export function importFoodEntries(sheet, ctx, now) {
    ──────────────────────────────────────────────────────────────── */
 
 export function importNutrition(sheet, ctx, now) {
-  const rows = [];
-  if (!sheet) return rows;
+  const byDate = new Map();
+  if (!sheet) return [];
 
   sheet.rows.forEach((row, offset) => {
     const rowNumber = offset + 2;
@@ -495,7 +495,11 @@ export function importNutrition(sheet, ctx, now) {
       return;
     }
 
-    rows.push({
+    if (byDate.has(iso)) {
+      warn(ctx, 'nutrition-duplicate-date', 'NUTRITION_SUMMARY has a duplicate date; the last row wins.', { row: rowNumber, date: iso });
+    }
+    // One row per primary key, like the migration writer's INSERT OR REPLACE.
+    byDate.set(iso, {
       date: iso,
       target: num(cell(row, 1), 2300),
       food_consumed: num(cell(row, 2), 0),
@@ -508,7 +512,7 @@ export function importNutrition(sheet, ctx, now) {
     });
   });
 
-  return rows;
+  return [...byDate.values()];
 }
 
 /* ────────────────────────────────────────────────────────────────

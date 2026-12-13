@@ -27,7 +27,7 @@ import { createLegacyRepository } from './legacy-repository.js';
 import { TABLE_ORDER, TABLE_COLUMNS } from '../data/tables.js';
 import { slugifyArea, uniqueSlug } from '../data/ids.js';
 import { applySchema, loadTables, createPersistence, isEmptyDatabase } from '../data/capacitor-sqlite.js';
-import { syncNotifications, sendTestNotification, notificationActionPatch } from '../notifications.js';
+import { syncNotifications, sendTestNotification, sendTestAlarm, notificationActionPatch } from '../notifications.js';
 import { runUpdateCheck, downloadAndInstallUpdate, APP_VERSION } from '../updater.js';
 import {
   nextStatus, nextNoteStatus, formatTimeRange,
@@ -207,10 +207,7 @@ async function boot() {
 
   // Every launch checks for a newer APK (native only); the popup asks
   // before anything is downloaded.
-  runUpdateCheck({
-    onStatus: (status) => store.set({ updateStatus: status }),
-    onUpdateAvailable: (remote) => store.set({ updateAvailable: remote })
-  });
+  checkUpdates();
 }
 
 /* ── notifications ───────────────────────────────────────────── */
@@ -269,6 +266,29 @@ function navigate(patch) {
   const route = { ...store.get().route, ...patch };
   if (sameRoute(route, store.get().route)) return;
   window.location.hash = toHash(route);
+}
+
+let updateRetries = 0;
+
+/**
+ * Check for a newer APK and show the popup when one exists. A launch
+ * before the network is ready retries a few times so the popup really
+ * does come up on its own.
+ */
+function checkUpdates({ retry = true } = {}) {
+  runUpdateCheck({
+    onStatus: (status) => store.set({ updateStatus: status }),
+    onUpdateAvailable: (remote) => store.set({ updateAvailable: remote })
+  }).then((result) => {
+    if (result && !result.error) {
+      updateRetries = 0;
+      return;
+    }
+    if (retry && updateRetries < 3) {
+      updateRetries++;
+      setTimeout(() => checkUpdates({ retry }), 15000);
+    }
+  });
 }
 
 /** Minutes since midnight -> "HH:mm" (wrapping). */
@@ -404,6 +424,26 @@ root.addEventListener('click', async (event) => {
     return;
   }
 
+  if (action === 'test-alarm') {
+    sendTestAlarm()
+      .then((result) => {
+        if (result.skipped === 'permission') {
+          store.set({
+            notifStatus: {
+              ok: false,
+              message: 'permission denied - allow notifications in Android settings'
+            }
+          });
+        } else if (result.scheduled) {
+          store.set({ notifStatus: { ok: true, message: 'test alarm in 10 s' } });
+        }
+      })
+      .catch((error) =>
+        store.set({ notifStatus: { ok: false, message: String(error.message || error) } })
+      );
+    return;
+  }
+
   if (action === 'toggle-theme') {
     const theme = store.get().theme === 'light' ? 'dark' : 'light';
     document.documentElement.dataset.theme = theme;
@@ -414,10 +454,7 @@ root.addEventListener('click', async (event) => {
 
   if (action === 'check-updates') {
     store.set({ updateStatus: { ok: true, message: 'checking…' } });
-    runUpdateCheck({
-      onStatus: (status) => store.set({ updateStatus: status }),
-      onUpdateAvailable: (remote) => store.set({ updateAvailable: remote })
-    });
+    checkUpdates({ retry: false });
     return;
   }
 

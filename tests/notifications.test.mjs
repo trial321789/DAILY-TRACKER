@@ -8,7 +8,9 @@ import {
   cleanupAt,
   NIGHTLY_ID,
   NOTIFICATION_TIMES,
-  CANCEL_AFTER_MINUTES
+  CANCEL_AFTER_MINUTES,
+  SHORT_CANCEL_MINUTES,
+  LEAD_MINUTES
 } from '../src/notifications.js';
 
 // Local time on purpose: the plan works in device time.
@@ -34,6 +36,12 @@ const tables = {
 const plan = buildNotificationPlan(tables, NOW);
 const find = (predicate) => plan.find(predicate);
 
+/** Clock of an event minus the notification lead. */
+const before = (hour, minute) => {
+  const date = new Date(2026, 0, 1, hour, minute - LEAD_MINUTES, 0, 0);
+  return { hours: date.getHours(), minutes: date.getMinutes() };
+};
+
 test('plan is sorted, capped and has unique ids', () => {
   assert.ok(plan.length > 0 && plan.length <= 200);
   for (let i = 1; i < plan.length; i++) {
@@ -44,15 +52,36 @@ test('plan is sorted, capped and has unique ids', () => {
 
 test('nightly check-in is a one-shot alarm for each coming day', () => {
   const nightly = plan.filter((p) => p.extra.type === 'nightly');
+  const expected = before(NOTIFICATION_TIMES.nightly.hour, NOTIFICATION_TIMES.nightly.minute);
   assert.equal(nightly.length, 7);
-  assert.equal(nightly[0].schedule.at.getHours(), NOTIFICATION_TIMES.nightly.hour);
-  assert.equal(nightly[0].schedule.at.getMinutes(), NOTIFICATION_TIMES.nightly.minute);
+  assert.equal(nightly[0].schedule.at.getHours(), expected.hours);
+  assert.equal(nightly[0].schedule.at.getMinutes(), expected.minutes);
   assert.equal(nightly[0].schedule.every, undefined, 'never repeating');
 
   // Rescheduling a minute later must not push the alarm a day forward.
   const later = buildNotificationPlan(tables, new Date(NOW.getTime() + 60000));
   const laterNightly = later.find((p) => p.extra.type === 'nightly');
   assert.equal(laterNightly.schedule.at.getTime(), nightly[0].schedule.at.getTime());
+});
+
+test('water and break are separate nudges two minutes early, with the time shown', () => {
+  const water = plan.filter((p) => p.extra.type === 'water');
+  const breaks = plan.filter((p) => p.extra.type === 'break');
+
+  assert.ok(water.length > 0);
+  assert.equal(water.length, breaks.length);
+  assert.equal(new Set([...water, ...breaks].map((p) => p.id)).size, water.length + breaks.length);
+
+  const first = water[0];
+  // NOW is 12:00, so the first surviving slot is 13:00, nudged at 12:58.
+  assert.match(first.body, /^\d\d:00 · Drink water/);
+  assert.equal(first.schedule.at.getMinutes(), 60 - LEAD_MINUTES);
+  assert.equal(first.extra.autoCancelMin, SHORT_CANCEL_MINUTES);
+
+  const firstBreak = breaks[0];
+  assert.match(firstBreak.title, /Break/);
+  assert.match(firstBreak.body, /^\d\d:00 · Take a 5 minute break/);
+  assert.equal(firstBreak.extra.autoCancelMin, SHORT_CANCEL_MINUTES);
 });
 
 test('visible tasks become notifications at their planned time', () => {
@@ -71,8 +100,9 @@ test('visible tasks become notifications at their planned time', () => {
     (p) => p.extra.type === 'task' && p.extra.id === 't1' && p.extra.date === iso
   );
   assert.ok(future);
-  assert.equal(future.schedule.at.getHours(), 14);
-  assert.equal(future.schedule.at.getMinutes(), 0);
+  const planned = before(14, 0);
+  assert.equal(future.schedule.at.getHours(), planned.hours);
+  assert.equal(future.schedule.at.getMinutes(), planned.minutes);
 
   // Done today, so no alarm today (tomorrow still gets one).
   assert.equal(
@@ -89,8 +119,9 @@ test('calendar reminders fire at time minus remind_min and skip the past', () =>
   assert.equal(meeting.schedule.at.getFullYear(), 2026);
   assert.equal(meeting.schedule.at.getMonth(), 11);
   assert.equal(meeting.schedule.at.getDate(), 20);
-  assert.equal(meeting.schedule.at.getHours(), 18);
-  assert.equal(meeting.schedule.at.getMinutes(), 15);
+  const meetingAt = before(18, 15);
+  assert.equal(meeting.schedule.at.getHours(), meetingAt.hours);
+  assert.equal(meeting.schedule.at.getMinutes(), meetingAt.minutes);
 
   assert.equal(find((p) => p.extra.id === 'cal_2'), undefined);
 });
@@ -101,14 +132,17 @@ test('yearly items resolve to the next occurrence', () => {
   assert.equal(years.schedule.at.getFullYear(), 2026);
   assert.equal(years.schedule.at.getMonth(), 11);
   assert.equal(years.schedule.at.getDate(), 31);
-  assert.equal(years.schedule.at.getHours(), 10);
+  assert.equal(years.schedule.at.getHours(), before(10, 0).hours);
 });
 
 test('countdowns nudge on the deadline and completed ones stay quiet', () => {
   const exam = find((p) => p.extra.id === 'c1');
   assert.ok(exam);
   assert.equal(exam.schedule.at.getDate(), 15);
-  assert.equal(exam.schedule.at.getHours(), NOTIFICATION_TIMES.countdown.hour);
+  assert.equal(
+    exam.schedule.at.getHours(),
+    before(NOTIFICATION_TIMES.countdown.hour, NOTIFICATION_TIMES.countdown.minute).hours
+  );
   assert.match(exam.body, /5 days left/);
 
   assert.equal(find((p) => p.extra.id === 'c2'), undefined);
@@ -118,12 +152,18 @@ test('work days get a morning plan and an evening report reminder', () => {
   const morning = find((p) => p.extra.id === 'w1' && p.title.includes('work plan'));
   assert.ok(morning);
   assert.equal(morning.schedule.at.getDate(), 12);
-  assert.equal(morning.schedule.at.getHours(), NOTIFICATION_TIMES.workMorning.hour);
+  assert.equal(
+    morning.schedule.at.getHours(),
+    before(NOTIFICATION_TIMES.workMorning.hour, NOTIFICATION_TIMES.workMorning.minute).hours
+  );
   assert.match(morning.body, /SAMPLE ×2/);
 
   const evening = find((p) => p.extra.id === 'w1' && p.title.includes('work report'));
   assert.ok(evening);
-  assert.equal(evening.schedule.at.getHours(), NOTIFICATION_TIMES.workEvening.hour);
+  assert.equal(
+    evening.schedule.at.getHours(),
+    before(NOTIFICATION_TIMES.workEvening.hour, NOTIFICATION_TIMES.workEvening.minute).hours
+  );
 
   // w2 already has the actual report, so no evening nudge; w3 is in the past.
   assert.ok(find((p) => p.extra.id === 'w2' && p.title.includes('work plan')));
@@ -156,11 +196,15 @@ test('yes/no taps map to data updates without opening the app', () => {
   assert.equal(notificationActionPatch('tap', { type: 'task', id: 't1' }), null);
 });
 
-test('cleanup fires 15 minutes after the notification time', () => {
+test('cleanup fires after the notification time (5 min for water, 15 otherwise)', () => {
   const at = new Date(2026, 11, 10, 9, 0, 0);
   assert.equal(
     cleanupAt({ schedule: { at } }),
     at.getTime() + CANCEL_AFTER_MINUTES * 60000
+  );
+  assert.equal(
+    cleanupAt({ schedule: { at }, extra: { autoCancelMin: SHORT_CANCEL_MINUTES } }),
+    at.getTime() + SHORT_CANCEL_MINUTES * 60000
   );
   assert.equal(cleanupAt({}), 0);
 });

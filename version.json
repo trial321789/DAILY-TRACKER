@@ -1,6 +1,6 @@
 {
-  "versionCode": 9,
-  "versionName": "1.8",
+  "versionCode": 10,
+  "versionName": "1.9",
   "apkUrl": "https://github.com/trial321789/DAILY-TRACKER/releases/latest/download/lifeos.apk",
-  "notes": "First launch now seeds your migrated Google Sheet data. Also: Notification Yes/No updates the app without opening it, unanswered notifications disappear after 15 minutes, update available popup"
+  "notes": "Fix: first-launch seed no longer fails with SQLITE_CONSTRAINT (duplicate nutrition date). Notifications: 2 minutes before each event, separate water and break nudges with the time, auto-vanish after 5 minutes, test alarm in the menu. Update popup appears automatically (with retry)."
 }

@@ -22,9 +22,18 @@ export const NIGHTLY_ID = 1;
 /** A shown notification is removed after this long without a response. */
 export const CANCEL_AFTER_MINUTES = 15;
 
+/** Water / break nudges vanish sooner - they are only useful right now. */
+export const SHORT_CANCEL_MINUTES = 5;
+
+/** Every notification fires this many minutes before its event. */
+export const LEAD_MINUTES = 2;
+
 const NIGHTLY_DAYS = 7;
-const HEALTH_BASE = 100;
+const WATER_BASE = 100;
+const BREAK_BASE = 200;
 const HEALTH_DAYS = 3;
+const HEALTH_HOURS = 10; // 9 am to 6 pm, one slot per hour
+const ALARM_ID = 500;
 const CALENDAR_BASE = 1000;
 const COUNTDOWN_BASE = 2000;
 const WORK_MORNING_BASE = 3000;
@@ -91,13 +100,16 @@ function midnight(date) {
 export function buildNotificationPlan(tables, now = new Date()) {
   const plan = [];
   const add = (id, title, body, at, extra) => {
-    if (!at || at.getTime() <= now.getTime()) return;
+    if (!at) return;
+    // Nudge a couple of minutes before the event itself.
+    const fireAt = new Date(at.getTime() - LEAD_MINUTES * 60000);
+    if (fireAt.getTime() <= now.getTime()) return;
     plan.push({
       id,
       title,
       body,
       actionTypeId: ACTION_TYPE,
-      schedule: { at, allowWhileIdle: true },
+      schedule: { at: fireAt, allowWhileIdle: true },
       extra
     });
   };
@@ -126,18 +138,28 @@ export function buildNotificationPlan(tables, now = new Date()) {
     );
   }
 
-  // Health hours, 9 am – 6 pm, with Yes/No actions.
+  // Health hours, 9 am – 6 pm. Water and break are separate nudges,
+  // each naming its time and vanishing after a few minutes.
   for (let offset = 0; offset < HEALTH_DAYS; offset++) {
+    const iso = dateKey(dayAt(offset, 0));
     for (let hour = 9; hour <= 18; hour++) {
-      const index = offset * 10 + (hour - 9);
+      const index = offset * HEALTH_HOURS + (hour - 9);
+      const slot = `${String(hour).padStart(2, '0')}:00`;
+
       add(
-        HEALTH_BASE + index,
-        hour === 18 ? 'Water' : 'Water + break',
-        hour === 18
-          ? 'Drink water. Tap Yes when done.'
-          : 'Drink water · 5 min break. Tap Yes when done.',
+        WATER_BASE + index,
+        '💧 Water',
+        `${slot} · Drink water. Tap Yes when done.`,
         dayAt(offset, hour),
-        { type: 'water', date: dateKey(dayAt(offset, 0)), slot: index + 1 }
+        { type: 'water', date: iso, slot: index + 1, autoCancelMin: SHORT_CANCEL_MINUTES }
+      );
+
+      add(
+        BREAK_BASE + index,
+        '🧘 Break',
+        `${slot} · Take a 5 minute break.`,
+        dayAt(offset, hour),
+        { type: 'break', date: iso, slot: index + 1, autoCancelMin: SHORT_CANCEL_MINUTES }
       );
     }
   }
@@ -260,10 +282,13 @@ export function notificationActionPatch(actionId, extra = {}) {
   return null;
 }
 
-/** When a shown notification should be removed (its time + 15 min). */
+/** When a shown notification should be removed (its time + auto-cancel). */
 export function cleanupAt(entry) {
   const at = entry && entry.schedule && entry.schedule.at;
-  return at ? at.getTime() + CANCEL_AFTER_MINUTES * 60000 : 0;
+  if (!at) return 0;
+  const minutes =
+    Number(entry.extra && entry.extra.autoCancelMin) || CANCEL_AFTER_MINUTES;
+  return at.getTime() + minutes * 60000;
 }
 
 /* ── native side ──────────────────────────────────────────────── */
@@ -279,8 +304,10 @@ function isNative() {
 function owned(id) {
   return (
     id === TEST_ID ||
+    id === ALARM_ID ||
     (id >= NIGHTLY_ID && id < NIGHTLY_ID + NIGHTLY_DAYS) ||
-    (id >= HEALTH_BASE && id < HEALTH_BASE + HEALTH_DAYS * 10) ||
+    (id >= WATER_BASE && id < WATER_BASE + HEALTH_DAYS * HEALTH_HOURS) ||
+    (id >= BREAK_BASE && id < BREAK_BASE + HEALTH_DAYS * HEALTH_HOURS) ||
     (id >= CALENDAR_BASE && id < ID_LIMIT)
   );
 }
@@ -453,6 +480,52 @@ export async function sendTestNotification() {
       }
     ]
   });
+
+  return { scheduled: 1 };
+}
+
+/**
+ * Test alarm: rings in 10 seconds, over the lock screen when Android
+ * allows it, and vanishes after 5 minutes. Reminders, aims and special
+ * events will ring through the same path later.
+ */
+export async function sendTestAlarm() {
+  if (!isNative()) return { skipped: 'not-native' };
+
+  const { LocalNotifications } = await import('@capacitor/local-notifications');
+  let permission = await LocalNotifications.checkPermissions();
+  if (permission.display !== 'granted') {
+    permission = await LocalNotifications.requestPermissions();
+  }
+  if (permission.display !== 'granted') return { skipped: 'permission' };
+
+  const at = new Date(Date.now() + 10000);
+
+  await ensureActionTypes(LocalNotifications);
+  await LocalNotifications.schedule({
+    notifications: [
+      {
+        id: ALARM_ID,
+        title: '⏰ Alarm',
+        body: 'Test alarm. Reminders, aims and special events will ring like this.',
+        actionTypeId: ACTION_TYPE,
+        schedule: { at, allowWhileIdle: true },
+        fullScreenIntent: true,
+        extra: { type: 'alarm', autoCancelMin: SHORT_CANCEL_MINUTES }
+      }
+    ]
+  });
+
+  // Vanishes even if the app is closed when it rings.
+  try {
+    const { registerPlugin } = await import('@capacitor/core');
+    const NotificationCleanup = registerPlugin('NotificationCleanup');
+    await NotificationCleanup.schedule({
+      items: [{ id: ALARM_ID, at: at.getTime() + SHORT_CANCEL_MINUTES * 60000 }]
+    });
+  } catch (_) {
+    // Older build without the cleanup plugin.
+  }
 
   return { scheduled: 1 };
 }

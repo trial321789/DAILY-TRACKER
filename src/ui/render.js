@@ -147,6 +147,9 @@ export function renderTabs(
         <button class="drawer-btn" data-action="test-notification">Send test notification</button>
         <p class="muted">Notifications include Yes/No buttons. Allow notifications (and “Alarms &amp; reminders”) when Android asks.</p>
 
+        <button class="drawer-btn" data-action="test-alarm">Test alarm</button>
+        <p class="muted">Rings in 10 seconds. Reminders, aims and special events will use the same alarm later.</p>
+
         <button class="drawer-btn" data-action="toggle-theme">${theme === 'light' ? 'Switch to dark mode' : 'Switch to light mode'}</button>
         <p class="muted">Version ${esc(appVersion || 'dev')}</p>
       </details>

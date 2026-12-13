@@ -191,11 +191,15 @@ only updates data — it never navigates the app: Yes on a water nudge adds
 a drink, Yes/No on a task reminder saves that status, and anything else
 is just dismissed. When the app was not in front, `AppControl` sends the
 task back to the background once the change is saved, so the tap stays an
-update instead of an app session. A shown notification is cancelled 15
-minutes after it fires if it was not answered (native cleanup alarms, so
-it works while the app is closed). Settings in the drawer shows the
-schedule status (YES/NO + count, plus "exact alarms off" when Android
-withholds exact timing) and has a **Send test notification** button.
+update instead of an app session. Every nudge fires **2 minutes before**
+its event. Water and break are separate notifications (the water body
+names the time) and vanish after **5 minutes**; everything else is
+cancelled 15 minutes after it fires if it was not answered (native
+cleanup alarms, so it works while the app is closed). Settings in the
+drawer shows the schedule status (YES/NO + count, plus "exact alarms off"
+when Android withholds exact timing), has a **Send test notification**
+button and a **Test alarm** button (an alarm for reminders, aims and
+special events will use the same path later).
 
 Permissions and the exact-alarm receivers come from the plugin manifest;
 Android 13+ asks for notification permission on first schedule, and
