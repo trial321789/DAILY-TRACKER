@@ -30,6 +30,7 @@ public class AlarmPlugin extends Plugin {
         Intent intent = new Intent(getContext(), AlarmReceiver.class);
         intent.putExtra(AlarmReceiver.EXTRA_TITLE, call.getString("title", "Alarm"));
         intent.putExtra(AlarmReceiver.EXTRA_BODY, call.getString("body", ""));
+        intent.putExtra(AlarmReceiver.EXTRA_AT, at);
 
         int flags = PendingIntent.FLAG_UPDATE_CURRENT;
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {

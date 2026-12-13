@@ -347,7 +347,7 @@ test('work view reads and writes the daily report', () => {
   assert.deepEqual(after.monthProgress, { done: 1, total: 1 });
 });
 
-test('master view groups tasks and lists events', () => {
+test('master view groups tasks without the old events list', () => {
   const { repo } = demo();
   const view = buildMasterView(repo);
 
@@ -356,7 +356,7 @@ test('master view groups tasks and lists events', () => {
   assert.equal(view.tasks[0].area, 'Wake up', 'earliest time first');
   assert.equal(view.alternateOptions.length, view.tasks.length);
   assert.equal(view.canEditTasks, true);
-  assert.ok(Array.isArray(view.events));
+  assert.equal(view.events, undefined);
 
   const first = view.tasks[0];
   repo.saveTask({ id: first.id, area: first.area, planned_time: '07:45' });
@@ -434,7 +434,7 @@ test('work and master screens render their editors', () => {
     { tab: 'master', date: '2026-12-10' }
   );
   assert.match(master, /data-form="task-save"/);
-  assert.match(master, /data-form="calendar-save"/);
+  assert.doesNotMatch(master, /data-form="calendar-save"/);
   assert.match(master, /New task/);
 });
 

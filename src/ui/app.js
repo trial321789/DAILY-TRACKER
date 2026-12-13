@@ -251,6 +251,10 @@ function scheduleNotificationSync(delay = 1500) {
 
 function render(state) {
   if (!state.ready) return;
+  // The page behind the drawer and the popups must not scroll.
+  const locked = Boolean(state.menuOpen || state.updateAvailable || state.updateProgress);
+  document.documentElement.classList.toggle('locked', locked);
+
   const routeView = buildRouteView(state.repo, state.route);
   root.innerHTML = renderApp(routeView, state.route, {
     menuOpen: state.menuOpen,
@@ -555,35 +559,10 @@ root.addEventListener('click', async (event) => {
   }
 
   if (action === 'health-slot') {
-    const { key, slot } = target.dataset;
-    const { repo, route } = store.get();
-    const settingKey = `health.slots.${route.date}`;
-
-    let slots = {};
-    try {
-      const raw = typeof repo.setting === 'function' ? repo.setting(settingKey, '') : '';
-      slots = raw ? JSON.parse(raw) : {};
-    } catch (_) {
-      slots = {};
-    }
-
-    // Individual buttons: toggle exactly this slot, gaps allowed.
-    const set = new Set(Array.isArray(slots[key]) ? slots[key] : []);
-    const index = Number(slot);
-    if (set.has(index)) set.delete(index);
-    else set.add(index);
-    slots[key] = [...set].sort((a, b) => a - b);
-
-    try {
-      clearError();
-      if (typeof repo.setSetting === 'function') {
-        repo.setSetting(settingKey, JSON.stringify(slots));
-      }
-      await repo.saveHealth(route.date, { [key]: slots[key].length });
-      store.set({ revision: store.get().revision + 1 });
-    } catch (error) {
-      showError(error);
-    }
+    // Pointer taps and drags are committed by the pointer handlers
+    // below; this path is only for keyboard activation.
+    if (event.detail !== 0) return;
+    applyHealthRange(target, Number(target.dataset.slot), Number(target.dataset.slot));
     return;
   }
 
@@ -671,6 +650,124 @@ root.addEventListener('click', async (event) => {
       showError(error);
     }
   }
+});
+
+/* ── health slot range picker ───────────────────────────────── */
+/*
+ * Tap toggles one slot. Drag (or "hover with the mouse held"), calendar
+ * style, previews the whole range: the anchor decides whether the range
+ * turns on or off, and the slots in between get a partial highlight.
+ * Releasing writes the range in one go.
+ */
+
+let healthDrag = null;
+
+function healthSlotButtons(container) {
+  return [...container.querySelectorAll('[data-action="health-slot"]')];
+}
+
+function paintHealthDrag() {
+  if (!healthDrag) return;
+  const { container, anchor, current } = healthDrag;
+  const low = Math.min(anchor, current);
+  const high = Math.max(anchor, current);
+  const anchorButton = container.querySelector(`[data-slot="${anchor}"]`);
+  const turningOn = !anchorButton || anchorButton.getAttribute('aria-pressed') !== 'true';
+
+  for (const button of healthSlotButtons(container)) {
+    const slot = Number(button.dataset.slot);
+    const inside = slot >= low && slot <= high;
+    button.classList.toggle('range-preview', inside);
+    button.classList.toggle('range-on', inside && turningOn);
+    button.classList.toggle('range-off', inside && !turningOn);
+  }
+}
+
+function clearHealthDragPaint() {
+  if (!healthDrag) return;
+  for (const button of healthSlotButtons(healthDrag.container)) {
+    button.classList.remove('range-preview', 'range-on', 'range-off');
+  }
+}
+
+async function applyHealthRange(anchorButton, from, to) {
+  if (!anchorButton) return;
+
+  const { key } = anchorButton.dataset;
+  const { repo, route } = store.get();
+  const settingKey = `health.slots.${route.date}`;
+
+  let slots = {};
+  try {
+    const raw = typeof repo.setting === 'function' ? repo.setting(settingKey, '') : '';
+    slots = raw ? JSON.parse(raw) : {};
+  } catch (_) {
+    slots = {};
+  }
+
+  const turningOn = anchorButton.getAttribute('aria-pressed') !== 'true';
+  const set = new Set(Array.isArray(slots[key]) ? slots[key] : []);
+  const low = Math.min(from, to);
+  const high = Math.max(from, to);
+  for (let slot = low; slot <= high; slot++) {
+    if (turningOn) set.add(slot);
+    else set.delete(slot);
+  }
+  slots[key] = [...set].sort((a, b) => a - b);
+
+  try {
+    clearError();
+    if (typeof repo.setSetting === 'function') {
+      repo.setSetting(settingKey, JSON.stringify(slots));
+    }
+    await repo.saveHealth(route.date, { [key]: slots[key].length });
+    store.set({ revision: store.get().revision + 1 });
+  } catch (error) {
+    showError(error);
+  }
+}
+
+root.addEventListener('pointerdown', (event) => {
+  const target = event.target.closest('[data-action="health-slot"]');
+  if (!target) return;
+  if (event.pointerType === 'mouse' && event.button !== 0) return;
+
+  healthDrag = {
+    key: target.dataset.key,
+    anchor: Number(target.dataset.slot),
+    current: Number(target.dataset.slot),
+    container: target.closest('.health-grid')
+  };
+  paintHealthDrag();
+});
+
+root.addEventListener('pointerover', (event) => {
+  if (!healthDrag) return;
+  const target = event.target.closest('[data-action="health-slot"]');
+  if (!target) return;
+  if (target.dataset.key !== healthDrag.key) return;
+  if (target.closest('.health-grid') !== healthDrag.container) return;
+
+  const slot = Number(target.dataset.slot);
+  if (slot === healthDrag.current) return;
+  healthDrag.current = slot;
+  paintHealthDrag();
+});
+
+window.addEventListener('pointerup', () => {
+  if (!healthDrag) return;
+  const drag = healthDrag;
+  healthDrag = null;
+  clearHealthDragPaint();
+
+  const anchorButton = drag.container.querySelector(`[data-slot="${drag.anchor}"]`);
+  applyHealthRange(anchorButton, drag.anchor, drag.current);
+});
+
+window.addEventListener('pointercancel', () => {
+  if (!healthDrag) return;
+  clearHealthDragPaint();
+  healthDrag = null;
 });
 
 root.addEventListener('submit', async (event) => {

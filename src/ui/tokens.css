@@ -74,6 +74,9 @@ html, body {
 
 body { min-height: 100dvh; }
 
+/* The page behind the drawer / popup must not scroll. */
+html.locked, html.locked body { overflow: hidden; }
+
 h1, h2 { margin: 0; font-weight: 700; }
 h1 { font-size: 1.1rem; letter-spacing: 0.04em; }
 h2 { font-size: 0.95rem; color: var(--muted); text-transform: uppercase; letter-spacing: 0.05em; }
@@ -937,12 +940,39 @@ h2 { font-size: 0.95rem; color: var(--muted); text-transform: uppercase; letter-
   font: inherit;
   font-size: 0.68rem;
   cursor: pointer;
+  user-select: none;
+  -webkit-user-select: none;
+  transition: background 0.15s ease, border-color 0.15s ease,
+              box-shadow 0.15s ease, transform 0.15s ease;
+}
+
+.health-slot:hover {
+  transform: translateY(-1px);
+  box-shadow: 0 0 0 1px var(--accent), 0 6px 14px rgba(0, 0, 0, 0.35);
 }
 
 .health-slot.on {
   background: rgba(74, 222, 128, 0.15);
   border-color: var(--yes);
   color: var(--yes);
+}
+
+/* Drag / hover preview: the range that one release will apply. */
+.health-slot.range-preview {
+  outline: 1px dashed currentColor;
+  outline-offset: -3px;
+}
+
+.health-slot.range-on {
+  background: rgba(74, 222, 128, 0.3);
+  border-color: var(--yes);
+  color: var(--yes);
+}
+
+.health-slot.range-off {
+  background: rgba(248, 113, 113, 0.3);
+  border-color: var(--no);
+  color: var(--no);
 }
 
 .slot-time { font-weight: 700; font-variant-numeric: tabular-nums; }
@@ -1197,6 +1227,35 @@ h2 { font-size: 0.95rem; color: var(--muted); text-transform: uppercase; letter-
 .setting-value { color: var(--muted); text-align: right; }
 .setting-value.yes { color: var(--yes); }
 .setting-value.no { color: var(--no); }
+
+.setting-row.version-row {
+  margin-top: var(--space-2);
+  padding-top: var(--space-2);
+  border-top: 1px solid var(--border);
+  font-weight: 600;
+}
+
+.setting-group {
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  padding: var(--space-2);
+  margin-top: var(--space-2);
+}
+
+.setting-summary {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  font-size: 0.82rem;
+  font-weight: 600;
+  cursor: pointer;
+  list-style: none;
+}
+
+.setting-summary::-webkit-details-marker { display: none; }
+
+.setting-group .drawer-btn { margin-top: var(--space-1); }
+.setting-group .muted { font-size: 0.72rem; }
 
 .drawer-btn {
   width: 100%;

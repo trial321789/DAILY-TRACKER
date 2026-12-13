@@ -529,7 +529,6 @@ export function buildWorkView(repo, iso) {
 
 export function buildMasterView(repo) {
   const tasks = typeof repo.tasks === 'function' ? repo.tasks() : [];
-  const events = typeof repo.calendarItems === 'function' ? repo.calendarItems() : [];
 
   const rows = tasks
     .map((task) => {
@@ -557,20 +556,7 @@ export function buildMasterView(repo) {
       tasks: rows.filter((task) => sectionOf(task.minutes) === section.key)
     })),
     alternateOptions: rows.map((task) => ({ id: task.id, area: task.area })),
-    canEditTasks: typeof repo.saveTask === 'function',
-    canEditEvents: typeof repo.saveCalendarItem === 'function',
-    events: events
-      .map((item) => ({
-        ...item,
-        icon: REMINDER_ICONS[item.type] || ICONS.clock,
-        timeValue: parseTimeRange(item.time).start
-      }))
-      .sort(
-        (a, b) =>
-          (a.date || '9999-99-99').localeCompare(b.date || '9999-99-99') ||
-          (a.time || '').localeCompare(b.time || '') ||
-          String(a.title || '').localeCompare(String(b.title || ''))
-      )
+    canEditTasks: typeof repo.saveTask === 'function'
   };
 }
 

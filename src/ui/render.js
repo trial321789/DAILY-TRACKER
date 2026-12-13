@@ -87,12 +87,10 @@ export function renderTabs(
   } = {}
 ) {
   const active = tabs.find((tab) => tab.active);
-  const notifLine = notifStatus
-    ? `${notifStatus.ok ? 'YES' : 'NO'} · ${esc(notifStatus.message)}`
-    : 'not checked yet';
-  const updateLine = updateStatus
-    ? `${updateStatus.ok ? 'YES' : 'NO'} · ${esc(updateStatus.message)}`
-    : 'checked at every launch';
+  const notifLine = notifStatus ? esc(notifStatus.message) : 'not checked yet';
+  const updateLine = updateStatus ? esc(updateStatus.message) : 'checked at every launch';
+  const notifClass = notifStatus ? (notifStatus.ok ? 'yes' : 'no') : '';
+  const updateClass = updateStatus ? (updateStatus.ok ? 'yes' : 'no') : '';
 
   return `
     <header class="appbar">
@@ -134,24 +132,29 @@ export function renderTabs(
 
         <div class="setting-row">
           <span>Notifications</span>
-          <span class="setting-value ${notifStatus ? (notifStatus.ok ? 'yes' : 'no') : ''}">${notifLine}</span>
+          <span class="setting-value ${notifClass}">${notifLine}</span>
         </div>
         <div class="setting-row">
           <span>Update</span>
-          <span class="setting-value ${updateStatus ? (updateStatus.ok ? 'yes' : 'no') : ''}">${updateLine}</span>
+          <span class="setting-value ${updateClass}">${updateLine}</span>
         </div>
 
         <button class="drawer-btn" data-action="check-updates">Check for updates</button>
-        <p class="muted">Updates install directly in the app. Android asks you to confirm the install — allow “Install unknown apps” for Daily Tracker when it asks.</p>
+        <p class="muted">Updates install directly in the app. Android asks you to confirm the install.</p>
 
-        <button class="drawer-btn" data-action="test-notification">Send test notification</button>
-        <p class="muted">Notifications include Yes/No buttons. Allow notifications (and “Alarms &amp; reminders”) when Android asks.</p>
-
-        <button class="drawer-btn" data-action="test-alarm">Test alarm</button>
-        <p class="muted">Rings in 10 seconds. Reminders, aims and special events will use the same alarm later.</p>
+        <details class="setting-group">
+          <summary class="setting-summary">${ICONS.clock}<span>Test</span></summary>
+          <button class="drawer-btn" data-action="test-alarm">Alarm</button>
+          <button class="drawer-btn" data-action="test-notification">Notification</button>
+          <p class="muted">Alarm opens the ringing screen in 10 s; notification arrives in 5 s with Yes/No buttons.</p>
+        </details>
 
         <button class="drawer-btn" data-action="toggle-theme">${theme === 'light' ? 'Switch to dark mode' : 'Switch to light mode'}</button>
-        <p class="muted">Version ${esc(appVersion || 'dev')}</p>
+
+        <div class="setting-row version-row">
+          <span>Version</span>
+          <span class="setting-value">${esc(appVersion || 'dev')}</span>
+        </div>
       </details>
     </aside>`;
 }
@@ -810,58 +813,11 @@ export function renderMaster(view) {
     )
     .join('');
 
-  const eventForm = (item = {}) => `
-    <form class="master-row event-row" data-form="calendar-save"
-          ${item.id ? `data-id="${esc(item.id)}"` : ''}>
-      <div class="master-line">
-        <input class="grow" name="title" value="${esc(item.title || '')}" placeholder="Event name"
-               required maxlength="120">
-        <select name="type">
-          ${['reminder', 'birthday', 'anniversary']
-            .map((type) => `<option value="${type}" ${item.type === type ? 'selected' : ''}>${type}</option>`)
-            .join('')}
-        </select>
-      </div>
-      <div class="master-line">
-        <label class="mini-field">Date
-          <input name="date" type="date" value="${esc(item.date || '')}"></label>
-        <label class="mini-field">Time
-          <input name="time" type="time" value="${esc(item.timeValue || '')}"></label>
-        <label class="mini-field">Before
-          <input name="remind_min" type="number" min="0" step="1" value="${item.remind_min ?? 15}"></label>
-      </div>
-      <div class="master-line">
-        <input class="grow" name="notes" value="${esc(item.notes || '')}" placeholder="Notes" maxlength="300">
-        <button type="submit">Save</button>
-      </div>
-    </form>`;
-
-  const events = view.events
-    .map(
-      (item) => `
-      <details class="master-event">
-        <summary>${item.icon} ${esc(item.title || '(untitled)')}
-          <span class="muted">${esc(item.date || '')} ${esc(item.time || '')}</span></summary>
-        ${eventForm(item)}
-        <div class="row-actions">
-          <button data-action="calendar-delete" data-id="${esc(item.id)}">🗑 Delete</button>
-        </div>
-      </details>`
-    )
-    .join('');
-
   return `
     ${slides
       ? `<div class="master-carousel"><div class="master-track">${slides}</div></div>`
       : '<p class="empty">No tasks.</p>'}
-    ${view.canEditTasks ? `<section class="card"><h2>New task</h2>${taskRow()}</section>` : ''}
-    <section class="card">
-      <h2>Events <span class="muted">${view.events.length}</span></h2>
-      ${events || '<p class="muted">No events.</p>'}
-      ${view.canEditEvents
-        ? `<details class="master-group"><summary>➕ New event</summary>${eventForm()}</details>`
-        : ''}
-    </section>`;
+    ${view.canEditTasks ? `<section class="card"><h2>New task</h2>${taskRow()}</section>` : ''}`;
 }
 
 /* ── app shell ───────────────────────────────────────────────── */

@@ -13,6 +13,8 @@ import android.os.Build;
 
 import androidx.core.app.NotificationCompat;
 
+import java.util.Date;
+
 /**
  * Fires at the alarm time: posts a full-screen alarm notification and
  * tries to open the ringing screen right away.
@@ -21,7 +23,8 @@ public class AlarmReceiver extends BroadcastReceiver {
 
     public static final String EXTRA_TITLE = "alarmTitle";
     public static final String EXTRA_BODY = "alarmBody";
-    public static final String CHANNEL_ID = "lifeos_alarm";
+    public static final String EXTRA_AT = "alarmAt";
+    public static final String CHANNEL_ID = "lifeos_alarm_v2";
     public static final int NOTIFICATION_ID = 9500;
 
     @Override
@@ -31,10 +34,15 @@ public class AlarmReceiver extends BroadcastReceiver {
         String title = intent.getStringExtra(EXTRA_TITLE);
         if (title == null || title.isEmpty()) title = "Alarm";
         String body = intent.getStringExtra(EXTRA_BODY);
+        long at = intent.getLongExtra(EXTRA_AT, 0L);
+        String when = at > 0
+                ? android.text.format.DateFormat.getTimeFormat(context).format(new Date(at))
+                : "";
 
         Intent activityIntent = new Intent(context, AlarmActivity.class);
         activityIntent.putExtra(EXTRA_TITLE, title);
         activityIntent.putExtra(EXTRA_BODY, body);
+        activityIntent.putExtra(EXTRA_AT, at);
         activityIntent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TOP);
 
         int flags = PendingIntent.FLAG_UPDATE_CURRENT;
@@ -51,7 +59,8 @@ public class AlarmReceiver extends BroadcastReceiver {
         NotificationCompat.Builder builder = new NotificationCompat.Builder(context, CHANNEL_ID)
                 .setSmallIcon(R.drawable.ic_stat_lifeos)
                 .setContentTitle(title)
-                .setContentText(body)
+                .setContentText(body == null || body.isEmpty() ? when : body)
+                .setSubText(when)
                 .setPriority(NotificationCompat.PRIORITY_MAX)
                 .setCategory(NotificationCompat.CATEGORY_ALARM)
                 .setFullScreenIntent(fullScreen, true)
@@ -72,16 +81,19 @@ public class AlarmReceiver extends BroadcastReceiver {
 
     private void createChannel(NotificationManager manager) {
         if (manager == null || Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return;
+        // The first alarm channel used the full alarm ringtone; drop it.
+        if (manager.getNotificationChannel("lifeos_alarm") != null) {
+            manager.deleteNotificationChannel("lifeos_alarm");
+        }
         if (manager.getNotificationChannel(CHANNEL_ID) != null) return;
 
         NotificationChannel channel = new NotificationChannel(
                 CHANNEL_ID, "Alarm", NotificationManager.IMPORTANCE_HIGH);
         channel.setDescription("Ringing alarm for reminders, aims and special events");
 
-        Uri sound = RingtoneManager.getDefaultUri(RingtoneManager.TYPE_ALARM);
-        if (sound == null) sound = RingtoneManager.getDefaultUri(RingtoneManager.TYPE_NOTIFICATION);
+        Uri sound = RingtoneManager.getDefaultUri(RingtoneManager.TYPE_NOTIFICATION);
         AudioAttributes audio = new AudioAttributes.Builder()
-                .setUsage(AudioAttributes.USAGE_ALARM)
+                .setUsage(AudioAttributes.USAGE_NOTIFICATION)
                 .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
                 .build();
         channel.setSound(sound, audio);

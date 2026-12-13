@@ -1,6 +1,6 @@
 {
-  "versionCode": 11,
-  "versionName": "2.0",
+  "versionCode": 12,
+  "versionName": "2.1",
   "apkUrl": "https://github.com/trial321789/DAILY-TRACKER/releases/latest/download/lifeos.apk",
-  "notes": "Update download now shows progress. Real full-screen alarm with ringing sound and vibration (Test alarm in the menu; reminders, aims and special events will use it next)."
+  "notes": "Alarm screen: notification sound, big title card with event time, Dismiss and Remind me later. Health slots: drag to pick a range. Settings: Test drill-down, cleaner status text, version row. Master: old events list removed. Drawer no longer scrolls the page behind it."
 }
