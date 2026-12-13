@@ -1,6 +1,6 @@
 {
-  "versionCode": 10,
-  "versionName": "1.9",
+  "versionCode": 11,
+  "versionName": "2.0",
   "apkUrl": "https://github.com/trial321789/DAILY-TRACKER/releases/latest/download/lifeos.apk",
-  "notes": "Fix: first-launch seed no longer fails with SQLITE_CONSTRAINT (duplicate nutrition date). Notifications: 2 minutes before each event, separate water and break nudges with the time, auto-vanish after 5 minutes, test alarm in the menu. Update popup appears automatically (with retry)."
+  "notes": "Update download now shows progress. Real full-screen alarm with ringing sound and vibration (Test alarm in the menu; reminders, aims and special events will use it next)."
 }

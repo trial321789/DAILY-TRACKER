@@ -1,0 +1,93 @@
+package com.lifeos.tracker;
+
+import android.app.NotificationChannel;
+import android.app.NotificationManager;
+import android.app.PendingIntent;
+import android.content.BroadcastReceiver;
+import android.content.Context;
+import android.content.Intent;
+import android.media.AudioAttributes;
+import android.media.RingtoneManager;
+import android.net.Uri;
+import android.os.Build;
+
+import androidx.core.app.NotificationCompat;
+
+/**
+ * Fires at the alarm time: posts a full-screen alarm notification and
+ * tries to open the ringing screen right away.
+ */
+public class AlarmReceiver extends BroadcastReceiver {
+
+    public static final String EXTRA_TITLE = "alarmTitle";
+    public static final String EXTRA_BODY = "alarmBody";
+    public static final String CHANNEL_ID = "lifeos_alarm";
+    public static final int NOTIFICATION_ID = 9500;
+
+    @Override
+    public void onReceive(Context context, Intent intent) {
+        if (intent == null) return;
+
+        String title = intent.getStringExtra(EXTRA_TITLE);
+        if (title == null || title.isEmpty()) title = "Alarm";
+        String body = intent.getStringExtra(EXTRA_BODY);
+
+        Intent activityIntent = new Intent(context, AlarmActivity.class);
+        activityIntent.putExtra(EXTRA_TITLE, title);
+        activityIntent.putExtra(EXTRA_BODY, body);
+        activityIntent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TOP);
+
+        int flags = PendingIntent.FLAG_UPDATE_CURRENT;
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+            flags |= PendingIntent.FLAG_IMMUTABLE;
+        }
+        PendingIntent fullScreen =
+                PendingIntent.getActivity(context, NOTIFICATION_ID, activityIntent, flags);
+
+        NotificationManager manager =
+                (NotificationManager) context.getSystemService(Context.NOTIFICATION_SERVICE);
+        createChannel(manager);
+
+        NotificationCompat.Builder builder = new NotificationCompat.Builder(context, CHANNEL_ID)
+                .setSmallIcon(R.drawable.ic_stat_lifeos)
+                .setContentTitle(title)
+                .setContentText(body)
+                .setPriority(NotificationCompat.PRIORITY_MAX)
+                .setCategory(NotificationCompat.CATEGORY_ALARM)
+                .setFullScreenIntent(fullScreen, true)
+                .setContentIntent(fullScreen)
+                .setOngoing(true)
+                .setAutoCancel(false);
+
+        if (manager != null) manager.notify(NOTIFICATION_ID, builder.build());
+
+        // When the app is allowed to, skip the notification step entirely.
+        try {
+            context.startActivity(activityIntent);
+        } catch (Exception ignored) {
+            // Android may block background activity starts; the
+            // full-screen notification covers that case.
+        }
+    }
+
+    private void createChannel(NotificationManager manager) {
+        if (manager == null || Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return;
+        if (manager.getNotificationChannel(CHANNEL_ID) != null) return;
+
+        NotificationChannel channel = new NotificationChannel(
+                CHANNEL_ID, "Alarm", NotificationManager.IMPORTANCE_HIGH);
+        channel.setDescription("Ringing alarm for reminders, aims and special events");
+
+        Uri sound = RingtoneManager.getDefaultUri(RingtoneManager.TYPE_ALARM);
+        if (sound == null) sound = RingtoneManager.getDefaultUri(RingtoneManager.TYPE_NOTIFICATION);
+        AudioAttributes audio = new AudioAttributes.Builder()
+                .setUsage(AudioAttributes.USAGE_ALARM)
+                .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
+                .build();
+        channel.setSound(sound, audio);
+        channel.enableVibration(true);
+        channel.setVibrationPattern(new long[] { 0, 800, 500 });
+
+        manager.createNotificationChannel(channel);
+    }
+}

@@ -86,7 +86,7 @@ export async function runUpdateCheck({
 }
 
 /** Download the newer APK and hand it to the system installer. */
-export async function downloadAndInstallUpdate(remote, { onStatus } = {}) {
+export async function downloadAndInstallUpdate(remote, { onStatus, onProgress } = {}) {
   if (!isNative()) return { skipped: 'not-native' };
   if (!remote || !remote.apkUrl) return { error: new Error('No update download found') };
 
@@ -98,15 +98,35 @@ export async function downloadAndInstallUpdate(remote, { onStatus } = {}) {
     }
   };
 
+  let listener = null;
   try {
     report(true, `downloading v${remote.versionName}…`);
     const { registerPlugin } = await import('@capacitor/core');
     const Updater = registerPlugin('Updater');
+
+    if (onProgress && typeof Updater.addListener === 'function') {
+      listener = await Updater.addListener('downloadProgress', (data) => {
+        try {
+          onProgress(data);
+        } catch (_) {
+          // progress rendering must never break the download
+        }
+      });
+    }
+
     await Updater.downloadAndInstall({ url: remote.apkUrl });
     report(true, `v${remote.versionName} ready to install`);
     return { updating: true, remote };
   } catch (error) {
     report(false, String((error && error.message) || error));
     return { error };
+  } finally {
+    if (listener) {
+      try {
+        await listener.remove();
+      } catch (_) {
+        // listener already gone
+      }
+    }
   }
 }

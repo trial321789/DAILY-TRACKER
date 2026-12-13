@@ -33,7 +33,6 @@ const WATER_BASE = 100;
 const BREAK_BASE = 200;
 const HEALTH_DAYS = 3;
 const HEALTH_HOURS = 10; // 9 am to 6 pm, one slot per hour
-const ALARM_ID = 500;
 const CALENDAR_BASE = 1000;
 const COUNTDOWN_BASE = 2000;
 const WORK_MORNING_BASE = 3000;
@@ -304,7 +303,6 @@ function isNative() {
 function owned(id) {
   return (
     id === TEST_ID ||
-    id === ALARM_ID ||
     (id >= NIGHTLY_ID && id < NIGHTLY_ID + NIGHTLY_DAYS) ||
     (id >= WATER_BASE && id < WATER_BASE + HEALTH_DAYS * HEALTH_HOURS) ||
     (id >= BREAK_BASE && id < BREAK_BASE + HEALTH_DAYS * HEALTH_HOURS) ||
@@ -485,13 +483,15 @@ export async function sendTestNotification() {
 }
 
 /**
- * Test alarm: rings in 10 seconds, over the lock screen when Android
- * allows it, and vanishes after 5 minutes. Reminders, aims and special
- * events will ring through the same path later.
+ * Test alarm: rings in 10 seconds on the full-screen alarm activity
+ * (looping alarm sound + vibration until Dismiss). Reminders, aims and
+ * special events will ring through the same path later.
  */
 export async function sendTestAlarm() {
   if (!isNative()) return { skipped: 'not-native' };
 
+  // The full-screen intent is a notification on Android 13+, so ask
+  // for the display permission through the notifications plugin.
   const { LocalNotifications } = await import('@capacitor/local-notifications');
   let permission = await LocalNotifications.checkPermissions();
   if (permission.display !== 'granted') {
@@ -499,33 +499,16 @@ export async function sendTestAlarm() {
   }
   if (permission.display !== 'granted') return { skipped: 'permission' };
 
-  const at = new Date(Date.now() + 10000);
-
-  await ensureActionTypes(LocalNotifications);
-  await LocalNotifications.schedule({
-    notifications: [
-      {
-        id: ALARM_ID,
-        title: '⏰ Alarm',
-        body: 'Test alarm. Reminders, aims and special events will ring like this.',
-        actionTypeId: ACTION_TYPE,
-        schedule: { at, allowWhileIdle: true },
-        fullScreenIntent: true,
-        extra: { type: 'alarm', autoCancelMin: SHORT_CANCEL_MINUTES }
-      }
-    ]
-  });
-
-  // Vanishes even if the app is closed when it rings.
   try {
     const { registerPlugin } = await import('@capacitor/core');
-    const NotificationCleanup = registerPlugin('NotificationCleanup');
-    await NotificationCleanup.schedule({
-      items: [{ id: ALARM_ID, at: at.getTime() + SHORT_CANCEL_MINUTES * 60000 }]
+    const Alarm = registerPlugin('Alarm');
+    await Alarm.schedule({
+      at: Date.now() + 10000,
+      title: '⏰ Alarm',
+      body: 'Test alarm. Reminders, aims and special events will ring like this.'
     });
-  } catch (_) {
-    // Older build without the cleanup plugin.
+    return { scheduled: 1 };
+  } catch (error) {
+    throw new Error(String((error && error.message) || error));
   }
-
-  return { scheduled: 1 };
 }

@@ -63,7 +63,8 @@ const store = createStore({
   menuOpen: false,
   notifStatus: null,
   updateStatus: null,
-  updateAvailable: null
+  updateAvailable: null,
+  updateProgress: null
 });
 
 /* ── configuration ───────────────────────────────────────────── */
@@ -256,6 +257,7 @@ function render(state) {
     notifStatus: state.notifStatus,
     updateStatus: state.updateStatus,
     updateAvailable: state.updateAvailable,
+    updateProgress: state.updateProgress,
     theme: state.theme,
     workView: state.workView,
     appVersion: APP_VERSION.name
@@ -460,11 +462,15 @@ root.addEventListener('click', async (event) => {
 
   if (action === 'update-now') {
     const remote = store.get().updateAvailable;
-    store.set({ updateAvailable: null });
+    store.set({
+      updateAvailable: null,
+      updateProgress: remote ? { percent: 0, received: 0, total: 0 } : null
+    });
     if (remote) {
       downloadAndInstallUpdate(remote, {
-        onStatus: (status) => store.set({ updateStatus: status })
-      });
+        onStatus: (status) => store.set({ updateStatus: status }),
+        onProgress: (progress) => store.set({ updateProgress: progress })
+      }).then(() => store.set({ updateProgress: null }));
     }
     return;
   }

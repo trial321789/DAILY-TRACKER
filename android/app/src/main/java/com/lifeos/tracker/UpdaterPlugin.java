@@ -3,6 +3,7 @@ package com.lifeos.tracker;
 import android.content.Intent;
 import android.net.Uri;
 import android.os.Build;
+import android.os.SystemClock;
 import android.provider.Settings;
 
 import androidx.core.content.FileProvider;
@@ -48,14 +49,27 @@ public class UpdaterPlugin extends Plugin {
                 connection.setConnectTimeout(15000);
                 connection.setReadTimeout(60000);
                 connection.setRequestProperty("User-Agent", "LifeOS-Updater");
+
+                long total = connection.getContentLengthLong();
+                long received = 0;
+                long lastReport = 0;
                 try (InputStream in = connection.getInputStream();
                      FileOutputStream out = new FileOutputStream(apk)) {
                     byte[] buffer = new byte[16384];
                     int read;
-                    while ((read = in.read(buffer)) != -1) out.write(buffer, 0, read);
+                    while ((read = in.read(buffer)) != -1) {
+                        out.write(buffer, 0, read);
+                        received += read;
+                        long now = SystemClock.elapsedRealtime();
+                        if (now - lastReport >= 250) {
+                            lastReport = now;
+                            reportProgress(received, total);
+                        }
+                    }
                 } finally {
                     connection.disconnect();
                 }
+                reportProgress(received, total > 0 ? total : received);
 
                 getActivity().runOnUiThread(() -> {
                     try {
@@ -72,6 +86,14 @@ public class UpdaterPlugin extends Plugin {
                     call.reject("Update download failed: " + error.getMessage()));
             }
         }).start();
+    }
+
+    private void reportProgress(long received, long total) {
+        JSObject data = new JSObject();
+        data.put("received", received);
+        data.put("total", total);
+        data.put("percent", total > 0 ? Math.min(100, Math.round(received * 100.0 / total)) : -1);
+        getActivity().runOnUiThread(() -> notifyListeners("downloadProgress", data));
     }
 
     private void install(File apk) {

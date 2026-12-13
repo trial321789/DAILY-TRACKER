@@ -38,6 +38,20 @@
         <receiver
             android:name=".NotificationCleanupReceiver"
             android:exported="false" />
+
+        <!-- Full-screen ringing alarm. -->
+        <receiver
+            android:name=".AlarmReceiver"
+            android:exported="false" />
+
+        <activity
+            android:name=".AlarmActivity"
+            android:excludeFromRecents="true"
+            android:exported="false"
+            android:launchMode="singleInstance"
+            android:showWhenLocked="true"
+            android:theme="@android:style/Theme.Material.NoActionBar.Fullscreen"
+            android:turnScreenOn="true" />
     </application>
 
     <!-- Permissions -->
@@ -46,4 +60,8 @@
     <!-- Self-update: download the new APK and hand it to the system
          installer (the user confirms the install). -->
     <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
+    <!-- Ringing alarm: vibration and showing over the lock screen. -->
+    <uses-permission android:name="android.permission.VIBRATE" />
+    <uses-permission android:name="android.permission.USE_FULL_SCREEN_INTENT" />
+    <uses-permission android:name="android.permission.WAKE_LOCK" />
 </manifest>

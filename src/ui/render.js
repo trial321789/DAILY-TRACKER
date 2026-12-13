@@ -882,6 +882,27 @@ function updateDialog(update, appVersion) {
     </section>`;
 }
 
+function updateProgressDialog(progress) {
+  if (!progress) return '';
+
+  const percent = Number(progress.percent);
+  const known = Number.isFinite(percent) && percent >= 0;
+  const value = known ? Math.max(0, Math.min(100, Math.round(percent))) : 0;
+  const mb = (bytes) => (Number(bytes) / (1024 * 1024)).toFixed(1);
+  const detail = known
+    ? `${value}% · ${mb(progress.received)} / ${mb(progress.total)} MB`
+    : `${mb(progress.received)} MB downloaded`;
+
+  return `
+    <div class="modal-backdrop"></div>
+    <section class="modal" role="dialog" aria-modal="true" aria-labelledby="update-progress-title">
+      <h2 class="modal-title" id="update-progress-title">Downloading update…</h2>
+      <div class="pbar"><div class="pfill" style="width:${value}%"></div></div>
+      <p class="modal-text">${detail}</p>
+      <p class="modal-text muted">Keep the app open. Android will ask you to confirm the install when the download finishes.</p>
+    </section>`;
+}
+
 export function renderView(routeView, route, ui = {}) {
   if (route.tab === 'health') return renderHealth(routeView.health);
   if (route.tab === 'workout') return renderWorkout(routeView.workout);
@@ -908,5 +929,7 @@ export function renderApp(routeView, route, ui = {}) {
         ${renderView(routeView, route, ui)}
       </main>
     </div>
-    ${updateDialog(ui.updateAvailable, ui.appVersion)}`;
+    ${ui.updateProgress
+      ? updateProgressDialog(ui.updateProgress)
+      : updateDialog(ui.updateAvailable, ui.appVersion)}`;
 }

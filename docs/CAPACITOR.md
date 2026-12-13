@@ -198,8 +198,10 @@ cancelled 15 minutes after it fires if it was not answered (native
 cleanup alarms, so it works while the app is closed). Settings in the
 drawer shows the schedule status (YES/NO + count, plus "exact alarms off"
 when Android withholds exact timing), has a **Send test notification**
-button and a **Test alarm** button (an alarm for reminders, aims and
-special events will use the same path later).
+button and a **Test alarm** button. The alarm is a real full-screen
+alarm screen (native `AlarmActivity`): it shows over the lock screen,
+loops the alarm ringtone and vibrates until Dismissed. Reminders, aims
+and special events will use the same `Alarm` plugin later.
 
 Permissions and the exact-alarm receivers come from the plugin manifest;
 Android 13+ asks for notification permission on first schedule, and
