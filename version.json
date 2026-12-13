@@ -1,6 +1,6 @@
 {
-  "versionCode": 14,
-  "versionName": "2.3",
+  "versionCode": 15,
+  "versionName": "2.4",
   "apkUrl": "https://github.com/trial321789/DAILY-TRACKER/releases/latest/download/lifeos.apk",
-  "notes": "Voice to text in the app (English / Tamil) with smart reminder parsing. Widget: today's notes per type with counts, drill-down list with add / edit / delete, and a mic."
+  "notes": "Widget refresh on app start + every 30 min, pin-widget action in Settings. Notes drill-down: add field on top, saved notes below newest first, edit/delete per note."
 }

@@ -489,6 +489,19 @@ root.addEventListener('click', async (event) => {
     return;
   }
 
+  if (action === 'pin-widget') {
+    (async () => {
+      try {
+        const { registerPlugin } = await import('@capacitor/core');
+        const QuickNotes = registerPlugin('QuickNotes');
+        await QuickNotes.pinWidget();
+      } catch (error) {
+        showError(error);
+      }
+    })();
+    return;
+  }
+
   if (action === 'voice-reminder') {
     if (!isNativePlatform()) {
       store.set({ voiceStatus: 'Voice input needs the Android app.' });

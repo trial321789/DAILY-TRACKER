@@ -45,4 +45,23 @@ public class QuickNotesPlugin extends Plugin {
         getContext().startActivity(intent);
         call.resolve();
     }
+
+    /** Ask the launcher to pin the notes widget (Android 8+). */
+    @PluginMethod
+    public void pinWidget(PluginCall call) {
+        boolean supported = false;
+        if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.O) {
+            android.appwidget.AppWidgetManager manager =
+                    android.appwidget.AppWidgetManager.getInstance(getContext());
+            supported = manager.isRequestPinAppWidgetSupported();
+            if (supported) {
+                android.content.ComponentName provider =
+                        new android.content.ComponentName(getContext(), NotesWidgetProvider.class);
+                manager.requestPinAppWidget(provider, null, null);
+            }
+        }
+        com.getcapacitor.JSObject result = new com.getcapacitor.JSObject();
+        result.put("supported", supported);
+        call.resolve(result);
+    }
 }

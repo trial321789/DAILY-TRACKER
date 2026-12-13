@@ -151,6 +151,8 @@ export function renderTabs(
 
         <button class="drawer-btn" data-action="toggle-theme">${theme === 'light' ? 'Switch to dark mode' : 'Switch to light mode'}</button>
 
+        <button class="drawer-btn" data-action="pin-widget">Add notes widget to home screen</button>
+
         <div class="setting-row version-row">
           <span>Version</span>
           <span class="setting-value">${esc(appVersion || 'dev')}</span>

@@ -23,12 +23,13 @@
             android:textSize="15sp"
             android:textStyle="bold" />
 
-        <ImageView
+        <TextView
             android:id="@+id/widget_mic"
             android:layout_width="28dp"
             android:layout_height="28dp"
-            android:contentDescription="Voice note"
-            android:src="@drawable/ic_mic" />
+            android:gravity="center"
+            android:text="🎤"
+            android:textSize="16sp" />
     </LinearLayout>
 
     <LinearLayout

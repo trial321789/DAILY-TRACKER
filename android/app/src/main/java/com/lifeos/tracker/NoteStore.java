@@ -63,7 +63,7 @@ public final class NoteStore {
         SQLiteDatabase db = SQLiteDatabase.openDatabase(
                 file.getPath(), null, SQLiteDatabase.OPEN_READWRITE);
         try {
-            db.execSQL("PRAGMA busy_timeout = 1500");
+            busyTimeout(db, 1500);
 
             int position = 0;
             Cursor cursor = db.rawQuery(
@@ -115,7 +115,7 @@ public final class NoteStore {
         Cursor cursor = null;
         try {
             db = SQLiteDatabase.openDatabase(file.getPath(), null, SQLiteDatabase.OPEN_READONLY);
-            db.execSQL("PRAGMA busy_timeout = 500");
+            busyTimeout(db, 500);
             cursor = db.rawQuery(
                     "SELECT id, position, text FROM note_items " +
                     "WHERE date = ? AND category = ? ORDER BY position",
@@ -125,6 +125,7 @@ public final class NoteStore {
             }
         } catch (Exception locked) {
             // Unreadable right now: the widget just shows no notes.
+            android.util.Log.w("NoteStore", "todayNotes(" + category + ") failed", locked);
         } finally {
             if (cursor != null) cursor.close();
             if (db != null) db.close();
@@ -160,7 +161,7 @@ public final class NoteStore {
         SQLiteDatabase db = null;
         try {
             db = SQLiteDatabase.openDatabase(file.getPath(), null, SQLiteDatabase.OPEN_READWRITE);
-            db.execSQL("PRAGMA busy_timeout = 1500");
+            busyTimeout(db, 1500);
             db.execSQL(sql, args);
             return true;
         } catch (Exception locked) {
@@ -192,6 +193,21 @@ public final class NoteStore {
     }
 
     /* ── helpers ──────────────────────────────────────────────── */
+
+    /**
+     * PRAGMA via rawQuery: execSQL rejects statements that return rows,
+     * and Android's SQLite wrapper drops the busy timeout otherwise.
+     */
+    private static void busyTimeout(SQLiteDatabase db, int millis) {
+        Cursor cursor = null;
+        try {
+            cursor = db.rawQuery("PRAGMA busy_timeout = " + millis, null);
+            cursor.moveToFirst();
+        } catch (Exception ignored) {
+        } finally {
+            if (cursor != null) cursor.close();
+        }
+    }
 
     /**
      * The Capacitor SQLite plugin stores the database as

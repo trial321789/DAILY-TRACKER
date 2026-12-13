@@ -26,6 +26,13 @@ public class MainActivity extends BridgeActivity {
 
         minimizeAfterAction = isNotificationAction(getIntent());
         super.onCreate(savedInstanceState);
+
+        // Widgets keep their old views across app updates until the
+        // provider refreshes them; do it on every app start.
+        try {
+            NotesWidgetProvider.updateAll(this);
+        } catch (Exception ignored) {
+        }
     }
 
     @Override

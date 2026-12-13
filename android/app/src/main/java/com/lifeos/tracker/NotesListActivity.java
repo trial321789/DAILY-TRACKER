@@ -21,7 +21,7 @@ import java.util.List;
 
 /**
  * Drill-down for one note type: today's notes with edit / delete on the
- * right, an add field at the bottom and a mic for voice entry.
+ * right, an add field at the top and a mic for voice entry.
  */
 public class NotesListActivity extends Activity {
 
@@ -76,39 +76,57 @@ public class NotesListActivity extends Activity {
 
         root.addView(header);
 
-        ScrollView scroll = new ScrollView(this);
-        LinearLayout.LayoutParams scrollParams = new LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f);
-        scrollParams.topMargin = pad / 2;
-        scroll.setLayoutParams(scrollParams);
-
-        list = new LinearLayout(this);
-        list.setOrientation(LinearLayout.VERTICAL);
-        scroll.addView(list);
-        root.addView(scroll);
-
+        // Add first, then the saved notes below it.
         LinearLayout addRow = new LinearLayout(this);
         addRow.setGravity(Gravity.CENTER_VERTICAL);
+        addRow.setPadding(0, pad / 2, 0, pad / 2);
 
         input = new EditText(this);
         input.setHint("Add a note…");
         input.setTextColor(Color.WHITE);
         input.setHintTextColor(Color.parseColor("#94a3b8"));
         input.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_CAP_SENTENCES);
+        input.setImeOptions(android.view.inputmethod.EditorInfo.IME_ACTION_DONE);
         input.setLayoutParams(new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
         addRow.addView(input);
 
         Button add = new Button(this);
         add.setText("Add");
-        add.setOnClickListener((view) -> {
+
+        Runnable save = () -> {
             String text = input.getText().toString().trim();
             if (text.isEmpty()) return;
             NoteStore.append(this, category, text);
             input.setText("");
             refresh();
+        };
+        add.setOnClickListener((view) -> save.run());
+        input.setOnEditorActionListener((view, actionId, event) -> {
+            if (actionId == android.view.inputmethod.EditorInfo.IME_ACTION_DONE) {
+                save.run();
+                return true;
+            }
+            return false;
         });
         addRow.addView(add);
         root.addView(addRow);
+
+        TextView listTitle = new TextView(this);
+        listTitle.setText("Saved today");
+        listTitle.setTextColor(Color.parseColor("#94a3b8"));
+        listTitle.setTextSize(12);
+        root.addView(listTitle);
+
+        ScrollView scroll = new ScrollView(this);
+        LinearLayout.LayoutParams scrollParams = new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f);
+        scrollParams.topMargin = pad / 4;
+        scroll.setLayoutParams(scrollParams);
+
+        list = new LinearLayout(this);
+        list.setOrientation(LinearLayout.VERTICAL);
+        scroll.addView(list);
+        root.addView(scroll);
 
         setContentView(root);
         refresh();
@@ -123,14 +141,16 @@ public class NotesListActivity extends Activity {
 
         if (notes.isEmpty()) {
             TextView empty = new TextView(this);
-            empty.setText("No notes today. Add one below.");
+            empty.setText("No notes today. Add one above.");
             empty.setTextColor(Color.parseColor("#94a3b8"));
             empty.setPadding(0, 8, 0, 8);
             list.addView(empty);
             return;
         }
 
+        java.util.Collections.reverse(notes);
         for (NoteStore.Note note : notes) {
+            // Newest first.
             LinearLayout row = new LinearLayout(this);
             row.setGravity(Gravity.CENTER_VERTICAL);
             row.setPadding(0, 6, 0, 6);
