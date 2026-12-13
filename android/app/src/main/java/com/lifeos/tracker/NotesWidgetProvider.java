@@ -10,40 +10,64 @@ import android.os.Build;
 import android.widget.RemoteViews;
 
 /**
- * Home-screen "Quick notes" widget: one row per note type with today's
- * count and latest note. A row opens the day's list (drill-down) and the
- * mic opens voice entry.
+ * Home-screen "Quick notes" widget: category chips pick one of the five
+ * note types and a scrollable list shows every note saved today for it.
+ * Widgets cannot host a text field, so the mic and the add row open the
+ * quick note dialog.
  */
 public class NotesWidgetProvider extends AppWidgetProvider {
 
     static final String[] CATEGORIES = { "positive", "improve", "common", "learned", "office" };
+    static final String ACTION_SELECT = "com.lifeos.tracker.widget.SELECT_CATEGORY";
+    static final String EXTRA_CATEGORY = "category";
 
-    private static final int[] ROWS = {
-        R.id.row_positive, R.id.row_improve, R.id.row_common, R.id.row_learned, R.id.row_office
+    private static final int[] CHIPS = {
+        R.id.chip_positive, R.id.chip_improve, R.id.chip_common,
+        R.id.chip_learned, R.id.chip_office
     };
 
-    private static final int[] PREVIEWS = {
-        R.id.preview_positive, R.id.preview_improve, R.id.preview_common,
-        R.id.preview_learned, R.id.preview_office
-    };
+    private static final String PREFS = "lifeos_notes_widget";
+    private static final String KEY_CATEGORY = "category";
 
-    private static final int[] COUNTS = {
-        R.id.count_positive, R.id.count_improve, R.id.count_common,
-        R.id.count_learned, R.id.count_office
-    };
+    static String selected(Context context) {
+        String value = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+                .getString(KEY_CATEGORY, "positive");
+        for (String category : CATEGORIES) {
+            if (category.equals(value)) return category;
+        }
+        return "positive";
+    }
+
+    private static void select(Context context, String category) {
+        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+                .edit().putString(KEY_CATEGORY, category).apply();
+    }
+
+    @Override
+    public void onReceive(Context context, Intent intent) {
+        super.onReceive(context, intent);
+        if (intent != null && ACTION_SELECT.equals(intent.getAction())) {
+            String category = intent.getStringExtra(EXTRA_CATEGORY);
+            if (category != null) {
+                select(context, category);
+                updateAll(context);
+            }
+        }
+    }
 
     @Override
     public void onUpdate(Context context, AppWidgetManager manager, int[] appWidgetIds) {
         for (int id : appWidgetIds) manager.updateAppWidget(id, buildViews(context));
+        manager.notifyAppWidgetViewDataChanged(appWidgetIds, android.R.id.list);
     }
 
-    /** Refresh every placed widget (after a note changes). */
+    /** Refresh every placed widget (after notes or the category change). */
     public static void updateAll(Context context) {
         AppWidgetManager manager = AppWidgetManager.getInstance(context);
         ComponentName widget = new ComponentName(context, NotesWidgetProvider.class);
-        for (int id : manager.getAppWidgetIds(widget)) {
-            manager.updateAppWidget(id, buildViews(context));
-        }
+        int[] ids = manager.getAppWidgetIds(widget);
+        for (int id : ids) manager.updateAppWidget(id, buildViews(context));
+        if (ids.length > 0) manager.notifyAppWidgetViewDataChanged(ids, android.R.id.list);
     }
 
     private static RemoteViews buildViews(Context context) {
@@ -54,27 +78,48 @@ public class NotesWidgetProvider extends AppWidgetProvider {
             flags |= PendingIntent.FLAG_IMMUTABLE;
         }
 
+        String selected = selected(context);
+
         Intent open = new Intent(context, MainActivity.class);
         views.setOnClickPendingIntent(
                 R.id.widget_title, PendingIntent.getActivity(context, 1, open, flags));
 
         Intent mic = new Intent(context, QuickNoteActivity.class);
+        mic.putExtra(QuickNoteActivity.EXTRA_CATEGORY, selected);
         mic.putExtra(QuickNoteActivity.EXTRA_VOICE, true);
         mic.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
         views.setOnClickPendingIntent(
                 R.id.widget_mic, PendingIntent.getActivity(context, 2, mic, flags));
 
         for (int i = 0; i < CATEGORIES.length; i++) {
-            Intent list = new Intent(context, NotesListActivity.class);
-            list.putExtra(NotesListActivity.EXTRA_CATEGORY, CATEGORIES[i]);
-            list.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+            Intent choose = new Intent(context, NotesWidgetProvider.class);
+            choose.setAction(ACTION_SELECT);
+            choose.putExtra(EXTRA_CATEGORY, CATEGORIES[i]);
             views.setOnClickPendingIntent(
-                    ROWS[i], PendingIntent.getActivity(context, 20 + i, list, flags));
-
-            String latest = NoteStore.latestToday(context, CATEGORIES[i]);
-            views.setTextViewText(PREVIEWS[i], latest.isEmpty() ? "Tap to add" : latest);
-            views.setTextViewText(COUNTS[i], String.valueOf(NoteStore.countToday(context, CATEGORIES[i])));
+                    CHIPS[i], PendingIntent.getBroadcast(context, 30 + i, choose, flags));
+            views.setInt(CHIPS[i], "setBackgroundColor",
+                    CATEGORIES[i].equals(selected) ? 0xFF334155 : 0x00000000);
         }
+
+        Intent add = new Intent(context, QuickNoteActivity.class);
+        add.putExtra(QuickNoteActivity.EXTRA_CATEGORY, selected);
+        add.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+        views.setOnClickPendingIntent(
+                R.id.widget_add, PendingIntent.getActivity(context, 3, add, flags));
+
+        Intent serviceIntent = new Intent(context, NotesWidgetService.class);
+        views.setRemoteAdapter(android.R.id.list, serviceIntent);
+
+        // The system fills the tapped item's extras into the template, which
+        // needs a mutable PendingIntent on Android 12+.
+        int templateFlags = PendingIntent.FLAG_UPDATE_CURRENT;
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+            templateFlags |= PendingIntent.FLAG_MUTABLE;
+        }
+        Intent template = new Intent(context, NotesListActivity.class);
+        views.setPendingIntentTemplate(
+                android.R.id.list, PendingIntent.getActivity(context, 4, template, templateFlags));
+        views.setEmptyView(android.R.id.list, android.R.id.empty);
 
         return views;
     }

@@ -1,6 +1,6 @@
 {
-  "versionCode": 20,
-  "versionName": "2.9",
+  "versionCode": 21,
+  "versionName": "2.10",
   "apkUrl": "https://github.com/trial321789/DAILY-TRACKER/releases/latest/download/lifeos.apk",
-  "notes": "Master: food catalogue editor (add, edit, delete) with a note that calories are approximate - verify with Google. To Do list stays editable as before."
+  "notes": "Quick notes widget: pick one of the 5 note types with chips and see the full list of that type's notes for the day in a scrollable list; tap a note to edit or delete."
 }
