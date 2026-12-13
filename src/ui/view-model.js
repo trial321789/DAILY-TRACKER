@@ -144,60 +144,118 @@ function clockLabel(minutes) {
   return `${hour % 12 || 12}:${String(value % 60).padStart(2, '0')} ${suffix}`;
 }
 
+function hourLabel(hour) {
+  const value = ((Number(hour) % 24) + 24) % 24;
+  return `${value % 12 || 12} ${value < 12 ? 'am' : 'pm'}`;
+}
+
+/** Default health window: 9 am to 6 pm. */
+export const HEALTH_WINDOW = Object.freeze({ start: 9, end: 18 });
+
+/** Minutes between slots for the built-in time habits. */
+const HEALTH_INTERVALS = Object.freeze({ water: 20, break_count: 60 });
+
+/** Icons a custom habit can get (picked at random when it is created). */
+export const HEALTH_ICONS = Object.freeze([
+  'leaf', 'smile', 'droplet', 'walk', 'clock', 'health', 'workout', 'food', 'notes', 'transform'
+]);
+
+function readSettingJSON(repo, key, fallback) {
+  try {
+    const raw = typeof repo.setting === 'function' ? repo.setting(key, '') : '';
+    return raw ? JSON.parse(raw) : fallback;
+  } catch (_) {
+    return fallback;
+  }
+}
+
+function clampWindow(value, fallback = HEALTH_WINDOW) {
+  const start = Number.isFinite(Number(value && value.start)) ? Number(value.start) : fallback.start;
+  const end = Number.isFinite(Number(value && value.end)) ? Number(value.end) : fallback.end;
+  const safeStart = Math.max(0, Math.min(23, Math.round(start)));
+  const safeEnd = Math.max(safeStart + 1, Math.min(24, Math.round(end)));
+  return { start: safeStart, end: safeEnd };
+}
+
+function slotMinutes(window, interval) {
+  const step = Math.max(5, Number(interval) || 60);
+  const total = Math.max(0, Math.round(((window.end - window.start) * 60) / step));
+  return Array.from({ length: total }, (_, index) => window.start * 60 + index * step);
+}
+
 export function buildHealthView(repo, iso) {
   const h = repo.health(iso);
 
   // Per-slot state lives in settings as JSON, so individual buttons can
   // be toggled (a plain count cannot represent gaps).
   const slotsKey = `health.slots.${iso}`;
-  let slots = {};
-  try {
-    const raw = typeof repo.setting === 'function' ? repo.setting(slotsKey, '') : '';
-    slots = raw ? JSON.parse(raw) : {};
-  } catch (_) {
-    slots = {};
-  }
+  const slots = readSettingJSON(repo, slotsKey, {});
+  const windows = readSettingJSON(repo, 'health.windows', {});
+  const custom = readSettingJSON(repo, 'health.custom', []);
 
-  const habits = [
-    { key: 'water', label: 'Water', icon: ICONS.droplet, value: h.water, target: h.water_target },
-    { key: 'break_count', label: 'Break', icon: ICONS.walk, value: h.break_count, target: h.break_target },
-    { key: 'hair', label: 'Hair routine', icon: ICONS.scissors, value: h.hair, target: h.hair_target },
-    { key: 'face', label: 'Skin routine', icon: ICONS.smile, value: h.face, target: h.face_target },
-    { key: 'teeth', label: 'Teeth routine', icon: ICONS.tooth, value: h.teeth, target: h.teeth_target }
-  ].map((habit) => {
-    const target = Math.max(0, Number(habit.target) || 0);
-    const value = Math.max(0, Number(habit.value) || 0);
-    const stored = Array.isArray(slots[habit.key]) ? slots[habit.key] : null;
-    const onSet = new Set(stored || Array.from({ length: value }, (_, index) => index + 1));
+  const base = [
+    { key: 'water', label: 'Water', icon: ICONS.droplet, value: h.water, target: h.water_target, interval: HEALTH_INTERVALS.water },
+    { key: 'break_count', label: 'Break', icon: ICONS.walk, value: h.break_count, target: h.break_target, interval: HEALTH_INTERVALS.break_count },
+    { key: 'hair', label: 'Hair routine', icon: ICONS.scissors, value: h.hair, target: h.hair_target, fixed: true },
+    { key: 'face', label: 'Skin routine', icon: ICONS.smile, value: h.face, target: h.face_target, fixed: true },
+    { key: 'teeth', label: 'Teeth routine', icon: ICONS.tooth, value: h.teeth, target: h.teeth_target, fixed: true }
+  ];
 
-    // Water: every 20 minutes from 9 am. Break: 5 minutes at the end of
-    // each hour from 10 am. Both stop at 6 pm.
-    const slotTime = (index) => {
-      if (habit.key === 'water') return clockLabel(9 * 60 + index * 20);
-      if (habit.key === 'break_count') return clockLabel(10 * 60 + index * 60);
-      return '';
-    };
+  const fromCustom = (Array.isArray(custom) ? custom : []).map((item, index) => ({
+    key: String(item.id || `custom-${index}`),
+    id: String(item.id || `custom-${index}`),
+    label: String(item.title || 'Custom'),
+    icon: ICONS[item.icon] || ICONS.leaf,
+    iconKey: String(item.icon || 'leaf'),
+    value: 0,
+    target: 0,
+    interval: Math.max(5, Number(item.interval) || 60),
+    window: clampWindow({ start: item.start, end: item.end }),
+    custom: true
+  }));
 
-    return {
-      ...habit,
-      pct: pct(value, target),
-      text: counter('', value, target).trim(),
-      hint:
-        habit.key === 'water'
-          ? '9 am – 6 pm · every 20 min'
-          : habit.key === 'break_count'
-            ? '5 min break at the end of each hour'
-            : '',
-      grid: Array.from({ length: target }, (_, index) => ({
-        slot: index + 1,
-        on: onSet.has(index + 1),
-        time: slotTime(index),
-        sub: habit.key === 'break_count' ? '5 min' : ''
-      }))
-    };
-  });
+  const habits = [...base.map((habit) => ({ ...habit, window: habit.fixed ? null : clampWindow(windows[habit.key]) })), ...fromCustom]
+    .map((habit) => {
+      const stored = Array.isArray(slots[habit.key]) ? slots[habit.key] : null;
+      const times = habit.fixed ? null : slotMinutes(habit.window, habit.interval);
+      const target = times ? times.length : Math.max(0, Number(habit.target) || 0);
+      const value = Math.max(0, Number(habit.value) || 0);
+      const onSet = new Set(
+        stored || Array.from({ length: Math.min(value, target || value) }, (_, index) => index + 1)
+      );
 
-  return { date: iso, habits, savedAt: h.saved_at };
+      const hint = habit.fixed
+        ? ''
+        : habit.custom
+          ? `${hourLabel(habit.window.start)} – ${hourLabel(habit.window.end)} · every ${habit.interval} min`
+          : habit.key === 'water'
+            ? `${hourLabel(habit.window.start)} – ${hourLabel(habit.window.end)} · every ${habit.interval} min`
+            : `${hourLabel(habit.window.start)} – ${hourLabel(habit.window.end)} · 5 min break each hour`;
+
+      return {
+        ...habit,
+        value: onSet.size,
+        target,
+        pct: pct(onSet.size, target),
+        hint,
+        editable: !habit.fixed,
+        grid: (times || Array.from({ length: target }, (_, index) => null)).map((minutes, index) => ({
+          slot: index + 1,
+          on: onSet.has(index + 1),
+          time: minutes === null ? '' : clockLabel(minutes),
+          sub: habit.key === 'break_count' ? '5 min' : ''
+        }))
+      };
+    });
+
+  return {
+    date: iso,
+    habits,
+    customCount: fromCustom.length,
+    defaultWindow: HEALTH_WINDOW,
+    iconOptions: HEALTH_ICONS,
+    savedAt: h.saved_at
+  };
 }
 
 /* ── workout ──────────────────────────────────────────────────── */

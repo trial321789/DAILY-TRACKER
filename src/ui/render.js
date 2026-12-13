@@ -182,39 +182,95 @@ export function renderRoutine(view) {
 
 /* ── health ───────────────────────────────────────────────────── */
 
-export function renderHealth(view) {
-  return view.habits
-    .map(
-      (habit) => `
-      <section class="card habit-card habit-${esc(habit.key)}">
-        <div class="habit">
-          <span class="habit-icon">${habit.icon}</span>
-          <div class="habit-body">
-            <div class="habit-top">
-              <span>${esc(habit.label)}</span>
+function healthEditForm(habit) {
+  return `
+    <form class="health-edit" data-form="${habit.custom ? 'health-custom-save' : 'health-window-save'}"
+          data-key="${esc(habit.key)}">
+      ${habit.custom
+        ? `<label class="mini-field">Title
+             <input name="title" value="${esc(habit.label)}" maxlength="40" required></label>`
+        : ''}
+      <div class="health-edit-row">
+        <label class="mini-field">From hour
+          <input name="start" type="number" min="0" max="23" value="${habit.window.start}"></label>
+        <label class="mini-field">To hour
+          <input name="end" type="number" min="1" max="24" value="${habit.window.end}"></label>
+        ${habit.custom
+          ? `<label class="mini-field">Every (min)
+               <input name="interval" type="number" min="5" step="5" value="${habit.interval}"></label>`
+          : ''}
+      </div>
+      <div class="health-edit-actions">
+        <button type="submit">Save</button>
+        <button type="button" class="ghost" data-action="health-edit-cancel">Cancel</button>
+        ${habit.custom
+          ? `<button type="button" class="danger-btn" data-action="health-custom-delete" data-id="${esc(habit.key)}">Delete</button>`
+          : ''}
+      </div>
+    </form>`;
+}
+
+function renderHabit(habit, ui) {
+  const editing = ui.healthEdit === habit.key;
+
+  return `
+    <section class="card habit-card habit-${esc(habit.key)}">
+      <div class="habit">
+        <span class="habit-icon">${habit.icon}</span>
+        <div class="habit-body">
+          <div class="habit-top">
+            <span class="habit-title">${esc(habit.label)}</span>
+            <span class="habit-right">
               <span class="muted">${habit.value} / ${habit.target}</span>
-            </div>
-            ${bar(habit.pct)}
-            ${habit.hint ? `<span class="habit-hint muted">${esc(habit.hint)}</span>` : ''}
-            <div class="health-grid" role="group" aria-label="${esc(habit.label)}">
-              ${habit.grid
-                .map(
-                  (cell) => `
-                <button class="health-slot ${cell.on ? 'on' : 'off'}" data-action="health-slot"
-                        data-key="${esc(habit.key)}" data-slot="${cell.slot}"
-                        aria-pressed="${cell.on ? 'true' : 'false'}"
-                        aria-label="${esc(habit.label)} ${cell.time} ${cell.on ? 'done' : 'not done'}">
-                  ${cell.time ? `<span class="slot-time">${cell.time}</span>` : ''}
-                  ${cell.sub ? `<span class="slot-sub">${cell.sub}</span>` : ''}
-                </button>`
-                )
-                .join('')}
-            </div>
+              ${habit.editable
+                ? `<button type="button" class="habit-edit" data-action="health-edit"
+                           data-key="${esc(habit.key)}" data-label="${esc(habit.label)}"
+                           aria-label="Edit ${esc(habit.label)}">${ICONS.pencil}</button>`
+                : ''}
+            </span>
+          </div>
+          ${bar(habit.pct)}
+          ${habit.hint ? `<span class="habit-hint muted">${esc(habit.hint)}</span>` : ''}
+          ${editing ? healthEditForm(habit) : ''}
+          <div class="health-grid" role="group" aria-label="${esc(habit.label)}">
+            ${habit.grid
+              .map(
+                (cell) => `
+              <button class="health-slot ${cell.on ? 'on' : 'off'}" data-action="health-slot"
+                      data-key="${esc(habit.key)}" data-slot="${cell.slot}"
+                      aria-pressed="${cell.on ? 'true' : 'false'}"
+                      aria-label="${esc(habit.label)} ${cell.time} ${cell.on ? 'done' : 'not done'}">
+                ${cell.time ? `<span class="slot-time">${cell.time}</span>` : ''}
+                ${cell.sub ? `<span class="slot-sub">${cell.sub}</span>` : ''}
+              </button>`
+              )
+              .join('')}
           </div>
         </div>
-      </section>`
-    )
-    .join('');
+      </div>
+    </section>`;
+}
+
+export function renderHealth(view, ui = {}) {
+  return `
+    ${view.habits.map((habit) => renderHabit(habit, ui)).join('')}
+    <section class="card habit-card habit-custom-add">
+      <h2>Add section</h2>
+      <form class="health-edit" data-form="health-custom-add">
+        <label class="mini-field">Title
+          <input name="title" placeholder="e.g. Stretch" maxlength="40" required></label>
+        <div class="health-edit-row">
+          <label class="mini-field">From hour
+            <input name="start" type="number" min="0" max="23" value="${view.defaultWindow.start}"></label>
+          <label class="mini-field">To hour
+            <input name="end" type="number" min="1" max="24" value="${view.defaultWindow.end}"></label>
+          <label class="mini-field">Every (min)
+            <input name="interval" type="number" min="5" step="5" value="60"></label>
+        </div>
+        <button type="submit">Add section</button>
+        <p class="muted">An icon is picked at random.</p>
+      </form>
+    </section>`;
 }
 
 /* ── workout ─────────────────────────────────────────────────── */
@@ -375,12 +431,14 @@ function reminderFields(item = {}, id = '', formId = '') {
         <label class="field full">Title
           <input name="title" value="${esc(item.title || '')}" placeholder="What is it?" required maxlength="120">
         </label>
-        <label class="field">Date
-          <input name="date" type="date" value="${esc(item.date || '')}">
-        </label>
-        <label class="field">Time
-          <input name="time" type="time" value="${esc(parseTimeRange(item.time).start)}">
-        </label>
+        <div class="field-pair">
+          <label class="field">Date
+            <input name="date" type="date" value="${esc(item.date || '')}">
+          </label>
+          <label class="field">Time
+            <input name="time" type="time" value="${esc(parseTimeRange(item.time).start)}">
+          </label>
+        </div>
         <label class="field">Category
           <select name="type">
             ${['reminder', 'birthday', 'anniversary']
@@ -388,11 +446,11 @@ function reminderFields(item = {}, id = '', formId = '') {
               .join('')}
           </select>
         </label>
-        <label class="field">Custom time
-          <input name="custom_time" type="time">
-        </label>
         <label class="field full">Notes
           <input name="notes" value="${esc(item.notes || '')}" placeholder="Notes" maxlength="300">
+        </label>
+        <label class="field full">Custom time (overrides Time)
+          <input name="custom_time" type="time">
         </label>
       </div>
       <div class="rem-options">
@@ -874,7 +932,7 @@ function updateProgressDialog(progress) {
 }
 
 export function renderView(routeView, route, ui = {}) {
-  if (route.tab === 'health') return renderHealth(routeView.health);
+  if (route.tab === 'health') return renderHealth(routeView.health, ui);
   if (route.tab === 'workout') return renderWorkout(routeView.workout);
   if (route.tab === 'food') return renderFood(routeView.food);
   if (route.tab === 'notes') return renderNotes(routeView.notes);

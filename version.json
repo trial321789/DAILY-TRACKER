@@ -1,6 +1,6 @@
 {
-  "versionCode": 15,
-  "versionName": "2.4",
+  "versionCode": 16,
+  "versionName": "2.5",
   "apkUrl": "https://github.com/trial321789/DAILY-TRACKER/releases/latest/download/lifeos.apk",
-  "notes": "Widget refresh on app start + every 30 min, pin-widget action in Settings. Notes drill-down: add field on top, saved notes below newest first, edit/delete per note."
+  "notes": "Health tab: per-section hour windows (default 9 am - 6 pm) with an edit button and confirmation, flexible slot boxes, and custom sections (title, hours, interval, random icon). Notes carousel loops. Workout activity fields stack. Reminder date/time share a row; custom time moved to the end."
 }

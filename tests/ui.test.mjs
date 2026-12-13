@@ -164,16 +164,15 @@ test('routine view groups tasks by head and reports the day', () => {
   assert.ok(monday.sections.some((s) => s.tasks.some((t) => t.area === 'Walk')));
 });
 
-test('health view uses stored counts and the targets that apply', () => {
+test('health view builds slots from the hour window', () => {
   const { repo } = demo();
   const view = buildHealthView(repo, '2026-12-10');
 
   const water = view.habits.find((h) => h.key === 'water');
   assert.equal(water.value, 3);
-  // The stored day keeps its historical target (12); only empty days
-  // fall back to the product default.
-  assert.equal(water.target, 12);
-  assert.equal(water.pct, 25);
+  // Default window 9 am - 6 pm, one slot every 20 minutes.
+  assert.equal(water.target, 27);
+  assert.equal(water.pct, 11);
 
   const fresh = buildHealthView(repo, '2026-12-11');
   assert.equal(fresh.habits.find((h) => h.key === 'water').target, 27);
@@ -184,9 +183,9 @@ test('health view uses stored counts and the targets that apply', () => {
   assert.equal(workout.activity.find((a) => a.key === 'steps').value, 5000);
 
   // Timestamped drill-down buttons, toggled individually.
-  assert.equal(water.grid.length, 12);
+  assert.equal(water.grid.length, 27);
   assert.equal(water.grid.filter((cell) => cell.on).length, 3);
-  // Water runs every 20 minutes from 9 am; breaks hourly from 10 am.
+  // Water runs every 20 minutes from 9 am.
   assert.deepEqual(
     water.grid.slice(0, 4).map((cell) => cell.time),
     ['9:00 AM', '9:20 AM', '9:40 AM', '10:00 AM']
@@ -194,10 +193,31 @@ test('health view uses stored counts and the targets that apply', () => {
   assert.equal(water.hint, '9 am – 6 pm · every 20 min');
 
   const breaks = view.habits.find((h) => h.key === 'break_count');
-  assert.equal(breaks.grid[0].time, '10:00 AM');
-  assert.equal(breaks.grid[1].time, '11:00 AM');
+  assert.equal(breaks.grid[0].time, '9:00 AM');
+  assert.equal(breaks.grid[1].time, '10:00 AM');
   assert.equal(breaks.grid[0].sub, '5 min');
-  assert.equal(breaks.hint, '5 min break at the end of each hour');
+  assert.equal(breaks.hint, '9 am – 6 pm · 5 min break each hour');
+});
+
+test('a section window can be narrowed and custom sections are added', () => {
+  const { repo } = demo();
+  repo.setSetting('health.windows', JSON.stringify({ water: { start: 10, end: 12 } }));
+  repo.setSetting('health.custom', JSON.stringify([
+    { id: 'custom-a', title: 'Stretch', start: 8, end: 10, interval: 30, icon: 'leaf' }
+  ]));
+
+  const view = buildHealthView(repo, '2026-12-10');
+  const water = view.habits.find((h) => h.key === 'water');
+  assert.equal(water.target, 6); // 2 hours, every 20 min
+  assert.equal(water.grid[0].time, '10:00 AM');
+  assert.equal(water.window.start, 10);
+
+  const custom = view.habits.find((h) => h.key === 'custom-a');
+  assert.ok(custom);
+  assert.equal(custom.label, 'Stretch');
+  assert.equal(custom.target, 4); // 8-10 am, every 30 min
+  assert.equal(custom.editable, true);
+  assert.equal(view.customCount, 1);
 });
 
 test('notes view decodes prefixes and computes per-category progress', () => {

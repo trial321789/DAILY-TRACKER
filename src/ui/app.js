@@ -69,7 +69,8 @@ const store = createStore({
   updateProgress: null,
   voiceLanguage: 'en-IN',
   voiceStatus: '',
-  voiceDraft: null
+  voiceDraft: null,
+  healthEdit: null
 });
 
 /* ── configuration ───────────────────────────────────────────── */
@@ -301,6 +302,7 @@ function render(state) {
     voiceLanguage: state.voiceLanguage,
     voiceStatus: state.voiceStatus,
     voiceDraft: state.voiceDraft,
+    healthEdit: state.healthEdit,
     theme: state.theme,
     workView: state.workView,
     appVersion: APP_VERSION.name
@@ -661,6 +663,32 @@ root.addEventListener('click', async (event) => {
     return;
   }
 
+  if (action === 'health-edit') {
+    const label = target.dataset.label || target.dataset.key || 'this section';
+    if (!window.confirm(`Edit the ${label} section?`)) return;
+    store.set({ healthEdit: target.dataset.key });
+    return;
+  }
+
+  if (action === 'health-edit-cancel') {
+    store.set({ healthEdit: null });
+    return;
+  }
+
+  if (action === 'health-custom-delete') {
+    if (!window.confirm('Delete this section?')) return;
+    const { repo } = store.get();
+    const custom = healthSetting(repo, 'health.custom', []);
+    if (typeof repo.setSetting === 'function') {
+      repo.setSetting(
+        'health.custom',
+        JSON.stringify(custom.filter((item) => String(item.id) !== String(target.dataset.id)))
+      );
+    }
+    store.set({ healthEdit: null, revision: store.get().revision + 1 });
+    return;
+  }
+
   if (action === 'clear-abandon') {
     const { repo, route } = store.get();
     try {
@@ -785,6 +813,15 @@ function clearHealthDragPaint() {
   }
 }
 
+function healthSetting(repo, key, fallback) {
+  try {
+    const raw = typeof repo.setting === 'function' ? repo.setting(key, '') : '';
+    return raw ? JSON.parse(raw) : fallback;
+  } catch (_) {
+    return fallback;
+  }
+}
+
 async function applyHealthRange(anchorButton, from, to) {
   if (!anchorButton) return;
 
@@ -815,7 +852,11 @@ async function applyHealthRange(anchorButton, from, to) {
     if (typeof repo.setSetting === 'function') {
       repo.setSetting(settingKey, JSON.stringify(slots));
     }
-    await repo.saveHealth(route.date, { [key]: slots[key].length });
+    // Custom sections have no health_days column; their checked slots
+    // live in the settings JSON only.
+    if (!key.startsWith('custom-')) {
+      await repo.saveHealth(route.date, { [key]: slots[key].length });
+    }
     store.set({ revision: store.get().revision + 1 });
   } catch (error) {
     showError(error);
@@ -870,12 +911,12 @@ window.addEventListener('pointercancel', () => {
 let carouselTouchX = null;
 
 root.addEventListener('touchstart', (event) => {
-  const track = event.target.closest('.master-track');
+  const track = event.target.closest('.master-track, .notes-track');
   carouselTouchX = track && event.touches[0] ? event.touches[0].clientX : null;
 }, { passive: true });
 
 root.addEventListener('touchend', (event) => {
-  const track = event.target.closest('.master-track');
+  const track = event.target.closest('.master-track, .notes-track');
   const startX = carouselTouchX;
   carouselTouchX = null;
   if (!track || startX === null) return;
@@ -900,6 +941,61 @@ root.addEventListener('submit', async (event) => {
   event.preventDefault();
 
   const { repo, route } = store.get();
+
+  if (form.dataset.form === 'health-window-save' || form.dataset.form === 'health-custom-save') {
+    const data = new FormData(form);
+    const key = form.dataset.key;
+    const window = { start: Number(data.get('start')), end: Number(data.get('end')) };
+
+    if (form.dataset.form === 'health-window-save') {
+      const windows = healthSetting(repo, 'health.windows', {});
+      windows[key] = window;
+      if (typeof repo.setSetting === 'function') {
+        repo.setSetting('health.windows', JSON.stringify(windows));
+      }
+    } else {
+      const custom = healthSetting(repo, 'health.custom', []).map((item) =>
+        String(item.id) === String(key)
+          ? {
+              ...item,
+              title: String(data.get('title') || item.title || 'Custom'),
+              start: window.start,
+              end: window.end,
+              interval: Number(data.get('interval')) || item.interval || 60
+            }
+          : item
+      );
+      if (typeof repo.setSetting === 'function') {
+        repo.setSetting('health.custom', JSON.stringify(custom));
+      }
+    }
+
+    store.set({ healthEdit: null, revision: store.get().revision + 1 });
+    return;
+  }
+
+  if (form.dataset.form === 'health-custom-add') {
+    const data = new FormData(form);
+    const title = String(data.get('title') || '').trim();
+    if (!title) return;
+
+    const custom = healthSetting(repo, 'health.custom', []);
+    const icons = ['leaf', 'smile', 'droplet', 'walk', 'clock', 'health', 'workout', 'food', 'notes', 'transform'];
+    custom.push({
+      id: `custom-${Date.now().toString(36)}`,
+      title,
+      start: Number(data.get('start')),
+      end: Number(data.get('end')),
+      interval: Number(data.get('interval')) || 60,
+      icon: icons[Math.floor(Math.random() * icons.length)]
+    });
+    if (typeof repo.setSetting === 'function') {
+      repo.setSetting('health.custom', JSON.stringify(custom));
+    }
+    form.reset();
+    store.set({ revision: store.get().revision + 1 });
+    return;
+  }
 
   if (form.dataset.form === 'abandon') {
     const reason = String(new FormData(form).get('reason') || '').trim();
