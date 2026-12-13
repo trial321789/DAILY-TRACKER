@@ -725,6 +725,44 @@ root.addEventListener('click', async (event) => {
     return;
   }
 
+  if (action === 'health-delete') {
+    const key = target.dataset.key;
+    const label = target.dataset.label || key;
+    if (!window.confirm(`Delete the ${label} section?`)) return;
+    if (!window.confirm(`Really delete ${label}? Its saved slots will be hidden.`)) return;
+
+    const { repo } = store.get();
+    if (target.dataset.custom === '1') {
+      const custom = healthSetting(repo, 'health.custom', []);
+      if (typeof repo.setSetting === 'function') {
+        repo.setSetting(
+          'health.custom',
+          JSON.stringify(custom.filter((item) => String(item.id) !== String(key)))
+        );
+      }
+    } else {
+      const hidden = healthSetting(repo, 'health.hidden', []);
+      if (!hidden.includes(key)) hidden.push(key);
+      if (typeof repo.setSetting === 'function') {
+        repo.setSetting('health.hidden', JSON.stringify(hidden));
+      }
+    }
+    store.set({ healthEdit: null, revision: store.get().revision + 1 });
+    return;
+  }
+
+  if (action === 'health-restore') {
+    const { repo } = store.get();
+    const hidden = healthSetting(repo, 'health.hidden', []).filter(
+      (item) => item !== target.dataset.key
+    );
+    if (typeof repo.setSetting === 'function') {
+      repo.setSetting('health.hidden', JSON.stringify(hidden));
+    }
+    store.set({ revision: store.get().revision + 1 });
+    return;
+  }
+
   if (action === 'health-custom-delete') {
     if (!window.confirm('Delete this section?')) return;
     const { repo } = store.get();
@@ -1159,7 +1197,7 @@ root.addEventListener('submit', async (event) => {
     }
 
     let date = String(data.get('date') || '');
-    let time = String(data.get('custom_time') || data.get('time') || '');
+    let time = String(data.get('time') || '');
     let remindMin = Number(data.get('remind_min')) || 0;
 
     // Most specific option wins; "before" only sets the lead time.
@@ -1171,6 +1209,20 @@ root.addEventListener('submit', async (event) => {
       date = shiftISO(date || todayISO(), -1);
       time = '20:00';
       remindMin = 0;
+    }
+    if (options.includes('custom')) {
+      // A custom reminder is stored as a lead time before the event
+      // (the data model has one reminder per item). A custom time after
+      // the event falls back to reminding exactly at the event.
+      const customDate = String(data.get('custom_date') || '');
+      const customTime = String(data.get('custom_time') || '');
+      const eventAt = date && time ? new Date(`${date}T${time}:00`) : null;
+      const customAt = customDate && customTime ? new Date(`${customDate}T${customTime}:00`) : null;
+
+      if (eventAt && customAt &&
+          !Number.isNaN(eventAt.getTime()) && !Number.isNaN(customAt.getTime())) {
+        remindMin = Math.max(0, Math.round((eventAt.getTime() - customAt.getTime()) / 60000));
+      }
     }
 
     const item = {

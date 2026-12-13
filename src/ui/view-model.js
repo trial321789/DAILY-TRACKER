@@ -225,6 +225,7 @@ export function buildHealthView(repo, iso) {
   }));
 
   const counts = readSettingJSON(repo, 'health.counts', {});
+  const hidden = readSettingJSON(repo, 'health.hidden', []);
 
   const habits = [
     ...base.map((habit) => {
@@ -237,7 +238,9 @@ export function buildHealthView(repo, iso) {
       };
     }),
     ...fromCustom
-  ].map((habit) => {
+  ]
+    .filter((habit) => !hidden.includes(habit.key))
+    .map((habit) => {
     const storedSlots = Array.isArray(slots[habit.key]) ? slots[habit.key] : null;
     const times = habit.kind === 'time' ? slotMinutes(habit.window, habit.interval) : null;
     const target = times
@@ -275,6 +278,10 @@ export function buildHealthView(repo, iso) {
     date: iso,
     habits,
     customCount: fromCustom.length,
+    hidden: hidden.map((key) => ({
+      key,
+      label: (base.find((habit) => habit.key === key) || {}).label || key
+    })),
     defaultWindow: HEALTH_WINDOW,
     iconOptions: HEALTH_ICONS,
     savedAt: h.saved_at

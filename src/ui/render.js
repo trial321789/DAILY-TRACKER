@@ -253,6 +253,10 @@ function renderHabit(habit, ui) {
                 <button type="button" class="habit-edit" data-action="health-edit"
                         data-key="${esc(habit.key)}" data-label="${esc(habit.label)}"
                         aria-label="Edit ${esc(habit.label)}">${ICONS.pencil}</button>
+                <button type="button" class="habit-edit danger" data-action="health-delete"
+                        data-key="${esc(habit.key)}" data-label="${esc(habit.label)}"
+                        data-custom="${habit.custom ? '1' : '0'}"
+                        aria-label="Delete ${esc(habit.label)}">${ICONS.cross}</button>
               </span>
             </div>
             ${habit.hint ? `<span class="habit-hint muted">${esc(habit.hint)}</span>` : ''}
@@ -304,6 +308,19 @@ export function renderHealth(view, ui = {}) {
         <button type="submit">Add section</button>
         <p class="muted">An icon is picked at random.</p>
       </form>
+      ${view.hidden && view.hidden.length
+        ? `<div class="hidden-sections">
+             <span class="muted">Hidden sections</span>
+             ${view.hidden
+               .map(
+                 (item) => `
+               <button type="button" class="hidden-chip" data-action="health-restore" data-key="${esc(item.key)}">
+                 ＋ ${esc(item.label)}
+               </button>`
+               )
+               .join('')}
+           </div>`
+        : ''}
     </section>`;
 }
 
@@ -481,12 +498,9 @@ function reminderFields(item = {}, id = '', formId = '') {
         <label class="field full">Title
           <input name="title" value="${esc(item.title || '')}" placeholder="What is it?" required maxlength="120">
         </label>
-        <div class="field-pair field-pair-3">
+        <div class="field-pair">
           <label class="field">Date
             <input name="date" type="date" value="${esc(item.date || '')}">
-          </label>
-          <label class="field">Custom time
-            <input name="custom_time" type="time">
           </label>
           <label class="field">Time
             <input name="time" type="time" value="${esc(parseTimeRange(item.time).start)}">
@@ -517,6 +531,14 @@ function reminderFields(item = {}, id = '', formId = '') {
         <label class="check">
           <input type="checkbox" name="remind_opt" value="prevnight">
           Remind me one day before, at night (8:00 pm)
+        </label>
+        <label class="check">
+          <input type="checkbox" name="remind_opt" value="custom">
+          Remind me at a custom date &amp; time
+          <span class="custom-remind">
+            <input name="custom_date" type="date" aria-label="Custom reminder date">
+            <input name="custom_time" type="time" aria-label="Custom reminder time">
+          </span>
         </label>
       </div>
     </form>`;

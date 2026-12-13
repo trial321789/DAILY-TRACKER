@@ -1,6 +1,6 @@
 {
-  "versionCode": 18,
-  "versionName": "2.7",
+  "versionCode": 19,
+  "versionName": "2.8",
   "apkUrl": "https://github.com/trial321789/DAILY-TRACKER/releases/latest/download/lifeos.apk",
-  "notes": "Health editor: from/to row, every + unit row, save/cancel row (add section has its own button row). Notes use the same tick / wrong / partial / not-set indicators as the To Do list and no longer jump back to the first card. Reminder row: date, custom time and time together."
+  "notes": "Health: delete section button (asks twice) and restore for hidden sections. Reminders: the event date/time is back to a clean row, and the custom reminder date and time is a 4th option under 'choose one or more'."
 }
