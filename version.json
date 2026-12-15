@@ -1,6 +1,6 @@
 {
-  "versionCode": 22,
-  "versionName": "2.11",
+  "versionCode": 23,
+  "versionName": "2.12",
   "apkUrl": "https://github.com/trial321789/DAILY-TRACKER/releases/latest/download/lifeos.apk",
-  "notes": "App always follows the phone date. Master is a folder list (To Do, Food). Work: leave option, planned read-only on Today, Excel-style tables with row numbers, status (pending/upcoming/reported/skipped/leave), inline editing, upcoming-month planning with report suggestions, no row navigation."
+  "notes": "Compact settings with a half-width Test drill-down. New notification style option (Panel / Alarm silent) with a live preview and animated stick-man SVGs (drinking water, walking out of the PC). Drawer timeline removed - the tab list is now boxed separators."
 }

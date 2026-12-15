@@ -75,12 +75,78 @@ function header(view) {
 
 /* ── app bar + drawer ─────────────────────────────────────────── */
 
+/** Stick man drinking water (pure SVG + CSS animation). */
+function drinkAnimation() {
+  return `
+    <svg class="anim anim-drink" viewBox="0 0 120 70" aria-hidden="true">
+      <circle cx="34" cy="14" r="7" />
+      <line x1="34" y1="21" x2="34" y2="44" />
+      <line x1="34" y1="44" x2="27" y2="60" />
+      <line x1="34" y1="44" x2="41" y2="60" />
+      <g class="arm">
+        <line x1="34" y1="28" x2="52" y2="24" />
+        <rect class="glass" x="50" y="15" width="11" height="13" rx="2" />
+      </g>
+      <circle class="drop" cx="57" cy="32" r="1.7" />
+      <circle class="drop" cx="61" cy="37" r="1.7" />
+    </svg>`;
+}
+
+/** Stick man stepping out of the PC and walking (SVG + CSS). */
+function walkAnimation() {
+  return `
+    <svg class="anim anim-walk" viewBox="0 0 120 70" aria-hidden="true">
+      <g class="pc">
+        <rect x="8" y="16" width="40" height="28" rx="3" />
+        <line x1="28" y1="44" x2="28" y2="54" />
+        <line x1="16" y1="54" x2="40" y2="54" />
+      </g>
+      <g class="walker">
+        <circle cx="58" cy="18" r="7" />
+        <line x1="58" y1="25" x2="58" y2="46" />
+        <line class="leg-a" x1="58" y1="46" x2="51" y2="61" />
+        <line class="leg-b" x1="58" y1="46" x2="65" y2="61" />
+        <line x1="58" y1="32" x2="49" y2="40" />
+        <line x1="58" y1="32" x2="67" y2="40" />
+      </g>
+    </svg>`;
+}
+
+/** Live preview of the chosen notification style. */
+function notificationPreview(style) {
+  const alarm = style === 'alarm';
+
+  return `
+    <div class="notif-preview ${alarm ? 'alarm' : 'panel'}">
+      <div class="notif-preview-head">
+        <span>Daily Tracker</span>
+        <span>${alarm ? 'Alarm · silent' : 'now'}</span>
+      </div>
+      <div class="notif-preview-row">
+        <div class="notif-preview-text">
+          <strong>💧 Water</strong>
+          <span class="muted">9:00 AM · Drink water.</span>
+        </div>
+        ${drinkAnimation()}
+      </div>
+      <div class="notif-preview-row">
+        <div class="notif-preview-text">
+          <strong>🧘 Break</strong>
+          <span class="muted">10:00 AM · Take a 5 minute break.</span>
+        </div>
+        ${walkAnimation()}
+      </div>
+      ${alarm ? '<div class="notif-preview-actions"><span>Remind me later</span><span>Dismiss</span></div>' : ''}
+    </div>`;
+}
+
 export function renderTabs(
   tabs,
   {
     menuOpen = false,
     notifStatus = null,
     updateStatus = null,
+    notifStyle = 'panel',
     date = '',
     theme = 'dark',
     appVersion = ''
@@ -139,15 +205,27 @@ export function renderTabs(
           <span class="setting-value ${updateClass}">${updateLine}</span>
         </div>
 
-        <button class="drawer-btn" data-action="check-updates">Check for updates</button>
-        <p class="muted">Updates install directly in the app. Android asks you to confirm the install.</p>
+        <div class="setting-actions">
+          <button class="drawer-btn" data-action="check-updates">Check updates</button>
+          <details class="setting-group test-group">
+            <summary class="setting-summary">${ICONS.clock}<span>Test</span></summary>
+            <div class="test-actions">
+              <button class="drawer-btn" data-action="test-alarm">Alarm</button>
+              <button class="drawer-btn" data-action="test-notification">Notification</button>
+            </div>
+          </details>
+        </div>
 
-        <details class="setting-group">
-          <summary class="setting-summary">${ICONS.clock}<span>Test</span></summary>
-          <button class="drawer-btn" data-action="test-alarm">Alarm</button>
-          <button class="drawer-btn" data-action="test-notification">Notification</button>
-          <p class="muted">Alarm opens the ringing screen in 10 s; notification arrives in 5 s with Yes/No buttons.</p>
-        </details>
+        <div class="setting-row">
+          <span>Notification style</span>
+        </div>
+        <div class="style-chips">
+          <button class="style-chip ${notifStyle !== 'alarm' ? 'active' : ''}"
+                  data-action="notif-style" data-style="panel">Panel</button>
+          <button class="style-chip ${notifStyle === 'alarm' ? 'active' : ''}"
+                  data-action="notif-style" data-style="alarm">Alarm · silent</button>
+        </div>
+        ${notificationPreview(notifStyle)}
 
         <button class="drawer-btn" data-action="toggle-theme">${theme === 'light' ? 'Switch to dark mode' : 'Switch to light mode'}</button>
 

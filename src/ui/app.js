@@ -51,11 +51,20 @@ function resolveTheme() {
   }
 }
 
+function resolveNotifStyle() {
+  try {
+    return window.localStorage.getItem('lifeos.notifStyle') === 'alarm' ? 'alarm' : 'panel';
+  } catch (_) {
+    return 'panel';
+  }
+}
+
 const initialTheme = resolveTheme();
 document.documentElement.dataset.theme = initialTheme;
 
 const store = createStore({
   theme: initialTheme,
+  notifStyle: resolveNotifStyle(),
   workView: 'today',
   route: parseRoute(window.location.hash),
   repo: null,
@@ -313,6 +322,7 @@ function render(state) {
     voiceDraft: state.voiceDraft,
     healthEdit: state.healthEdit,
     masterFolder: state.masterFolder,
+    notifStyle: state.notifStyle,
     theme: state.theme,
     workView: state.workView,
     appVersion: APP_VERSION.name
@@ -578,6 +588,13 @@ root.addEventListener('click', async (event) => {
     document.documentElement.dataset.theme = theme;
     try { window.localStorage.setItem('lifeos.theme', theme); } catch (_) { /* private mode */ }
     store.set({ theme });
+    return;
+  }
+
+  if (action === 'notif-style') {
+    const notifStyle = target.dataset.style === 'alarm' ? 'alarm' : 'panel';
+    try { window.localStorage.setItem('lifeos.notifStyle', notifStyle); } catch (_) { /* private mode */ }
+    store.set({ notifStyle });
     return;
   }
 

@@ -529,6 +529,23 @@ test('an available update renders a popup with update and later actions', () => 
   assert.doesNotMatch(html, /github/i);
 });
 
+test('the settings drawer previews the notification style', () => {
+  const { repo } = demo();
+  const route = { tab: 'routine', date: '2026-12-10' };
+  const view = buildRouteView(repo, route);
+
+  const panel = renderApp(view, route, { notifStyle: 'panel' });
+  assert.match(panel, /notif-preview panel/);
+  assert.match(panel, /anim-drink/);
+  assert.match(panel, /anim-walk/);
+  assert.doesNotMatch(panel, /notif-preview-actions/);
+
+  const alarm = renderApp(view, route, { notifStyle: 'alarm' });
+  assert.match(alarm, /notif-preview alarm/);
+  assert.match(alarm, /notif-preview-actions/);
+  assert.match(alarm, /data-action="notif-style" data-style="alarm"/);
+});
+
 test('the app never names the source host', () => {
   const { repo } = demo();
   const route = { tab: 'routine', date: '2026-12-10' };
