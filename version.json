@@ -1,6 +1,6 @@
 {
-  "versionCode": 21,
-  "versionName": "2.10",
+  "versionCode": 22,
+  "versionName": "2.11",
   "apkUrl": "https://github.com/trial321789/DAILY-TRACKER/releases/latest/download/lifeos.apk",
-  "notes": "Quick notes widget: pick one of the 5 note types with chips and see the full list of that type's notes for the day in a scrollable list; tap a note to edit or delete."
+  "notes": "App always follows the phone date. Master is a folder list (To Do, Food). Work: leave option, planned read-only on Today, Excel-style tables with row numbers, status (pending/upcoming/reported/skipped/leave), inline editing, upcoming-month planning with report suggestions, no row navigation."
 }

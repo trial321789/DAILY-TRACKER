@@ -71,7 +71,8 @@ const store = createStore({
   voiceLanguage: 'en-IN',
   voiceStatus: '',
   voiceDraft: null,
-  healthEdit: null
+  healthEdit: null,
+  masterFolder: ''
 });
 
 /* ── configuration ───────────────────────────────────────────── */
@@ -217,12 +218,12 @@ async function boot() {
 
   if (isNativePlatform()) {
     ({ repo, tables, persistence } = await bootNative());
-    if (!route.date) route.date = todayISO();
+    route.date = todayISO();
   } else {
     const apiUrl = resolveApiUrl();
     if (apiUrl) {
       repo = createLegacyRepository(createLegacyApi({ url: apiUrl }));
-      if (!route.date) route.date = todayISO();
+      route.date = todayISO();
       await repo.refresh(route.date);
       await repo.refreshAux();
     } else {
@@ -235,7 +236,7 @@ async function boot() {
       tables = imported.tables;
       repo = createMemoryRepository(tables);
 
-      if (!route.date) route.date = todayISO();
+      route.date = todayISO();
     }
   }
 
@@ -311,6 +312,7 @@ function render(state) {
     voiceStatus: state.voiceStatus,
     voiceDraft: state.voiceDraft,
     healthEdit: state.healthEdit,
+    masterFolder: state.masterFolder,
     theme: state.theme,
     workView: state.workView,
     appVersion: APP_VERSION.name
@@ -451,6 +453,16 @@ root.addEventListener('click', async (event) => {
       : (index - 1 + cards.length) % cards.length;
 
     track.scrollTo({ left: next * step, behavior: 'smooth' });
+    return;
+  }
+
+  if (action === 'master-open') {
+    store.set({ masterFolder: target.dataset.folder || '' });
+    return;
+  }
+
+  if (action === 'master-back') {
+    store.set({ masterFolder: '' });
     return;
   }
 
@@ -1398,9 +1410,11 @@ root.addEventListener('submit', async (event) => {
       'actual_report', 'actual_occurrence',
       'additional_report', 'notes'
     ]) {
-      values[key] = String(data.get(key) || '').trim();
+      // The Today form no longer has the planned fields; keep the stored ones.
+      if (data.has(key)) values[key] = String(data.get(key) || '').trim();
     }
-    values.skipped = data.get('skipped') ? 1 : 0;
+    // skipped: 1 = skipped, 2 = leave (one sheet flag, two tick boxes).
+    values.skipped = data.get('leave') ? 2 : data.get('skipped') ? 1 : 0;
 
     // Planning over a day that already has recorded work asks twice.
     if (form.dataset.plan) {
@@ -1489,6 +1503,38 @@ root.addEventListener('input', (event) => {
 
 root.addEventListener('change', async (event) => {
   const target = event.target;
+
+  // Inline work-table edits save when the field loses focus, Excel style.
+  if (target.dataset && target.dataset.field) {
+    const row = target.closest('tr[data-date]');
+    if (!row) return;
+
+    const values = {};
+    for (const input of row.querySelectorAll('[data-field]')) {
+      values[input.dataset.field] = String(input.value || '').trim();
+    }
+
+    const { repo } = store.get();
+    try {
+      clearError();
+      await repo.saveWorkDay(row.dataset.date, values);
+
+      // Patch the status cell instead of re-rendering (keeps focus).
+      const badge = row.querySelector('.work-status');
+      if (badge) {
+        const status = values.actual_report
+          ? 'reported'
+          : row.dataset.date > todayISO()
+            ? 'upcoming'
+            : 'pending';
+        badge.className = `work-status work-status-${status}`;
+        badge.textContent = status;
+      }
+    } catch (error) {
+      showError(error);
+    }
+    return;
+  }
 
   if (target.dataset.action === 'voice-language') {
     store.set({ voiceLanguage: target.value });
@@ -1627,4 +1673,20 @@ if (isNativePlatform()) {
 boot().catch((error) => {
   console.error(error);
   root.innerHTML = `<p class="empty">Could not start the preview: ${error.message}</p>`;
+});
+
+/* The app always follows the phone's date, even across midnight. */
+let syncedToday = todayISO();
+
+function syncDeviceDate() {
+  const now = todayISO();
+  if (now === syncedToday) return;
+  const wasToday = store.get().route.date === syncedToday;
+  syncedToday = now;
+  if (wasToday) navigate({ date: now });
+}
+
+setInterval(syncDeviceDate, 60000);
+document.addEventListener('visibilitychange', () => {
+  if (!document.hidden) syncDeviceDate();
 });

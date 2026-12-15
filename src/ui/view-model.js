@@ -18,7 +18,7 @@ import { ICONS } from './icons.js';
 import { MEALS, mealTotals, slotForFood } from '../domain/food.js';
 import { sumFoodEntries, nutritionDay } from '../domain/nutrition.js';
 import { isTaskVisible } from '../domain/schedule.js';
-import { parseISO, diffDays, dayOfWeek } from '../core/datetime.js';
+import { parseISO, diffDays, dayOfWeek, todayISO } from '../core/datetime.js';
 
 export const NOTE_LABELS = Object.freeze({
   positive: 'Positive',
@@ -563,48 +563,88 @@ const EMPTY_WORK_DAY = Object.freeze({
   skipped: 0
 });
 
+// 0 = Sunday (matches src/core/datetime.js).
+const WORK_DAY_NAMES = ['SUN', 'MON', 'TUE', 'WED', 'THU', 'FRI', 'SAT'];
+
+function pad2(value) {
+  return String(value).padStart(2, '0');
+}
+
 function addDaysISO(iso, days) {
   const civil = parseISO(iso);
   if (!civil) return iso;
   const date = new Date(civil.y, civil.m0, civil.d + days);
-  return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
+  return `${date.getFullYear()}-${pad2(date.getMonth() + 1)}-${pad2(date.getDate())}`;
+}
+
+function weekdayName(iso) {
+  const civil = parseISO(iso);
+  return civil ? WORK_DAY_NAMES[dayOfWeek(civil)] : '';
 }
 
 export function buildWorkView(repo, iso) {
   const stored = typeof repo.workDay === 'function' ? repo.workDay(iso) : null;
-  const day = { date: iso, day_name: '', ...EMPTY_WORK_DAY, ...(stored || {}) };
+  const today = todayISO();
 
-  const all = typeof repo.workDays === 'function' ? repo.workDays() : [];
-  const month = String(iso || '').slice(0, 7);
+  // skipped: 0 = none, 1 = skipped, 2 = leave (the sheet only has a flag,
+  // so the two tick boxes share it).
+  const statusOf = (row) => {
+    if (Number(row.skipped) === 2) return 'leave';
+    if (Number(row.skipped) === 1) return 'skipped';
+    if (row.actual_report) return 'reported';
+    return String(row.date || '') > today ? 'upcoming' : 'pending';
+  };
+
   const label = (row) => ({
     ...row,
+    day_name: row.day_name || weekdayName(row.date),
+    skippedFlag: Number(row.skipped) === 1,
+    leave: Number(row.skipped) === 2,
     planned: row.planned_report
       ? `${row.planned_report}${row.planned_occurrence ? ` ×${row.planned_occurrence}` : ''}`
       : '',
     actual: row.actual_report
       ? `${row.actual_report}${row.actual_occurrence ? ` ×${row.actual_occurrence}` : ''}`
       : '',
-    done: Boolean(row.actual_report)
+    done: Boolean(row.actual_report),
+    status: statusOf(row)
   });
-  const monthDays = all.filter((row) => String(row.date || '').startsWith(month)).map(label);
 
-  const civil = parseISO(iso);
-  const offsetToMonday = civil ? (dayOfWeek(civil) + 6) % 7 : 0;
+  const day = label({ date: iso, ...EMPTY_WORK_DAY, ...(stored || {}) });
+
+  const all = (typeof repo.workDays === 'function' ? repo.workDays() : []).map(label);
+  const byDate = new Map(all.map((row) => [row.date, row]));
+
+  const month = String(iso || '').slice(0, 7);
+  const monthDays = all.filter((row) => String(row.date || '').startsWith(month));
+
+  const civil = parseISO(iso) || { y: new Date().getFullYear(), m0: new Date().getMonth(), d: 1 };
+  const offsetToMonday = (dayOfWeek(civil) + 6) % 7;
   const weekStart = addDaysISO(iso, -offsetToMonday);
   const weekEnd = addDaysISO(weekStart, 6);
-  const weekDays = all.filter((row) => row.date >= weekStart && row.date <= weekEnd).map(label);
-  // The whole month, not a cutoff at the selected date: picking a day
-  // must never make the rest of the list vanish.
-  const monthToDate = all.filter((row) => String(row.date || '').startsWith(month)).map(label);
+  const weekDays = all.filter((row) => row.date >= weekStart && row.date <= weekEnd);
 
-  const totals = (days) => ({
-    days: days.length,
-    planned: days.filter((row) => row.planned_report).length,
-    actual: days.filter((row) => row.actual_report).length
+  // Upcoming month: every day is generated so the whole month can be planned.
+  let planYear = civil.y;
+  let planMonth0 = civil.m0 + 1;
+  if (planMonth0 > 11) {
+    planMonth0 = 0;
+    planYear += 1;
+  }
+  const planMonth = `${planYear}-${pad2(planMonth0 + 1)}`;
+  const planLength = new Date(planYear, planMonth0 + 1, 0).getDate();
+  const planDays = Array.from({ length: planLength }, (_, index) => {
+    const date = `${planMonth}-${pad2(index + 1)}`;
+    return label({ date, ...EMPTY_WORK_DAY, ...(byDate.get(date) || {}) });
   });
+
+  const reportOptions = [...new Set(
+    all.flatMap((row) => [row.planned_report, row.actual_report]).filter(Boolean)
+  )].sort();
 
   return {
     date: iso,
+    today,
     day,
     exists: Boolean(stored),
     canEdit: typeof repo.saveWorkDay === 'function',
@@ -614,8 +654,10 @@ export function buildWorkView(repo, iso) {
       done: monthDays.filter((row) => row.done).length,
       total: monthDays.length
     },
-    week: { start: weekStart, end: weekEnd, days: weekDays, totals: totals(weekDays) },
-    monthToDate: { days: monthToDate, totals: totals(monthToDate) }
+    week: { start: weekStart, end: weekEnd, days: weekDays },
+    monthToDate: { days: monthDays },
+    plan: { month: planMonth, days: planDays },
+    reportOptions
   };
 }
 

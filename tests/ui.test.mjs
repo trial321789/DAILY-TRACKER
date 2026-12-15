@@ -451,24 +451,46 @@ test('work and master screens render their editors', () => {
   const { repo } = demo();
   repo.saveWorkDay('2026-12-10', { planned_report: 'SAMPLE', actual_report: '' });
 
-  const workView = buildRouteView(repo, { tab: 'work', date: '2026-12-10' });
-  const work = renderApp(workView, { tab: 'work', date: '2026-12-10' });
+  const route = { tab: 'work', date: '2026-12-10' };
+  const workView = buildRouteView(repo, route);
+
+  const work = renderApp(workView, route);
   assert.match(work, /data-form="work-save"/);
   assert.match(work, /name="actual_report"/);
   assert.match(work, /data-action="work-view" data-view="week"/);
   assert.match(work, /data-action="work-view" data-view="month"/);
-  assert.match(
-    renderApp(workView, { tab: 'work', date: '2026-12-10' }, { workView: 'week' }),
-    /data-action="work-edit"/
-  );
+  assert.match(work, /name="leave"/);
+  // Planned fields are read-only in the Today panel.
+  assert.doesNotMatch(work, /name="planned_report"/);
 
-  const master = renderApp(
-    buildRouteView(repo, { tab: 'master', date: '2026-12-10' }),
-    { tab: 'master', date: '2026-12-10' }
-  );
-  assert.match(master, /data-form="task-save"/);
-  assert.doesNotMatch(master, /data-form="calendar-save"/);
-  assert.match(master, /New task/);
+  const week = renderApp(workView, route, { workView: 'week' });
+  assert.match(week, /class="work-grid"/);
+  assert.match(week, /work-status/);
+  assert.doesNotMatch(week, /data-action="work-edit"/);
+
+  const edit = renderApp(workView, route, { workView: 'edit' });
+  assert.match(edit, /data-field="actual_report"/);
+  assert.match(edit, /data-field="planned_report"/);
+
+  const plan = renderApp(workView, route, { workView: 'plan' });
+  assert.match(plan, /list="work-reports"/);
+  assert.match(plan, /Plan · /);
+
+  const masterRoute = { tab: 'master', date: '2026-12-10' };
+  const masterView = buildRouteView(repo, masterRoute);
+
+  const folders = renderApp(masterView, masterRoute);
+  assert.match(folders, /data-action="master-open" data-folder="todo"/);
+  assert.match(folders, /data-action="master-open" data-folder="food"/);
+  assert.doesNotMatch(folders, /data-form="task-save"/);
+
+  const todo = renderApp(masterView, masterRoute, { masterFolder: 'todo' });
+  assert.match(todo, /data-form="task-save"/);
+  assert.doesNotMatch(todo, /data-form="calendar-save"/);
+  assert.match(todo, /New task/);
+
+  const food = renderApp(masterView, masterRoute, { masterFolder: 'food' });
+  assert.match(food, /data-form="food-save"/);
 });
 
 test('drawer shows the notification yes/no status', () => {

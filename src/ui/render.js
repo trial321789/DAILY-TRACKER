@@ -813,34 +813,79 @@ export function renderWork(view, ui = {}) {
     )
     .join('');
 
-  const row = (item) => `
-    <button class="work-row ${item.date === view.date ? 'active' : ''} ${item.done ? 'done' : ''}"
-            data-action="work-edit" data-date="${esc(item.date)}">
-      <span class="work-row-date">${esc(String(item.date).slice(8))}
-        <span class="muted">${esc(item.day_name || '')}</span></span>
-      <span class="work-row-plan">${esc(item.planned) || '—'}</span>
-      <span class="work-row-actual">${esc(item.actual) || 'pending'}</span>
-    </button>`;
+  const statusBadge = (item) =>
+    `<span class="work-status work-status-${esc(item.status)}">${esc(item.status)}</span>`;
 
-  const table = (days) =>
+  const readRow = (item, index) => `
+    <tr class="${item.done ? 'done' : ''}">
+      <td class="row-num">${index + 1}</td>
+      <td class="nowrap">${esc(item.date)}</td>
+      <td>${esc(item.day_name || '')}</td>
+      <td>${esc(item.planned) || '—'}</td>
+      <td>${esc(item.actual) || '—'}</td>
+      <td>${esc(item.additional_report || '')}</td>
+      <td>${esc(item.notes || '')}</td>
+      <td>${statusBadge(item)}</td>
+    </tr>`;
+
+  const editRow = (item, index, { plan = false } = {}) => `
+    <tr data-date="${esc(item.date)}" class="work-edit-row">
+      <td class="row-num">${index + 1}</td>
+      <td class="nowrap">${esc(item.date)}</td>
+      <td>${esc(item.day_name || '')}</td>
+      <td>
+        <input class="w-report" data-field="planned_report" value="${esc(item.planned_report || '')}"
+               ${plan ? 'list="work-reports"' : ''}>
+        <input class="w-occ" data-field="planned_occurrence" value="${esc(item.planned_occurrence || '')}" placeholder="×">
+      </td>
+      <td>
+        <input class="w-report" data-field="actual_report" list="work-reports"
+               value="${esc(item.actual_report || '')}">
+        <input class="w-occ" data-field="actual_occurrence" value="${esc(item.actual_occurrence || '')}" placeholder="×">
+      </td>
+      <td><input class="w-report" data-field="additional_report" value="${esc(item.additional_report || '')}"></td>
+      <td><input class="w-report" data-field="notes" value="${esc(item.notes || '')}"></td>
+      <td>${statusBadge(item)}</td>
+    </tr>`;
+
+  const table = (days, { editable = false, plan = false } = {}) =>
     days.length
-      ? `<div class="work-table">${days.map(row).join('')}</div>`
+      ? `<div class="work-grid-wrap">
+           <table class="work-grid">
+             <thead>
+               <tr>
+                 <th>#</th><th>Date</th><th>Day</th><th>Planned</th><th>Actual</th>
+                 <th>Additional</th><th>Notes</th><th>Status</th>
+               </tr>
+             </thead>
+             <tbody>
+               ${days.map((item, index) => editable ? editRow(item, index, { plan }) : readRow(item, index)).join('')}
+             </tbody>
+           </table>
+         </div>`
       : '<p class="muted">No work days.</p>';
 
-  const totalsLine = (totals, from, to) => `
-    <p class="muted">${esc(from || '')}${to ? ` → ${esc(to)}` : ''} ·
-      planned ${totals.planned} · reported ${totals.actual} of ${totals.days}</p>`;
+  const reportOptions = `
+    <datalist id="work-reports">
+      ${(view.reportOptions || []).map((option) => `<option value="${esc(option)}"></option>`).join('')}
+    </datalist>`;
 
-  const editor = (plan = false) =>
+  const editor = () =>
     view.canEdit
-      ? `<form class="work-form" data-form="work-save" ${plan ? 'data-plan="1"' : ''}>
-           ${workField('Planned report', 'planned_report', d.planned_report)}
-           ${workField('Planned occurrence', 'planned_occurrence', d.planned_occurrence)}
+      ? `<form class="work-form" data-form="work-save">
+           <div class="work-readonly">
+             <span class="muted">Planned</span>
+             <strong>${esc(d.planned_report) || '—'}${d.planned_occurrence ? ` ×${esc(d.planned_occurrence)}` : ''}</strong>
+             <span class="muted">edit it from the Edit tab</span>
+           </div>
            ${workField('Actual report', 'actual_report', d.actual_report)}
            ${workField('Actual occurrence', 'actual_occurrence', d.actual_occurrence)}
            ${workField('Additional report', 'additional_report', d.additional_report)}
            ${workField('Notes', 'notes', d.notes)}
-           <label class="check"><input type="checkbox" name="skipped" ${d.skipped ? 'checked' : ''}> Skipped</label>
+           <div class="master-line">
+             <label class="check"><input type="checkbox" name="skipped" ${d.skippedFlag ? 'checked' : ''}> Skipped</label>
+             <label class="check"><input type="checkbox" name="leave" ${d.leave ? 'checked' : ''}> Leave</label>
+           </div>
            <button type="submit">Save</button>
          </form>`
       : '<p class="muted">Read-only in this mode.</p>';
@@ -848,33 +893,32 @@ export function renderWork(view, ui = {}) {
   const panels = {
     today: `
       <section class="card">
-        <h2>${esc(d.day_name || 'Work day')}${d.skipped ? ' <span class="muted">· skipped</span>' : ''}</h2>
+        <h2>${esc(d.day_name || 'Work day')}${d.skippedFlag ? ' <span class="muted">· skipped</span>' : d.leave ? ' <span class="muted">· leave</span>' : ''}</h2>
         ${editor()}
       </section>`,
     week: `
       <section class="card">
         <h2>This week</h2>
-        ${totalsLine(view.week.totals, view.week.start, view.week.end)}
         ${table(view.week.days)}
       </section>`,
     month: `
       <section class="card">
-        <h2>${esc(view.month)} so far</h2>
-        ${totalsLine(view.monthToDate.totals, `${view.month}-01`, view.date)}
+        <h2>${esc(view.month)}</h2>
         ${table(view.monthToDate.days)}
       </section>`,
     edit: `
       <section class="card">
-        <h2>Edit · ${esc(view.date)}</h2>
-        <p class="muted">Pick any day from the list to load it here.</p>
-        ${editor()}
-        ${table(view.monthToDate.days)}
+        <h2>Edit · ${esc(view.month)}</h2>
+        <p class="muted">Tap a field to change it; it saves when you leave the field.</p>
+        ${reportOptions}
+        ${table(view.monthToDate.days, { editable: true })}
       </section>`,
     plan: `
       <section class="card">
-        <h2>Plan · ${esc(view.date)}</h2>
-        <p class="muted">Next month planning. Editing a day that already has actual work or notes asks twice.</p>
-        ${editor(true)}
+        <h2>Plan · ${esc(view.plan.month)}</h2>
+        <p class="muted">The whole upcoming month. Planned and actual reports can be picked from your earlier ones.</p>
+        ${reportOptions}
+        ${table(view.plan.days, { editable: true, plan: true })}
       </section>`
   };
 
@@ -923,7 +967,8 @@ function foodForm(food = {}) {
     </form>`;
 }
 
-export function renderMaster(view) {
+export function renderMaster(view, ui = {}) {
+  const folder = ui.masterFolder || '';
   const taskRow = (task = {}) => `
     <details class="master-task">
       <summary>
@@ -993,32 +1038,57 @@ export function renderMaster(view) {
     )
     .join('');
 
-  return `
+  const folderList = `
+    <section class="card master-folders">
+      <h2>Master data</h2>
+      <button class="folder-row" data-action="master-open" data-folder="todo">
+        <span class="folder-icon">${ICONS.routine}</span>
+        <span class="folder-name">To Do list</span>
+        <span class="muted">${view.tasks.length}</span>
+        <span class="folder-chevron">${ICONS.chevronRight}</span>
+      </button>
+      <button class="folder-row" data-action="master-open" data-folder="food">
+        <span class="folder-icon">${ICONS.food}</span>
+        <span class="folder-name">Food</span>
+        <span class="muted">${view.foods.length}</span>
+        <span class="folder-chevron">${ICONS.chevronRight}</span>
+      </button>
+    </section>`;
+
+  if (!folder) return folderList;
+
+  const back = `<button class="folder-back" data-action="master-back">← Master</button>`;
+
+  if (folder === 'food') {
+    return `${back}
+      <section class="card">
+        <h2>Food <span class="muted">${view.foods.length}</span></h2>
+        <p class="muted">Enter calories by checking with Google. Calories mentioned here are approximate, not accurate.</p>
+        ${view.foods.length
+          ? view.foods
+              .map(
+                (food) => `
+          <details class="master-task">
+            <summary>
+              <span class="master-task-name">${esc(food.name)}</span>
+              <span class="muted">${food.calories} cal${food.protein ? ` · ${food.protein} g` : ''}</span>
+            </summary>
+            ${foodForm(food)}
+          </details>`
+              )
+              .join('')
+          : '<p class="muted">No foods yet.</p>'}
+        ${view.canEditFoods
+          ? `<details class="master-group"><summary>➕ New food</summary>${foodForm()}</details>`
+          : ''}
+      </section>`;
+  }
+
+  return `${back}
     ${slides
       ? `<div class="master-carousel"><div class="master-track">${slides}</div></div>`
       : '<p class="empty">No tasks.</p>'}
-    ${view.canEditTasks ? `<section class="card"><h2>New task</h2>${taskRow()}</section>` : ''}
-    <section class="card">
-      <h2>Food <span class="muted">${view.foods.length}</span></h2>
-      <p class="muted">Enter calories by checking with Google. Calories mentioned here are approximate, not accurate.</p>
-      ${view.foods.length
-        ? view.foods
-            .map(
-              (food) => `
-        <details class="master-task">
-          <summary>
-            <span class="master-task-name">${esc(food.name)}</span>
-            <span class="muted">${food.calories} cal${food.protein ? ` · ${food.protein} g` : ''}</span>
-          </summary>
-          ${foodForm(food)}
-        </details>`
-            )
-            .join('')
-        : '<p class="muted">No foods yet.</p>'}
-      ${view.canEditFoods
-        ? `<details class="master-group"><summary>➕ New food</summary>${foodForm()}</details>`
-        : ''}
-    </section>`;
+    ${view.canEditTasks ? `<section class="card"><h2>New task</h2>${taskRow()}</section>` : ''}`;
 }
 
 /* ── app shell ───────────────────────────────────────────────── */
@@ -1070,7 +1140,7 @@ export function renderView(routeView, route, ui = {}) {
   if (route.tab === 'transform') return renderAims(routeView.aims);
   if (route.tab === 'dashboard') return renderDashboard(routeView.dashboard);
   if (route.tab === 'work') return renderWork(routeView.work, ui);
-  if (route.tab === 'master') return renderMaster(routeView.master);
+  if (route.tab === 'master') return renderMaster(routeView.master, ui);
   if (route.tab === 'routine') return renderRoutine(routeView.routine);
 
   return `
