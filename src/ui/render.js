@@ -8,6 +8,7 @@
 
 import { escapeHtml as esc, pct, calories, dateLabel, parseTimeRange } from './format.js';
 import { ICONS, statusIcon } from './icons.js';
+import { ACCENTS, greeting } from '../profile.js';
 
 function bar(value) {
   const width = Math.max(0, Math.min(100, Number(value) || 0));
@@ -147,6 +148,7 @@ export function renderTabs(
     notifStatus = null,
     updateStatus = null,
     notifStyle = 'panel',
+    userName = '',
     date = '',
     theme = 'dark',
     appVersion = ''
@@ -176,7 +178,7 @@ export function renderTabs(
         <span class="drawer-logo">${ICONS.calendarGrid}</span>
         <div class="drawer-head-text">
           <div class="drawer-title">Daily Tracker</div>
-          <div class="muted">routine · health · work</div>
+          <div class="muted">${esc(userName ? greeting(userName) : 'routine · health · work')}</div>
         </div>
       </div>
       <div class="drawer-nav-box">
@@ -1319,6 +1321,50 @@ export function renderView(routeView, route, ui = {}) {
   return `
     <h2 class="view-title">${esc(routeView.tabs.find((t) => t.active)?.label || route.tab)}</h2>
     <p class="empty">This tab moves to the new UI in a later Phase 2 slice.</p>`;
+}
+
+/* ── onboarding ─────────────────────────────────────────────── */
+
+export function renderOnboarding(ui = {}) {
+  const profile = ui.profile || {};
+  const theme = ui.theme || 'dark';
+
+  return `
+    <div class="onboarding">
+      <div class="card onboarding-card">
+        <div class="onboarding-logo">${ICONS.calendarGrid}</div>
+        <h1 class="onboarding-title">Daily Tracker</h1>
+        <p class="muted onboarding-sub">A few seconds to make it yours.</p>
+
+        <label class="field">Your name
+          <input id="onboarding-name" name="name" value="${esc(profile.name || '')}"
+                 placeholder="What should I call you?" maxlength="24">
+        </label>
+
+        <div class="onboarding-label">Theme</div>
+        <div class="style-chips">
+          <button class="style-chip ${theme === 'light' ? '' : 'active'}"
+                  data-action="onboarding-theme" data-theme="dark">Dark</button>
+          <button class="style-chip ${theme === 'light' ? 'active' : ''}"
+                  data-action="onboarding-theme" data-theme="light">Light</button>
+        </div>
+
+        <div class="onboarding-label">Accent colour</div>
+        <div class="accent-chips">
+          ${ACCENTS.map(
+            (accent) => `
+            <button class="accent-chip ${profile.accent === accent.key ? 'active' : ''}"
+                    data-action="onboarding-accent" data-accent="${accent.key}"
+                    style="--chip:${accent.swatch}">
+              <span></span>${accent.label}
+            </button>`
+          ).join('')}
+        </div>
+
+        <button class="onboarding-start" data-action="onboarding-finish">Get started</button>
+        <p class="muted onboarding-note">Everything stays on your phone and can be backed up to your mail or Drive from Settings.</p>
+      </div>
+    </div>`;
 }
 
 function restoreDialog() {

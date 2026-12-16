@@ -1,6 +1,6 @@
 {
-  "versionCode": 29,
-  "versionName": "2.18",
+  "versionCode": 30,
+  "versionName": "2.19",
   "apkUrl": "https://github.com/trial321789/DAILY-TRACKER/releases/latest/download/lifeos.apk",
-  "notes": "Share backup to mail or Google Drive from the share sheet, on top of the automatic Downloads backup and restore."
+  "notes": "First-launch onboarding: your name, theme and accent colour, stored in the app database and shown in the drawer."
 }

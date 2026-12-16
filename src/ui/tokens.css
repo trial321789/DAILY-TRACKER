@@ -58,6 +58,11 @@
   --shadow: 0 8px 24px rgba(15, 23, 42, 0.08);
 }
 
+/* Accent choice from the onboarding (overrides the theme accent). */
+:root[data-accent="green"] { --accent: #22c55e; }
+:root[data-accent="violet"] { --accent: #8b5cf6; }
+:root[data-accent="orange"] { --accent: #f97316; }
+
 * { box-sizing: border-box; }
 
 .icon { vertical-align: middle; flex: 0 0 auto; }
@@ -1279,6 +1284,77 @@ h2 { font-size: 0.95rem; color: var(--muted); text-transform: uppercase; letter-
 
 .master-section .master-row { border-bottom: 1px solid var(--border); }
 .master-section .master-row:last-child { border-bottom: none; }
+
+/* ── onboarding ──────────────────────────────────────────── */
+.onboarding {
+  min-height: 100dvh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: calc(var(--safe-top) + var(--space-4)) var(--space-4)
+           calc(var(--safe-bottom) + var(--space-4));
+}
+
+.onboarding-card {
+  width: 100%;
+  max-width: 420px;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.onboarding-logo { display: flex; justify-content: center; color: var(--accent); }
+.onboarding-logo .icon { width: 48px; height: 48px; }
+
+.onboarding-title { text-align: center; font-size: 1.4rem; }
+.onboarding-sub { text-align: center; }
+
+.onboarding-label {
+  font-size: 0.75rem;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--muted);
+}
+
+.accent-chips { display: flex; flex-wrap: wrap; gap: var(--space-2); }
+
+.accent-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  background: var(--bg);
+  color: var(--muted);
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  padding: 4px 10px;
+  font: inherit;
+  font-size: 0.8rem;
+  cursor: pointer;
+}
+
+.accent-chip span {
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background: var(--chip);
+}
+
+.accent-chip.active { border-color: var(--chip); color: var(--text); }
+
+.onboarding-start {
+  margin-top: var(--space-2);
+  background: var(--accent);
+  color: #fff;
+  border: 0;
+  border-radius: var(--radius-sm);
+  padding: var(--space-3);
+  font: inherit;
+  font-weight: 700;
+  font-size: 1rem;
+  cursor: pointer;
+}
+
+.onboarding-note { font-size: 0.72rem; text-align: center; }
 
 /* ── drawer container, timeline and settings ─────────────── */
 .drawer-head {

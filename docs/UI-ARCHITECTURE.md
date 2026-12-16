@@ -141,6 +141,11 @@ The drawer also shows the notification status as YES/NO with a message
 (scheduled count, permission denied, or the error), updated after every
 reschedule.
 
+First launch shows an onboarding card instead of the app: the user enters
+their name and picks a theme and accent colour. The profile is stored in
+`settings` (so it travels with the backup) and the drawer greets them by
+name afterwards. Pure helpers live in `src/profile.js`.
+
 ## 7. Test coverage
 
 `tests/ui.test.mjs` covers the store, router, formatting, every view

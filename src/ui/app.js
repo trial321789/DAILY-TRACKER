@@ -36,6 +36,7 @@ import { buildWorkMonthCsv, parseWorkCsv } from '../domain/work-csv.js';
 import { buildWorkReportCsv, buildWorkReportPdf } from '../domain/work-report.js';
 import { saveTextFile } from '../files.js';
 import { buildBackup, parseBackup, BACKUP_FILE } from '../backup.js';
+import { normalizeProfile } from '../profile.js';
 import {
   nextStatus, nextNoteStatus, formatTimeRange,
   minutesOfTime, parseTimeRange, statusLabel, progressText
@@ -87,7 +88,8 @@ const store = createStore({
   healthEdit: null,
   masterFolder: '',
   planNotice: '',
-  restorePrompt: false
+  restorePrompt: false,
+  profile: null
 });
 
 /* ── configuration ───────────────────────────────────────────── */
@@ -116,6 +118,24 @@ function clearError() {
   if (!errorBox) return;
   errorBox.hidden = true;
   errorBox.textContent = '';
+}
+
+/* ── profile ─────────────────────────────────────────────────── */
+
+function loadProfile(repo) {
+  if (!repo || typeof repo.setting !== 'function') return normalizeProfile({ done: true });
+  return normalizeProfile({
+    name: repo.setting('profile.name', ''),
+    accent: repo.setting('profile.accent', ''),
+    done: repo.setting('profile.done', '')
+  });
+}
+
+function saveProfile(repo, profile) {
+  if (!repo || typeof repo.setSetting !== 'function') return;
+  repo.setSetting('profile.name', profile.name);
+  repo.setSetting('profile.accent', profile.accent);
+  repo.setSetting('profile.done', profile.done ? '1' : '');
 }
 
 /* ── boot ───────────────────────────────────────────────────── */
@@ -257,7 +277,14 @@ async function boot() {
   }
 
   window.location.replace(toHash(route));
-  store.set({ repo, tables, persistence, ready: true, route, restorePrompt: firstLaunch });
+
+  const profile = loadProfile(repo);
+  document.documentElement.dataset.accent = profile.accent;
+
+  store.set({
+    repo, tables, persistence, ready: true, route, profile,
+    restorePrompt: firstLaunch
+  });
   scheduleNotificationSync(0);
   flushNotificationActions();
 
@@ -306,6 +333,11 @@ function scheduleNotificationSync(delay = 1500) {
 
 function render(state) {
   if (!state.ready) return;
+
+  if (!state.profile || !state.profile.done) {
+    root.innerHTML = renderOnboarding(state);
+    return;
+  }
   // The page behind the drawer and the popups must not scroll.
   const locked = Boolean(state.menuOpen || state.updateAvailable || state.updateProgress);
   document.documentElement.classList.toggle('locked', locked);
@@ -332,6 +364,7 @@ function render(state) {
     notifStyle: state.notifStyle,
     planNotice: state.planNotice,
     restorePrompt: state.restorePrompt,
+    userName: state.profile ? state.profile.name : '',
     theme: state.theme,
     workView: state.workView,
     appVersion: APP_VERSION.name
@@ -435,6 +468,33 @@ root.addEventListener('click', async (event) => {
   if (!target) return;
 
   const action = target.dataset.action;
+
+  if (action === 'onboarding-accent') {
+    const accent = target.dataset.accent || 'blue';
+    document.documentElement.dataset.accent = accent;
+    store.set({ profile: { ...store.get().profile, accent } });
+    return;
+  }
+
+  if (action === 'onboarding-theme') {
+    const theme = target.dataset.theme === 'light' ? 'light' : 'dark';
+    document.documentElement.dataset.theme = theme;
+    try { window.localStorage.setItem('lifeos.theme', theme); } catch (_) { /* private mode */ }
+    store.set({ theme });
+    return;
+  }
+
+  if (action === 'onboarding-finish') {
+    const input = root.querySelector('#onboarding-name');
+    const profile = normalizeProfile({
+      ...store.get().profile,
+      name: input ? input.value : '',
+      done: true
+    });
+    saveProfile(store.get().repo, profile);
+    store.set({ profile, revision: store.get().revision + 1 });
+    return;
+  }
 
   if (action === 'toggle-menu') {
     store.set({ menuOpen: !store.get().menuOpen });
