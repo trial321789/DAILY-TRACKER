@@ -1,6 +1,6 @@
 {
-  "versionCode": 31,
-  "versionName": "2.20",
+  "versionCode": 32,
+  "versionName": "2.21",
   "apkUrl": "https://github.com/trial321789/DAILY-TRACKER/releases/latest/download/lifeos.apk",
-  "notes": "Fix: onboarding renderer import so the app starts on a fresh install."
+  "notes": "Drawer title shows the user's name, e.g. SURESH'S DAILY TRACKER."
 }

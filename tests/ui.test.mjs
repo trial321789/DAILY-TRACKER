@@ -735,3 +735,15 @@ test('onboarding renders name, theme and accent choices', () => {
   assert.match(html, /data-action="onboarding-accent" data-accent="green"/);
   assert.match(html, /data-action="onboarding-finish"/);
 });
+
+test('the drawer title carries the user name', () => {
+  const { repo } = demo();
+  const route = { tab: 'dashboard', date: '2026-12-10' };
+  const view = buildRouteView(repo, route);
+
+  const named = renderApp(view, route, { userName: 'Suresh' });
+  assert.match(named, /SURESH'S DAILY TRACKER/);
+
+  const anonymous = renderApp(view, route, {});
+  assert.match(anonymous, /DAILY TRACKER/);
+});

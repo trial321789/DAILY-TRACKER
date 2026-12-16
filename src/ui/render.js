@@ -8,7 +8,7 @@
 
 import { escapeHtml as esc, pct, calories, dateLabel, parseTimeRange } from './format.js';
 import { ICONS, statusIcon } from './icons.js';
-import { ACCENTS, greeting } from '../profile.js';
+import { ACCENTS } from '../profile.js';
 
 function bar(value) {
   const width = Math.max(0, Math.min(100, Number(value) || 0));
@@ -177,8 +177,8 @@ export function renderTabs(
       <div class="drawer-head">
         <span class="drawer-logo">${ICONS.calendarGrid}</span>
         <div class="drawer-head-text">
-          <div class="drawer-title">Daily Tracker</div>
-          <div class="muted">${esc(userName ? greeting(userName) : 'routine · health · work')}</div>
+          <div class="drawer-title">${userName ? `${esc(userName.toUpperCase())}'S DAILY TRACKER` : 'DAILY TRACKER'}</div>
+          <div class="muted">routine · health · work</div>
         </div>
       </div>
       <div class="drawer-nav-box">
