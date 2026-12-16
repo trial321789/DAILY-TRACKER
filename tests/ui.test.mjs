@@ -566,16 +566,16 @@ test('the notification style page previews the style', () => {
   const route = { tab: 'routine', date: '2026-12-10' };
   const view = buildRouteView(repo, route);
 
-  const panel = renderApp(view, route, { page: 'notifications/style', notifStyle: 'panel' });
+  const panel = renderApp(view, route, { page: 'notifications/style', notifStyle: 'popup' });
   assert.match(panel, /notif-preview panel/);
-  assert.match(panel, /anim-drink/);
-  assert.match(panel, /anim-walk/);
-  assert.doesNotMatch(panel, /notif-preview-actions/);
+  assert.doesNotMatch(panel, /anim-drink/);
 
-  const alarm = renderApp(view, route, { page: 'notifications/style', notifStyle: 'alarm' });
-  assert.match(alarm, /notif-preview alarm/);
-  assert.match(alarm, /notif-preview-actions/);
-  assert.match(alarm, /data-action="notif-style" data-style="alarm"/);
+  const animation = renderApp(view, route, { page: 'notifications/style', notifStyle: 'animation' });
+  assert.match(animation, /notif-preview alarm/);
+  assert.match(animation, /anim-drink/);
+  assert.match(animation, /anim-walk/);
+  assert.match(animation, /data-action="test-animation" data-event="water"/);
+  assert.match(animation, /data-action="test-animation" data-event="break"/);
 });
 
 test('the app never names the source host', () => {
@@ -813,7 +813,7 @@ test('the animation test overlay plays one event at a time', () => {
   assert.match(water, /anim-drink/);
   assert.doesNotMatch(water, /anim-walk/);
 
-  const rest = renderApp(view, route, { page: 'notifications', animationTest: 'break', notifStyle: 'alarm' });
+  const rest = renderApp(view, route, { page: 'notifications', animationTest: 'break', notifStyle: 'animation' });
   assert.match(rest, /animation-test alarm/);
   assert.match(rest, /anim-walk/);
   assert.doesNotMatch(rest, /anim-drink/);

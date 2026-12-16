@@ -116,29 +116,48 @@ function walkAnimation() {
 
 /** Live preview of the chosen notification style. */
 function notificationPreview(style) {
-  const alarm = style === 'alarm';
+  if (style === 'animation') {
+    return `
+      <div class="notif-preview alarm">
+        <div class="notif-preview-head">
+          <span>Daily Tracker</span>
+          <span>Animation</span>
+        </div>
+        <div class="notif-preview-row">
+          <div class="notif-preview-text">
+            <strong>💧 Water</strong>
+            <span class="muted">9:00 AM · Drink water.</span>
+          </div>
+          ${drinkAnimation()}
+        </div>
+        <div class="notif-preview-row">
+          <div class="notif-preview-text">
+            <strong>🧘 Break</strong>
+            <span class="muted">10:00 AM · Take a 5 minute break.</span>
+          </div>
+          ${walkAnimation()}
+        </div>
+      </div>`;
+  }
 
   return `
-    <div class="notif-preview ${alarm ? 'alarm' : 'panel'}">
+    <div class="notif-preview panel">
       <div class="notif-preview-head">
         <span>Daily Tracker</span>
-        <span>${alarm ? 'Alarm · silent' : 'now'}</span>
+        <span>now</span>
       </div>
       <div class="notif-preview-row">
         <div class="notif-preview-text">
           <strong>💧 Water</strong>
           <span class="muted">9:00 AM · Drink water.</span>
         </div>
-        ${drinkAnimation()}
       </div>
       <div class="notif-preview-row">
         <div class="notif-preview-text">
           <strong>🧘 Break</strong>
           <span class="muted">10:00 AM · Take a 5 minute break.</span>
         </div>
-        ${walkAnimation()}
       </div>
-      ${alarm ? '<div class="notif-preview-actions"><span>Remind me later</span><span>Dismiss</span></div>' : ''}
     </div>`;
 }
 
@@ -149,7 +168,7 @@ function notificationPreview(style) {
 function animationTestDialog(event, style) {
   if (!event) return '';
   const water = event === 'water';
-  const alarm = style === 'alarm';
+  const alarm = style === 'animation';
 
   return `
     <div class="modal-backdrop" data-action="close-animation"></div>
@@ -255,13 +274,13 @@ function pageHead(title) {
     </div>`;
 }
 
-function pageRow({ page, action, icon = '', label, value = '', danger = false }) {
+function pageRow({ page, action, icon = '', label, value = '', danger = false, extra = '' }) {
   const nav = page
     ? `data-action="open-page" data-page="${esc(page)}"`
     : `data-action="${esc(action)}"`;
 
   return `
-    <button class="page-row ${danger ? 'danger' : ''}" ${nav}>
+    <button class="page-row ${danger ? 'danger' : ''}" ${nav} ${extra}>
       ${icon ? `<span class="page-row-icon">${icon}</span>` : ''}
       <span class="page-row-label">${esc(label)}</span>
       ${value ? `<span class="page-row-value muted">${esc(value)}</span>` : ''}
@@ -367,7 +386,7 @@ export function renderPage(page, ui = {}) {
             page: 'notifications/style',
             icon: ICONS.clock,
             label: 'Notification style',
-            value: ui.notifStyle === 'alarm' ? 'Alarm · silent' : 'Panel'
+            value: ui.notifStyle === 'animation' ? 'Animation' : 'Notification popup'
           })}
           ${pageRow({ action: 'test-animation', icon: ICONS.smile, label: 'Test animation' })}
           ${pageRow({ action: 'test-notification', icon: ICONS.bell, label: 'Test notification' })}
@@ -379,12 +398,17 @@ export function renderPage(page, ui = {}) {
         ${pageHead('Notification style')}
         <div class="page-box">
           <div class="style-chips">
-            <button class="style-chip ${ui.notifStyle !== 'alarm' ? 'active' : ''}"
-                    data-action="notif-style" data-style="panel">Panel</button>
-            <button class="style-chip ${ui.notifStyle === 'alarm' ? 'active' : ''}"
-                    data-action="notif-style" data-style="alarm">Alarm · silent</button>
+            <button class="style-chip ${ui.notifStyle !== 'animation' ? 'active' : ''}"
+                    data-action="notif-style" data-style="popup">Notification popup</button>
+            <button class="style-chip ${ui.notifStyle === 'animation' ? 'active' : ''}"
+                    data-action="notif-style" data-style="animation">Animation</button>
           </div>
-          ${notificationPreview(ui.notifStyle || 'panel')}
+          ${notificationPreview(ui.notifStyle || 'popup')}
+          <button class="drawer-btn" data-action="test-notification">Test notification</button>
+          <div class="test-actions">
+            <button class="drawer-btn" data-action="test-animation" data-event="water">Test drink</button>
+            <button class="drawer-btn" data-action="test-animation" data-event="break">Test rest</button>
+          </div>
         </div>`;
     }
   }

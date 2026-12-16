@@ -1,6 +1,6 @@
 {
-    "versionCode":  43,
-    "versionName":  "2.32",
+    "versionCode":  44,
+    "versionName":  "2.33",
     "apkUrl":  "https://github.com/trial321789/DAILY-TRACKER/releases/latest/download/lifeos.apk",
-    "notes":  "Notifications page: Test animation plays the water event (stick man drinks) and then the break event (walks out of the PC) one at a time, in the chosen Panel or Alarm style."
+    "notes":  "Notifications: style is now either Notification popup or Animation, each with a preview and Test buttons (notification, drink animation, rest animation). Android now uses a HIGH importance channel, so the popup appears above other apps."
 }

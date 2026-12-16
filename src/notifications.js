@@ -343,6 +343,27 @@ async function ensureActionTypes(LocalNotifications) {
   });
 }
 
+/**
+ * Heads-up channel: HIGH importance is what makes Android show the
+ * popup above other apps (the plugin's default channel is lower).
+ */
+export const HIGH_CHANNEL = 'lifeos_high';
+
+async function ensureChannel(LocalNotifications) {
+  try {
+    await LocalNotifications.createChannel({
+      id: HIGH_CHANNEL,
+      name: 'Daily Tracker reminders',
+      description: 'Pop-up reminders above other apps',
+      importance: 5, // IMPORTANCE_HIGH
+      visibility: 1,
+      vibration: true
+    });
+  } catch (_) {
+    // Older plugin, or the channel already exists.
+  }
+}
+
 const NOTIFICATION_LOG_KEY = 'lifeos.notif.times';
 
 function readLog() {
@@ -517,7 +538,10 @@ export async function syncNotifications(tables, now = new Date()) {
   if (!plan.length) return { scheduled: 0, alarms: alarmPlan.length };
 
   await ensureActionTypes(LocalNotifications);
-  await LocalNotifications.schedule({ notifications: plan });
+  await ensureChannel(LocalNotifications);
+  await LocalNotifications.schedule({
+    notifications: plan.map((entry) => ({ ...entry, channelId: HIGH_CHANNEL }))
+  });
 
   let exact = true;
   try {
@@ -542,6 +566,7 @@ export async function sendTestNotification() {
   if (permission.display !== 'granted') return { skipped: 'permission' };
 
   await ensureActionTypes(LocalNotifications);
+  await ensureChannel(LocalNotifications);
   await LocalNotifications.schedule({
     notifications: [
       {
@@ -549,6 +574,7 @@ export async function sendTestNotification() {
         title: 'Daily Tracker test',
         body: 'If you see this, notifications work. Yes/No buttons included.',
         actionTypeId: ACTION_TYPE,
+        channelId: HIGH_CHANNEL,
         schedule: { at: new Date(Date.now() + 5000), allowWhileIdle: true },
         extra: { type: 'test' }
       }

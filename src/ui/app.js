@@ -60,9 +60,10 @@ function resolveTheme() {
 
 function resolveNotifStyle() {
   try {
-    return window.localStorage.getItem('lifeos.notifStyle') === 'alarm' ? 'alarm' : 'panel';
+    const style = window.localStorage.getItem('lifeos.notifStyle');
+    return style === 'animation' || style === 'alarm' ? 'animation' : 'popup';
   } catch (_) {
-    return 'panel';
+    return 'popup';
   }
 }
 
@@ -533,10 +534,10 @@ root.addEventListener('click', async (event) => {
   if (action === 'test-animation') {
     clearTimeout(animationTimerA);
     clearTimeout(animationTimerB);
-    // One event at a time, in sync: water first, then break.
-    store.set({ animationTest: 'water' });
-    animationTimerA = setTimeout(() => store.set({ animationTest: 'break' }), 3800);
-    animationTimerB = setTimeout(() => store.set({ animationTest: '' }), 9000);
+    // One event at a time: the drink for water, the walk for a break.
+    const event = target.dataset.event === 'break' ? 'break' : 'water';
+    store.set({ animationTest: event });
+    animationTimerA = setTimeout(() => store.set({ animationTest: '' }), event === 'break' ? 6000 : 4000);
     return;
   }
 
@@ -951,7 +952,7 @@ root.addEventListener('click', async (event) => {
   }
 
   if (action === 'notif-style') {
-    const notifStyle = target.dataset.style === 'alarm' ? 'alarm' : 'panel';
+    const notifStyle = target.dataset.style === 'animation' ? 'animation' : 'popup';
     try { window.localStorage.setItem('lifeos.notifStyle', notifStyle); } catch (_) { /* private mode */ }
     store.set({ notifStyle });
     return;

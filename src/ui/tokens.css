@@ -2407,3 +2407,7 @@ h2 { font-size: 0.95rem; color: var(--muted); text-transform: uppercase; letter-
 .animation-test .anim-walk .walker { animation-iteration-count: 1; }
 .animation-test .anim-walk .leg-a,
 .animation-test .anim-walk .leg-b { animation-iteration-count: 6; }
+
+/* Bigger stick men so the animation is easy to see. */
+.notif-preview .anim { width: 112px; height: 66px; flex-basis: 112px; }
+.animation-test .anim { width: 132px; height: 78px; flex-basis: 132px; }
