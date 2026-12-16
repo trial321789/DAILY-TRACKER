@@ -235,8 +235,9 @@ export function renderTabs(
           <span>Backup</span>
         </div>
         <button class="drawer-btn" data-action="backup-save">Save backup now</button>
+        <button class="drawer-btn" data-action="backup-share">Share backup (mail / Drive)</button>
         <button class="drawer-btn" data-action="backup-restore">Restore backup</button>
-        <p class="muted">A backup is saved to Downloads whenever the app closes. After a reinstall, restore it here.</p>
+        <p class="muted">A backup is saved to Downloads whenever the app closes. Share it to your mail or Drive to keep a cloud copy; after a reinstall, restore it here.</p>
 
         <div class="setting-row version-row">
           <span>Version</span>

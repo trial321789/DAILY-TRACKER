@@ -1,6 +1,6 @@
 {
-  "versionCode": 28,
-  "versionName": "2.17",
+  "versionCode": 29,
+  "versionName": "2.18",
   "apkUrl": "https://github.com/trial321789/DAILY-TRACKER/releases/latest/download/lifeos.apk",
-  "notes": "Automatic backup to Downloads when the app closes, Keep data / Start fresh prompt after a reinstall, and Restore backup in Settings."
+  "notes": "Share backup to mail or Google Drive from the share sheet, on top of the automatic Downloads backup and restore."
 }

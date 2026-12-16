@@ -501,6 +501,23 @@ root.addEventListener('click', async (event) => {
     return;
   }
 
+  if (action === 'backup-share') {
+    (async () => {
+      try {
+        const { registerPlugin } = await import('@capacitor/core');
+        const Files = registerPlugin('Files');
+        await Files.shareText({
+          name: BACKUP_FILE,
+          content: buildBackup(store.get().tables),
+          mime: 'application/json'
+        });
+      } catch (error) {
+        showError(error);
+      }
+    })();
+    return;
+  }
+
   if (action === 'backup-restore' || action === 'restore-keep') {
     (async () => {
       try {

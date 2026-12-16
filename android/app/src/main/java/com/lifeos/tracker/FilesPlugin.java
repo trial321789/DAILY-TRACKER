@@ -11,6 +11,7 @@ import android.os.Environment;
 import android.provider.MediaStore;
 
 import androidx.activity.result.ActivityResult;
+import androidx.core.content.FileProvider;
 
 import com.getcapacitor.JSObject;
 import com.getcapacitor.Plugin;
@@ -90,6 +91,51 @@ public class FilesPlugin extends Plugin {
             }
         }
         return null;
+    }
+
+    /**
+     * Hand a generated file to the Android share sheet, so the user can
+     * mail it, save it to Drive, or send it anywhere.
+     */
+    @PluginMethod
+    public void shareText(PluginCall call) {
+        String name = call.getString("name", "daily-tracker-backup.json");
+        String content = call.getString("content", "");
+        String mime = call.getString("mime", "application/json");
+
+        try {
+            File dir = new File(getContext().getCacheDir(), "share");
+            if (!dir.exists() && !dir.mkdirs()) {
+                throw new IllegalStateException("Could not create the share folder");
+            }
+            File file = new File(dir, name);
+            try (FileWriter writer = new FileWriter(file)) {
+                writer.write(content);
+            }
+
+            Uri uri = FileProvider.getUriForFile(
+                    getContext(),
+                    getContext().getPackageName() + ".fileprovider",
+                    file
+            );
+
+            Intent intent = new Intent(Intent.ACTION_SEND);
+            intent.setType(mime);
+            intent.putExtra(Intent.EXTRA_STREAM, uri);
+            intent.putExtra(Intent.EXTRA_SUBJECT, "Daily Tracker backup");
+            intent.putExtra(Intent.EXTRA_TEXT, "Daily Tracker backup attached.");
+            intent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+
+            Intent chooser = Intent.createChooser(intent, "Share backup");
+            chooser.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+            getContext().startActivity(chooser);
+
+            JSObject result = new JSObject();
+            result.put("path", file.getAbsolutePath());
+            call.resolve(result);
+        } catch (Exception error) {
+            call.reject("Could not share the backup: " + error.getMessage());
+        }
     }
 
     @PluginMethod
