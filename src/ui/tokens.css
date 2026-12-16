@@ -1698,7 +1698,7 @@ h2 { font-size: 0.95rem; color: var(--muted); text-transform: uppercase; letter-
   background: var(--heat, transparent);
   color: #fff;
   font-family: inherit;
-  cursor: pointer;
+  cursor: default;
 }
 
 .heat-cell.empty { background: transparent; cursor: default; }

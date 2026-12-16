@@ -1,6 +1,6 @@
 {
-    "versionCode":  38,
-    "versionName":  "2.27",
+    "versionCode":  39,
+    "versionName":  "2.28",
     "apkUrl":  "https://github.com/trial321789/DAILY-TRACKER/releases/latest/download/lifeos.apk",
-    "notes":  "Google cloud sync plumbing: sign-in seam, Drive app-data backup/restore and Settings controls (activates with the OAuth client)."
+    "notes":  "Heat-map calendar is display-only now: tapping a day no longer changes the selected date. Completed days keep the deep red to green gradient, upcoming days stay grey."
 }

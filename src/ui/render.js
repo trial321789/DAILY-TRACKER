@@ -874,12 +874,13 @@ export function renderDashboard(view) {
   const cells = [];
   for (let i = 0; i < month.firstDow; i++) cells.push('<span class="heat-cell empty"></span>');
   for (const day of month.days) {
+    // Read-only: the calendar shows the month's heat, it never
+    // changes the selected date.
     const state = day.future ? 'future' : day.pct === null ? 'none' : '';
     const heat = state === '' ? `style="--heat:${heatColor(day.pct)}"` : '';
     cells.push(`
-      <button class="heat-cell ${state}" ${heat}
-              data-action="goto-date" data-date="${esc(day.date)}"
-              title="${esc(day.date)}${day.future ? ' · upcoming' : day.pct === null ? ' · not reported' : ` · ${day.pct}%`}">${day.day}</button>`);
+      <span class="heat-cell ${state}" ${heat}
+            title="${esc(day.date)}${day.future ? ' · upcoming' : day.pct === null ? ' · not reported' : ` · ${day.pct}%`}">${day.day}</span>`);
   }
 
   return `

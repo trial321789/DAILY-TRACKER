@@ -538,11 +538,6 @@ root.addEventListener('click', async (event) => {
     return;
   }
 
-  if (action === 'goto-date') {
-    navigate({ date: target.dataset.date });
-    return;
-  }
-
   if (action === 'notes-prev' || action === 'notes-next' || action === 'master-prev' || action === 'master-next') {
     const track = root.querySelector(action.startsWith('notes') ? '.notes-track' : '.master-track');
     if (!track || track.children.length === 0) return;
