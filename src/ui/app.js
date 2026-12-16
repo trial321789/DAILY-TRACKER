@@ -422,6 +422,14 @@ function hhmm(minutes) {
   return `${String(Math.floor(value / 60)).padStart(2, '0')}:${String(value % 60).padStart(2, '0')}`;
 }
 
+/** Editing a past day asks twice (the current day never does). */
+function confirmPastDate(date) {
+  const value = String(date || store.get().route.date || '');
+  if (!value || value >= todayISO()) return true;
+  if (!window.confirm(`You are editing ${value}, a past day. Continue?`)) return false;
+  return window.confirm('Change past entries? This cannot be undone.');
+}
+
 /** Transient notice: shown for 5 seconds, then cleared. */
 let noticeTimer = null;
 function setNotice(message) {
@@ -966,6 +974,7 @@ root.addEventListener('click', async (event) => {
 
   if (action === 'cycle-status') {
     const { task, date, status } = target.dataset;
+    if (!confirmPastDate(date)) return;
     try {
       clearError();
       const next = nextStatus(status);
@@ -1128,6 +1137,7 @@ root.addEventListener('click', async (event) => {
     if (!items[index]) return;
 
     if (action === 'note-toggle') {
+      if (!confirmPastDate(route.date)) return;
       items[index] = { ...items[index], status: nextNoteStatus(items[index].status) };
     } else {
       if (!window.confirm(`Delete this note?\n\n${items[index].text || ''}`)) return;
@@ -1271,6 +1281,7 @@ async function applyHealthRange(anchorButton, from, to) {
 
   const { key } = anchorButton.dataset;
   const { repo, route } = store.get();
+  if (!confirmPastDate(route.date)) return;
   const settingKey = `health.slots.${route.date}`;
 
   let slots = {};
@@ -1669,6 +1680,7 @@ root.addEventListener('submit', async (event) => {
 
   if (form.dataset.form === 'actual-save') {
     const taskId = form.dataset.task;
+    if (!confirmPastDate(store.get().route.date)) return;
     const data = new FormData(form);
     const start = String(data.get('start') || '');
     const end = String(data.get('end') || '');
@@ -1751,6 +1763,7 @@ root.addEventListener('submit', async (event) => {
   if (form.dataset.form === 'work-save') {
     const data = new FormData(form);
     const date = form.dataset.date || route.date;
+    if (!confirmPastDate(date)) return;
     const values = {};
     for (const key of [
       'planned_report', 'planned_occurrence',
@@ -1933,6 +1946,11 @@ root.addEventListener('change', async (event) => {
   }
 
   if (target.dataset.action === 'change-date' && target.value) {
+    if (target.value > todayISO()) {
+      showError(new Error('You cannot pick a day after today'));
+      target.value = store.get().route.date || todayISO();
+      return;
+    }
     navigate({ date: target.value });
     return;
   }

@@ -584,15 +584,25 @@ export function buildDashboardView(repo, iso, month = '') {
     : [];
   const byDate = new Map(rows.map((row) => [row.date, row]));
 
+  // The heat percentage is against the day's whole task list, not only
+  // the tasks that happened to be marked: 1 of 100 done stays deep red.
+  const catalogue = typeof repo.tasks === 'function' ? repo.tasks() : [];
+
   const days = Array.from({ length: daysInMonth }, (_, index) => {
     const date = `${monthKey}-${pad2(index + 1)}`;
     const stat = byDate.get(date);
+    const civil = parseISO(date);
+    const expected = catalogue.filter(
+      (task) => !task.archived && (!civil || isTaskVisible(task, civil))
+    ).length;
+    const total = Math.max(stat ? stat.total : 0, expected);
+
     return {
       date,
       day: index + 1,
-      pct: stat ? stat.pct : null,
+      pct: stat ? (total > 0 ? Math.round((stat.yes / total) * 100) : stat.pct) : null,
       yes: stat ? stat.yes : 0,
-      total: stat ? stat.total : 0,
+      total,
       future: date > iso
     };
   });

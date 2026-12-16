@@ -9,6 +9,7 @@
 import { escapeHtml as esc, pct, calories, dateLabel, parseTimeRange } from './format.js';
 import { ICONS, statusIcon } from './icons.js';
 import { ACCENTS } from '../profile.js';
+import { todayISO } from '../core/datetime.js';
 
 function bar(value) {
   const width = Math.max(0, Math.min(100, Number(value) || 0));
@@ -169,6 +170,7 @@ export function renderTabs(
               aria-controls="drawer">${ICONS.menu}</button>
       <span class="appbar-title">${active ? `${active.icon}<span>${esc(active.label)}</span>` : 'Daily Tracker'}</span>
       <input type="date" class="date-picker appbar-date" value="${esc(date)}"
+             max="${esc(todayISO())}"
              data-action="change-date" aria-label="Date">
     </header>
     <div class="drawer-backdrop ${menuOpen ? 'show' : ''}" data-action="close-menu"></div>
@@ -872,11 +874,12 @@ export function renderDashboard(view) {
   const cells = [];
   for (let i = 0; i < month.firstDow; i++) cells.push('<span class="heat-cell empty"></span>');
   for (const day of month.days) {
+    const state = day.future ? 'future' : day.pct === null ? 'none' : '';
+    const heat = state === '' ? `style="--heat:${heatColor(day.pct)}"` : '';
     cells.push(`
-      <button class="heat-cell ${day.pct === null ? 'none' : ''} ${day.future ? 'future' : ''}"
-              ${day.pct === null ? '' : `style="--heat:${heatColor(day.pct)}"`}
+      <button class="heat-cell ${state}" ${heat}
               data-action="goto-date" data-date="${esc(day.date)}"
-              title="${esc(day.date)}${day.pct === null ? ' · not reported' : ` · ${day.pct}%`}">${day.day}</button>`);
+              title="${esc(day.date)}${day.future ? ' · upcoming' : day.pct === null ? ' · not reported' : ` · ${day.pct}%`}">${day.day}</button>`);
   }
 
   return `

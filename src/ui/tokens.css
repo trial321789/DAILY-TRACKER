@@ -1708,7 +1708,12 @@ h2 { font-size: 0.95rem; color: var(--muted); text-transform: uppercase; letter-
   color: var(--text);
   box-shadow: inset 0 0 0 1px var(--no);
 }
-.heat-cell.future { opacity: 0.35; }
+/* Upcoming days are grey, never red. */
+.heat-cell.future {
+  background: var(--card2);
+  color: var(--muted);
+  opacity: 0.6;
+}
 
 .month-stats { margin-top: var(--space-2); }
 .month-summary { margin: var(--space-2) 0 0; }
