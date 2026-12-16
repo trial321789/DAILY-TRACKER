@@ -1,6 +1,6 @@
 {
-  "versionCode": 26,
-  "versionName": "2.15",
+  "versionCode": 27,
+  "versionName": "2.16",
   "apkUrl": "https://github.com/trial321789/DAILY-TRACKER/releases/latest/download/lifeos.apk",
-  "notes": "Master food cards split into eating sessions; work report PDF is a bordered table; occurrences are separate columns so Excel/PDF no longer corrupt."
+  "notes": "Bundles the Google Sheet snapshot again so a fresh install seeds To Do, Food, Work and the rest instead of starting empty."
 }
