@@ -25,7 +25,11 @@ import { fileURLToPath } from 'node:url';
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const DIST = path.join(ROOT, 'dist');
 
-await rm(DIST, { recursive: true, force: true });
+// Clean only what this script writes: a stray locked entry in dist
+// (e.g. a folder held by another process) must not break the build.
+for (const entry of ['assets', 'tests', 'index.html']) {
+  await rm(path.join(DIST, entry), { recursive: true, force: true });
+}
 await mkdir(path.join(DIST, 'assets'), { recursive: true });
 
 // The APK version is the single source of truth for the self-updater.

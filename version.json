@@ -1,6 +1,6 @@
 {
-    "versionCode":  39,
-    "versionName":  "2.28",
+    "versionCode":  40,
+    "versionName":  "2.29",
     "apkUrl":  "https://github.com/trial321789/DAILY-TRACKER/releases/latest/download/lifeos.apk",
-    "notes":  "Heat-map calendar is display-only now: tapping a day no longer changes the selected date. Completed days keep the deep red to green gradient, upcoming days stay grey."
+    "notes":  "Fixes the update popup that kept appearing after updating: the web bundle now always matches the APK version. Heat-map calendar is display-only (no date change on tap)."
 }
