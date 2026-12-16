@@ -2316,3 +2316,81 @@ h2 { font-size: 0.95rem; color: var(--muted); text-transform: uppercase; letter-
 }
 
 .profile-form .drawer-btn { margin-top: 0; }
+
+/* -- full-screen pages (Profile / Notifications / Settings) -- */
+.page-head {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin-bottom: var(--space-2);
+}
+
+.page-back {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  flex: 0 0 36px;
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  color: var(--text);
+  cursor: pointer;
+}
+
+.page-title { margin: 0; font-size: 1.15rem; color: var(--text); }
+
+.page-box {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: var(--space-2);
+}
+
+.page-row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  width: 100%;
+  padding: var(--space-3);
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  color: var(--text);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.page-row.static { cursor: default; }
+.page-row-icon { display: inline-flex; color: var(--accent); }
+.page-row-label { flex: 1; font-weight: 600; }
+.page-row-value { text-align: right; font-size: 0.8rem; }
+.page-row-value.ok { color: var(--yes); }
+.page-row-value.bad { color: var(--no); }
+.page-row-chevron { display: inline-flex; color: var(--muted); }
+.page-form { display: flex; flex-direction: column; gap: var(--space-2); }
+
+.drawer-pages { display: flex; flex-direction: column; gap: var(--space-1); }
+
+.drawer-page-row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  width: 100%;
+  padding: var(--space-2) var(--space-3);
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  color: var(--text);
+  font: inherit;
+  font-size: 0.88rem;
+  text-align: left;
+  cursor: pointer;
+}
+
+.drawer-page-row .drawer-summary-note { margin-left: auto; }

@@ -147,20 +147,14 @@ export function renderTabs(
   {
     menuOpen = false,
     notifStatus = null,
-    updateStatus = null,
     notifStyle = 'panel',
     userName = '',
-    cloudEmail = '',
     date = '',
-    theme = 'dark',
     appVersion = ''
   } = {}
 ) {
   const active = tabs.find((tab) => tab.active);
-  const notifLine = notifStatus ? esc(notifStatus.message) : 'not checked yet';
-  const updateLine = updateStatus ? esc(updateStatus.message) : 'checked at every launch';
-  const notifClass = notifStatus ? (notifStatus.ok ? 'yes' : 'no') : '';
-  const updateClass = updateStatus ? (updateStatus.ok ? 'yes' : 'no') : '';
+  const notifState = notifStatus ? (notifStatus.ok ? 'on' : 'issue') : '';
 
   return `
     <header class="appbar">
@@ -185,29 +179,13 @@ export function renderTabs(
         </div>
       </div>
 
-      <details class="drawer-section drawer-profile">
-        <summary>
+      <div class="drawer-pages">
+        <button class="drawer-page-row" data-action="open-page" data-page="profile">
           ${ICONS.user}<span>Profile</span>
-          <span class="muted drawer-summary-note">${userName ? esc(userName) : 'set your name'}</span>
-        </summary>
-
-        <form class="profile-form" data-form="profile-save">
-          <label class="field">Name
-            <input name="name" value="${esc(userName)}" placeholder="Your name" maxlength="40">
-          </label>
-          <button type="submit" class="drawer-btn">Save name</button>
-        </form>
-
-        <div class="setting-row">
-          <span>Google</span>
-          <span class="setting-value ${cloudEmail ? 'yes' : ''}">${cloudEmail ? esc(cloudEmail) : 'not connected'}</span>
-        </div>
-        <button class="drawer-btn" data-action="google-signin">Connect Google</button>
-        <button class="drawer-btn" data-action="cloud-sync">Sync to cloud</button>
-        <button class="drawer-btn" data-action="cloud-restore">Restore from cloud</button>
-
-        <button class="drawer-btn" data-action="toggle-theme">${theme === 'light' ? 'Switch to dark mode' : 'Switch to light mode'}</button>
-      </details>
+          <span class="muted drawer-summary-note">${userName ? esc(userName) : 'set up'}</span>
+          ${ICONS.chevronRight}
+        </button>
+      </div>
 
       <div class="drawer-nav-box">
         <nav class="drawer-nav" role="tablist">
@@ -223,62 +201,195 @@ export function renderTabs(
         </nav>
       </div>
 
-      <details class="drawer-section drawer-notifications">
-        <summary>
+      <div class="drawer-pages">
+        <button class="drawer-page-row" data-action="open-page" data-page="notifications">
           ${ICONS.bell}<span>Notifications</span>
-          <span class="muted drawer-summary-note">${notifStatus ? (notifStatus.ok ? 'on' : 'issue') : ''}</span>
-        </summary>
-
-        <div class="setting-row">
-          <span>Status</span>
-          <span class="setting-value ${notifClass}">${notifLine}</span>
-        </div>
-
-        <div class="setting-row">
-          <span>Style</span>
-        </div>
-        <div class="style-chips">
-          <button class="style-chip ${notifStyle !== 'alarm' ? 'active' : ''}"
-                  data-action="notif-style" data-style="panel">Panel</button>
-          <button class="style-chip ${notifStyle === 'alarm' ? 'active' : ''}"
-                  data-action="notif-style" data-style="alarm">Alarm · silent</button>
-        </div>
-        ${notificationPreview(notifStyle)}
-
-        <button class="drawer-btn" data-action="test-notification">Test notification</button>
-      </details>
-
-      <details class="drawer-section drawer-settings">
-        <summary>
+          <span class="muted drawer-summary-note">${notifState}</span>
+          ${ICONS.chevronRight}
+        </button>
+        <button class="drawer-page-row" data-action="open-page" data-page="settings">
           ${ICONS.gear}<span>Settings</span>
-        </summary>
-
-        <div class="setting-row">
-          <span>Update</span>
-          <span class="setting-value ${updateClass}">${updateLine}</span>
-        </div>
-
-        <div class="setting-actions">
-          <button class="drawer-btn" data-action="check-updates">Check updates</button>
-          <button class="drawer-btn" data-action="test-alarm">Test alarm</button>
-        </div>
-
-        <button class="drawer-btn" data-action="pin-widget">Add notes widget to home screen</button>
-
-        <div class="setting-row">
-          <span>Backup</span>
-        </div>
-        <button class="drawer-btn" data-action="backup-save">Save backup now</button>
-        <button class="drawer-btn" data-action="backup-share">Share backup (mail / Drive)</button>
-        <button class="drawer-btn" data-action="backup-restore">Restore backup</button>
-        <p class="muted">A backup is saved to Downloads whenever the app closes. Share it to your mail or Drive to keep a cloud copy; after a reinstall, restore it here.</p>
-
-        <div class="setting-row version-row">
-          <span>Version</span>
-          <span class="setting-value">${esc(appVersion || 'dev')}</span>
-        </div>
-      </details>
+          <span class="muted drawer-summary-note">${esc(appVersion || '')}</span>
+          ${ICONS.chevronRight}
+        </button>
+      </div>
     </aside>`;
+}
+
+/* ── full-screen pages (Profile / Notifications / Settings) ──── */
+
+function pageHead(title) {
+  return `
+    <div class="page-head">
+      <button class="page-back" data-action="page-back" aria-label="Back">${ICONS.chevronLeft}</button>
+      <h1 class="page-title">${esc(title)}</h1>
+    </div>`;
+}
+
+function pageRow({ page, action, icon = '', label, value = '', danger = false }) {
+  const nav = page
+    ? `data-action="open-page" data-page="${esc(page)}"`
+    : `data-action="${esc(action)}"`;
+
+  return `
+    <button class="page-row ${danger ? 'danger' : ''}" ${nav}>
+      ${icon ? `<span class="page-row-icon">${icon}</span>` : ''}
+      <span class="page-row-label">${esc(label)}</span>
+      ${value ? `<span class="page-row-value muted">${esc(value)}</span>` : ''}
+      <span class="page-row-chevron">${ICONS.chevronRight}</span>
+    </button>`;
+}
+
+function pageStaticRow(label, value = '', valueClass = 'muted') {
+  return `
+    <div class="page-row static">
+      <span class="page-row-label">${esc(label)}</span>
+      <span class="page-row-value ${valueClass}">${esc(value)}</span>
+    </div>`;
+}
+
+/**
+ * One full-screen page. `page` is "section" or "section/screen":
+ *   profile · profile/name · profile/google · profile/theme · profile/accent
+ *   notifications · notifications/style
+ *   settings · settings/backup
+ */
+export function renderPage(page, ui = {}) {
+  const [section, screen = ''] = String(page || '').split('/');
+
+  if (section === 'profile') {
+    const accent = ACCENTS.find((item) => item.key === ui.accent) || ACCENTS[0];
+
+    if (!screen) {
+      return `
+        ${pageHead('Profile')}
+        <div class="page-box">
+          ${pageRow({ page: 'profile/name', icon: ICONS.user, label: 'Name', value: ui.userName || 'not set' })}
+          ${pageRow({ page: 'profile/google', icon: ICONS.google, label: 'Google account', value: ui.cloudEmail || 'not connected' })}
+          ${pageRow({ page: 'profile/theme', icon: ICONS.smile, label: 'Theme', value: ui.theme === 'light' ? 'Light' : 'Dark' })}
+          ${pageRow({ page: 'profile/accent', icon: ICONS.leaf, label: 'Accent colour', value: accent.label })}
+        </div>`;
+    }
+
+    if (screen === 'name') {
+      return `
+        ${pageHead('Name')}
+        <div class="page-box">
+          <form class="page-form" data-form="profile-save">
+            <label class="field">Your name
+              <input name="name" value="${esc(ui.userName || '')}" placeholder="Your name" maxlength="24">
+            </label>
+            <button type="submit" class="drawer-btn">Save name</button>
+          </form>
+        </div>`;
+    }
+
+    if (screen === 'google') {
+      return `
+        ${pageHead('Google account')}
+        <div class="page-box">
+          ${pageStaticRow('Status', ui.cloudEmail || 'not connected', ui.cloudEmail ? 'ok' : 'muted')}
+          <button class="drawer-btn" data-action="google-signin">Connect Google</button>
+          <button class="drawer-btn" data-action="cloud-sync">Sync to cloud</button>
+          <button class="drawer-btn" data-action="cloud-restore">Restore from cloud</button>
+          <p class="muted">Sign in once with Google and the backup follows your account to any device.</p>
+        </div>`;
+    }
+
+    if (screen === 'theme') {
+      return `
+        ${pageHead('Theme')}
+        <div class="page-box">
+          <div class="style-chips">
+            <button class="style-chip ${ui.theme !== 'light' ? 'active' : ''}"
+                    data-action="theme-choice" data-theme="dark">Dark</button>
+            <button class="style-chip ${ui.theme === 'light' ? 'active' : ''}"
+                    data-action="theme-choice" data-theme="light">Light</button>
+          </div>
+        </div>`;
+    }
+
+    if (screen === 'accent') {
+      return `
+        ${pageHead('Accent colour')}
+        <div class="page-box">
+          <div class="accent-chips">
+            ${ACCENTS.map(
+              (item) => `
+              <button class="accent-chip ${ui.accent === item.key ? 'active' : ''}"
+                      data-action="accent-choice" data-accent="${item.key}"
+                      style="--chip:${item.swatch}">
+                <span></span>${item.label}
+              </button>`
+            ).join('')}
+          </div>
+        </div>`;
+    }
+  }
+
+  if (section === 'notifications') {
+    if (!screen) {
+      const status = ui.notifStatus;
+      return `
+        ${pageHead('Notifications')}
+        <div class="page-box">
+          ${pageStaticRow('Status', status ? status.message : 'not checked yet', status ? (status.ok ? 'ok' : 'bad') : 'muted')}
+          ${pageRow({
+            page: 'notifications/style',
+            icon: ICONS.clock,
+            label: 'Notification style',
+            value: ui.notifStyle === 'alarm' ? 'Alarm · silent' : 'Panel'
+          })}
+          ${pageRow({ action: 'test-notification', icon: ICONS.bell, label: 'Test notification' })}
+        </div>`;
+    }
+
+    if (screen === 'style') {
+      return `
+        ${pageHead('Notification style')}
+        <div class="page-box">
+          <div class="style-chips">
+            <button class="style-chip ${ui.notifStyle !== 'alarm' ? 'active' : ''}"
+                    data-action="notif-style" data-style="panel">Panel</button>
+            <button class="style-chip ${ui.notifStyle === 'alarm' ? 'active' : ''}"
+                    data-action="notif-style" data-style="alarm">Alarm · silent</button>
+          </div>
+          ${notificationPreview(ui.notifStyle || 'panel')}
+        </div>`;
+    }
+  }
+
+  if (section === 'settings') {
+    if (!screen) {
+      return `
+        ${pageHead('Settings')}
+        <div class="page-box">
+          ${pageRow({
+            action: 'check-updates',
+            icon: ICONS.clock,
+            label: 'Check updates',
+            value: ui.updateStatus ? ui.updateStatus.message : ''
+          })}
+          ${pageRow({ action: 'test-alarm', icon: ICONS.countdown, label: 'Test alarm' })}
+          ${pageRow({ action: 'pin-widget', icon: ICONS.notes, label: 'Add notes widget' })}
+          ${pageRow({ page: 'settings/backup', icon: ICONS.work, label: 'Backup' })}
+          ${pageStaticRow('Version', ui.appVersion || 'dev')}
+        </div>`;
+    }
+
+    if (screen === 'backup') {
+      return `
+        ${pageHead('Backup')}
+        <div class="page-box">
+          <button class="drawer-btn" data-action="backup-save">Save backup now</button>
+          <button class="drawer-btn" data-action="backup-share">Share backup (mail / Drive)</button>
+          <button class="drawer-btn" data-action="backup-restore">Restore backup</button>
+          <p class="muted">A backup is saved to Downloads whenever the app closes. Share it to your mail or Drive to keep a cloud copy; after a reinstall, restore it here.</p>
+        </div>`;
+    }
+  }
+
+  return '';
 }
 
 /* ── routine ──────────────────────────────────────────────────── */
@@ -1458,7 +1569,7 @@ export function renderApp(routeView, route, ui = {}) {
     <div class="app">
       ${renderTabs(routeView.tabs, { ...ui, date: route.date })}
       <main class="content" data-tab="${esc(route.tab)}">
-        ${renderView(routeView, route, ui)}
+        ${ui.page ? renderPage(ui.page, ui) : renderView(routeView, route, ui)}
       </main>
     </div>
     ${ui.restorePrompt ? restoreDialog() : ''}

@@ -90,6 +90,7 @@ const store = createStore({
   healthEdit: null,
   masterFolder: '',
   planNotice: '',
+  page: '',
   restorePrompt: false,
   dashMonth: '',
   profile: null,
@@ -371,6 +372,8 @@ function render(state) {
     masterFolder: state.masterFolder,
     notifStyle: state.notifStyle,
     planNotice: state.planNotice,
+    page: state.page,
+    accent: state.profile ? state.profile.accent : 'blue',
     restorePrompt: state.restorePrompt,
     userName: state.profile ? state.profile.name : '',
     cloudEmail: state.cloud ? state.cloud.email : '',
@@ -522,6 +525,35 @@ root.addEventListener('click', async (event) => {
     return;
   }
 
+  if (action === 'open-page') {
+    store.set({ page: target.dataset.page || '', menuOpen: false });
+    return;
+  }
+
+  if (action === 'page-back') {
+    const page = String(store.get().page || '');
+    store.set({ page: page.includes('/') ? page.split('/')[0] : '' });
+    return;
+  }
+
+  if (action === 'theme-choice') {
+    const theme = target.dataset.theme === 'light' ? 'light' : 'dark';
+    document.documentElement.dataset.theme = theme;
+    try { window.localStorage.setItem('lifeos.theme', theme); } catch (_) { /* private mode */ }
+    store.set({ theme });
+    return;
+  }
+
+  if (action === 'accent-choice') {
+    const accent = target.dataset.accent || 'blue';
+    document.documentElement.dataset.accent = accent;
+    const { repo } = store.get();
+    const profile = normalizeProfile({ ...store.get().profile, accent });
+    if (repo && typeof repo.setSetting === 'function') saveProfile(repo, profile);
+    store.set({ profile, revision: store.get().revision + 1 });
+    return;
+  }
+
   if (action === 'toggle-menu') {
     store.set({ menuOpen: !store.get().menuOpen });
     return;
@@ -534,7 +566,7 @@ root.addEventListener('click', async (event) => {
 
   if (action === 'switch-tab') {
     navigate({ tab: target.dataset.tab });
-    store.set({ menuOpen: false });
+    store.set({ menuOpen: false, page: '' });
     return;
   }
 

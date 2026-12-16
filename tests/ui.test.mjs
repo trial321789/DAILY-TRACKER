@@ -525,17 +525,17 @@ test('work and master screens render their editors', () => {
   assert.match(food, /data-form="food-save"/);
 });
 
-test('drawer shows the notification yes/no status', () => {
+test('the notifications page shows the yes/no status', () => {
   const { repo } = demo();
   const route = { tab: 'routine', date: '2026-12-10' };
   const view = buildRouteView(repo, route);
 
-  const yes = renderApp(view, route, { notifStatus: { ok: true, message: '12 scheduled' } });
-  assert.match(yes, /setting-value yes/);
+  const yes = renderApp(view, route, { page: 'notifications', notifStatus: { ok: true, message: '12 scheduled' } });
+  assert.match(yes, /page-row-value ok/);
   assert.match(yes, /12 scheduled/);
 
-  const no = renderApp(view, route, { notifStatus: { ok: false, message: 'permission denied' } });
-  assert.match(no, /setting-value no/);
+  const no = renderApp(view, route, { page: 'notifications', notifStatus: { ok: false, message: 'permission denied' } });
+  assert.match(no, /page-row-value bad/);
   assert.match(no, /permission denied/);
 });
 
@@ -561,18 +561,18 @@ test('an available update renders a popup with update and later actions', () => 
   assert.doesNotMatch(html, /github/i);
 });
 
-test('the settings drawer previews the notification style', () => {
+test('the notification style page previews the style', () => {
   const { repo } = demo();
   const route = { tab: 'routine', date: '2026-12-10' };
   const view = buildRouteView(repo, route);
 
-  const panel = renderApp(view, route, { notifStyle: 'panel' });
+  const panel = renderApp(view, route, { page: 'notifications/style', notifStyle: 'panel' });
   assert.match(panel, /notif-preview panel/);
   assert.match(panel, /anim-drink/);
   assert.match(panel, /anim-walk/);
   assert.doesNotMatch(panel, /notif-preview-actions/);
 
-  const alarm = renderApp(view, route, { notifStyle: 'alarm' });
+  const alarm = renderApp(view, route, { page: 'notifications/style', notifStyle: 'alarm' });
   assert.match(alarm, /notif-preview alarm/);
   assert.match(alarm, /notif-preview-actions/);
   assert.match(alarm, /data-action="notif-style" data-style="alarm"/);
@@ -775,13 +775,30 @@ test('the heat map does not follow the selected date', () => {
 test('the drawer has profile, notifications and settings sections', () => {
   const { repo } = demo();
   const route = { tab: 'dashboard', date: '2026-12-16' };
-  const html = renderApp(buildRouteView(repo, route), route, { userName: 'Madhan', cloudEmail: '' });
+  const view = buildRouteView(repo, route);
+  const html = renderApp(view, route, { userName: 'Madhan', cloudEmail: '' });
 
-  assert.match(html, /data-form="profile-save"/);
-  assert.match(html, /drawer-notifications/);
-  assert.match(html, /drawer-settings/);
-  // Google and theme live in Profile now, not Settings.
-  const profile = html.slice(html.indexOf('drawer-profile'), html.indexOf('drawer-nav-box'));
-  assert.match(profile, /data-action="google-signin"/);
-  assert.match(profile, /data-action="toggle-theme"/);
+  assert.match(html, /data-action="open-page" data-page="profile"/);
+  assert.match(html, /data-action="open-page" data-page="notifications"/);
+  assert.match(html, /data-action="open-page" data-page="settings"/);
+
+  // Each entry opens a full screen with drill-down rows.
+  const profile = renderApp(view, route, { page: 'profile', userName: 'Madhan' });
+  assert.match(profile, /class="page-title">Profile/);
+  assert.match(profile, /data-page="profile\/name"/);
+  assert.match(profile, /data-page="profile\/google"/);
+  assert.match(profile, /data-page="profile\/theme"/);
+  assert.match(profile, /data-page="profile\/accent"/);
+
+  const name = renderApp(view, route, { page: 'profile/name', userName: 'Madhan' });
+  assert.match(name, /data-form="profile-save"/);
+
+  const accent = renderApp(view, route, { page: 'profile/accent', accent: 'green' });
+  assert.match(accent, /data-action="accent-choice" data-accent="green"/);
+
+  const theme = renderApp(view, route, { page: 'profile/theme', theme: 'light' });
+  assert.match(theme, /data-action="theme-choice" data-theme="dark"/);
+
+  const backup = renderApp(view, route, { page: 'settings/backup' });
+  assert.match(backup, /data-action="backup-save"/);
 });

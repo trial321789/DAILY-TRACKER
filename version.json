@@ -1,6 +1,6 @@
 {
-    "versionCode":  41,
-    "versionName":  "2.30",
+    "versionCode":  42,
+    "versionName":  "2.31",
     "apkUrl":  "https://github.com/trial321789/DAILY-TRACKER/releases/latest/download/lifeos.apk",
-    "notes":  "Heat map always shows the current month regardless of the selected date. Drawer reworked: Profile (name, Google, theme) above the tabs, Notifications as its own section, Settings keeps the rest."
+    "notes":  "Profile, Notifications and Settings open as full-screen pages with drill-down rows (Name, Google, Theme, Accent; style; backup...). Accent colour is selectable again."
 }
