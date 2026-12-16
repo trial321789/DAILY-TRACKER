@@ -15,7 +15,7 @@ import {
   buildDashboardView, buildWorkView, buildMasterView, buildWorkoutView,
   buildRouteView, relativeDays, foodSessionKeys
 } from '../src/ui/view-model.js';
-import { renderApp } from '../src/ui/render.js';
+import { renderApp, renderOnboarding } from '../src/ui/render.js';
 import { importBundle } from '../src/data/importers.js';
 import { createMemoryRepository } from '../src/data/memory-repository.js';
 
@@ -721,4 +721,17 @@ test('abandon and health controls render for each state', () => {
   assert.match(aims, /data-form="aim-entry-add"/);
   assert.match(aims, /data-action="aim-delete"/);
   assert.match(aims, /data-action="aim-entry-delete"/);
+});
+
+test('onboarding renders name, theme and accent choices', () => {
+  const html = renderOnboarding({
+    profile: { name: 'Madhan', accent: 'green', done: false },
+    theme: 'dark'
+  });
+
+  assert.match(html, /id="onboarding-name"/);
+  assert.match(html, /value="Madhan"/);
+  assert.match(html, /data-action="onboarding-theme" data-theme="light"/);
+  assert.match(html, /data-action="onboarding-accent" data-accent="green"/);
+  assert.match(html, /data-action="onboarding-finish"/);
 });

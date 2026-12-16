@@ -19,7 +19,7 @@
 import { createStore } from './store.js';
 import { parseRoute, toHash, sameRoute } from './router.js';
 import { buildRouteView, buildRoutineView, buildWorkView } from './view-model.js';
-import { renderApp } from './render.js';
+import { renderApp, renderOnboarding } from './render.js';
 import { importBundle } from '../data/importers.js';
 import { createMemoryRepository } from '../data/memory-repository.js';
 import { createLegacyApi } from '../data/legacy-api.js';

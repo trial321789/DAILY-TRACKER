@@ -1,6 +1,6 @@
 {
-  "versionCode": 30,
-  "versionName": "2.19",
+  "versionCode": 31,
+  "versionName": "2.20",
   "apkUrl": "https://github.com/trial321789/DAILY-TRACKER/releases/latest/download/lifeos.apk",
-  "notes": "First-launch onboarding: your name, theme and accent colour, stored in the app database and shown in the drawer."
+  "notes": "Fix: onboarding renderer import so the app starts on a fresh install."
 }
