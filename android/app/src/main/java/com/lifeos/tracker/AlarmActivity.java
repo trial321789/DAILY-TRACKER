@@ -5,6 +5,7 @@ import android.app.AlarmManager;
 import android.app.AlertDialog;
 import android.app.NotificationManager;
 import android.app.PendingIntent;
+import android.app.TimePickerDialog;
 import android.content.Context;
 import android.content.Intent;
 import android.graphics.Color;
@@ -25,12 +26,16 @@ import android.widget.LinearLayout;
 import android.widget.TextClock;
 import android.widget.TextView;
 
+import java.util.Calendar;
 import java.util.Date;
 
 /**
  * The ringing alarm screen: shows over the lock screen, keeps the
  * screen on, loops the notification sound and vibrates until the user
  * dismisses it or asks to be reminded later.
+ *
+ * Water and break nudges arrive here too ("gentle"): one notification
+ * tone, a static stick man, and no looping sound.
  */
 public class AlarmActivity extends Activity {
 
@@ -40,6 +45,8 @@ public class AlarmActivity extends Activity {
     private Vibrator vibrator;
     private String title;
     private String body;
+    private String type = "";
+    private boolean gentle;
     private long eventAt;
     private int notificationId;
 
@@ -63,6 +70,10 @@ public class AlarmActivity extends Activity {
         body = getIntent().getStringExtra(AlarmReceiver.EXTRA_BODY);
         eventAt = getIntent().getLongExtra(AlarmReceiver.EXTRA_AT, 0L);
         notificationId = getIntent().getIntExtra(AlarmReceiver.EXTRA_ID, AlarmReceiver.NOTIFICATION_ID);
+        type = getIntent().getStringExtra(AlarmReceiver.EXTRA_TYPE);
+        if (type == null) type = "";
+        // Water / break: one tone, no loop, a static stick man.
+        gentle = type.equals("water") || type.equals("break");
 
         float density = getResources().getDisplayMetrics().density;
         int pad = (int) (24 * density);
@@ -104,6 +115,18 @@ public class AlarmActivity extends Activity {
         titleView.setGravity(Gravity.CENTER);
         titleView.setTextColor(Color.parseColor("#f1f5f9"));
         card.addView(titleView);
+
+        if (gentle) {
+            StickManView man = new StickManView(this);
+            man.setMode(type.equals("water") ? StickManView.MODE_DRINK : StickManView.MODE_REST);
+            man.setContentDescription(type.equals("water") ? "Stick man drinking water" : "Stick man taking a break");
+            LinearLayout.LayoutParams manParams = new LinearLayout.LayoutParams(
+                    LinearLayout.LayoutParams.MATCH_PARENT,
+                    (int) (170 * density));
+            manParams.topMargin = pad / 2;
+            manParams.bottomMargin = pad / 2;
+            card.addView(man, manParams);
+        }
 
         TextView timeView = new TextView(this);
         String when = eventAt > 0
@@ -153,56 +176,98 @@ public class AlarmActivity extends Activity {
     }
 
     private void startRinging() {
-        try {
-            Uri sound = RingtoneManager.getDefaultUri(RingtoneManager.TYPE_NOTIFICATION);
-            if (sound != null) {
-                player = new MediaPlayer();
-                player.setAudioAttributes(new AudioAttributes.Builder()
-                        .setUsage(AudioAttributes.USAGE_NOTIFICATION)
-                        .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
-                        .build());
-                player.setDataSource(this, sound);
-                player.setLooping(true);
-                player.prepare();
-                player.start();
+        if (!gentle) {
+            try {
+                Uri sound = RingtoneManager.getDefaultUri(RingtoneManager.TYPE_NOTIFICATION);
+                if (sound != null) {
+                    player = new MediaPlayer();
+                    player.setAudioAttributes(new AudioAttributes.Builder()
+                            .setUsage(AudioAttributes.USAGE_NOTIFICATION)
+                            .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
+                            .build());
+                    player.setDataSource(this, sound);
+                    player.setLooping(true);
+                    player.prepare();
+                    player.start();
+                }
+            } catch (Exception ignored) {
+                // No notification sound available: vibration still runs.
             }
-        } catch (Exception ignored) {
-            // No notification sound available: vibration still runs.
         }
 
         vibrator = (Vibrator) getSystemService(Context.VIBRATOR_SERVICE);
         if (vibrator != null && vibrator.hasVibrator()) {
-            long[] pattern = { 0, 600, 400 };
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-                vibrator.vibrate(VibrationEffect.createWaveform(pattern, 0));
+            if (gentle) {
+                // One short buzz: the notification channel plays the tone once.
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                    vibrator.vibrate(VibrationEffect.createOneShot(400, VibrationEffect.DEFAULT_AMPLITUDE));
+                } else {
+                    vibrator.vibrate(400);
+                }
             } else {
-                vibrator.vibrate(pattern, 0);
+                long[] pattern = { 0, 600, 400 };
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                    vibrator.vibrate(VibrationEffect.createWaveform(pattern, 0));
+                } else {
+                    vibrator.vibrate(pattern, 0);
+                }
             }
         }
     }
 
     private void pickSnooze() {
-        CharSequence[] labels = new CharSequence[SNOOZE_OPTIONS.length];
+        CharSequence[] labels = new CharSequence[SNOOZE_OPTIONS.length + 1];
         for (int i = 0; i < SNOOZE_OPTIONS.length; i++) labels[i] = SNOOZE_OPTIONS[i] + " minutes";
+        labels[SNOOZE_OPTIONS.length] = "Pick a time…";
 
         new AlertDialog.Builder(this)
                 .setTitle("Remind me later")
                 .setItems(labels, (dialog, which) -> {
-                    snooze(SNOOZE_OPTIONS[which]);
-                    finish();
+                    if (which == SNOOZE_OPTIONS.length) {
+                        pickSnoozeTime();
+                    } else {
+                        snooze(SNOOZE_OPTIONS[which]);
+                        finish();
+                    }
                 })
                 .setNegativeButton("Cancel", null)
                 .show();
     }
 
-    private void snooze(int minutes) {
-        long at = System.currentTimeMillis() + minutes * 60000L;
+    /** Choose the exact clock time to be reminded at. */
+    private void pickSnoozeTime() {
+        Calendar now = Calendar.getInstance();
+        new TimePickerDialog(
+                this,
+                (view, hour, minute) -> {
+                    Calendar target = Calendar.getInstance();
+                    target.set(Calendar.HOUR_OF_DAY, hour);
+                    target.set(Calendar.MINUTE, minute);
+                    target.set(Calendar.SECOND, 0);
+                    target.set(Calendar.MILLISECOND, 0);
+                    if (target.getTimeInMillis() <= System.currentTimeMillis()) {
+                        target.add(Calendar.DAY_OF_MONTH, 1);
+                    }
+                    snoozeAt(target.getTimeInMillis());
+                    finish();
+                },
+                now.get(Calendar.HOUR_OF_DAY),
+                now.get(Calendar.MINUTE),
+                DateFormat.is24HourFormat(this)
+        ).show();
+    }
 
+    private void snooze(int minutes) {
+        snoozeAt(System.currentTimeMillis() + minutes * 60000L);
+    }
+
+    private void snoozeAt(long at) {
         Intent intent = new Intent(this, AlarmReceiver.class);
         intent.putExtra(AlarmReceiver.EXTRA_TITLE, title);
         intent.putExtra(AlarmReceiver.EXTRA_BODY, body);
         intent.putExtra(AlarmReceiver.EXTRA_AT, at);
         intent.putExtra(AlarmReceiver.EXTRA_ID, notificationId);
+        intent.putExtra(AlarmReceiver.EXTRA_TYPE, type);
 
         int flags = PendingIntent.FLAG_UPDATE_CURRENT;
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {

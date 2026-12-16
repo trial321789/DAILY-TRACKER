@@ -153,41 +153,8 @@ export function buildNotificationPlan(tables, now = new Date()) {
     );
   }
 
-  // Health hours from the Health tab's window (default 9 am - 6 pm).
-  // Water and break are separate nudges, each naming its time and
-  // vanishing after a few minutes.
-  const waterWindow = healthWindow(tables, 'water');
-  const breakWindow = healthWindow(tables, 'break_count');
-
-  for (let offset = 0; offset < HEALTH_DAYS; offset++) {
-    const iso = dateKey(dayAt(offset, 0));
-
-    for (let hour = waterWindow.start; hour < waterWindow.end; hour++) {
-      const index = offset * HEALTH_HOURS + (hour - waterWindow.start);
-      const slot = `${String(hour).padStart(2, '0')}:00`;
-
-      add(
-        WATER_BASE + index,
-        '💧 Water',
-        `${slot} · Drink water. Tap Yes when done.`,
-        dayAt(offset, hour),
-        { type: 'water', date: iso, slot: index + 1, autoCancelMin: SHORT_CANCEL_MINUTES }
-      );
-    }
-
-    for (let hour = breakWindow.start; hour < breakWindow.end; hour++) {
-      const index = offset * HEALTH_HOURS + (hour - breakWindow.start);
-      const slot = `${String(hour).padStart(2, '0')}:00`;
-
-      add(
-        BREAK_BASE + index,
-        '🧘 Break',
-        `${slot} · Take a 5 minute break.`,
-        dayAt(offset, hour),
-        { type: 'break', date: iso, slot: index + 1, autoCancelMin: SHORT_CANCEL_MINUTES }
-      );
-    }
-  }
+  // Water and break now ring the full-screen popup (see the alarm plan),
+  // so they are not posted as plain notifications.
 
   // Today's and tomorrow's To Do tasks, at their planned time.
   for (let offset = 0; offset < 2; offset++) {
@@ -263,9 +230,10 @@ export function buildNotificationPlan(tables, now = new Date()) {
 }
 
 /**
- * Reminders / birthdays / anniversaries ring the full-screen alarm
- * instead of posting a plain notification. Same timing rules as before
- * (item time minus remind_min), two minutes early like everything else.
+ * Alarms that ring the full-screen popup instead of a plain notification:
+ * calendar reminders, plus the water and break nudges (gentle: one tone and
+ * a static stick man). Calendar items fire at their time minus remind_min,
+ * two minutes early like everything else.
  */
 export function buildReminderAlarmPlan(tables, now = new Date()) {
   const alarms = [];
@@ -294,11 +262,42 @@ export function buildReminderAlarmPlan(tables, now = new Date()) {
       id: String(item.id || `cal-${index}`),
       at: fireAt,
       title,
-      body
+      body,
+      type: 'reminder'
     });
   });
 
-  return alarms.sort((a, b) => a.at - b.at).slice(0, 200);
+  // Water and break: one popup per slot of the Health window, today and
+  // tomorrow. They use a single notification tone, not a looping alarm.
+  const pushHealth = (window, type, title, icon, buildBody) => {
+    for (let offset = 0; offset < 2; offset++) {
+      const date = new Date(now);
+      date.setDate(date.getDate() + offset);
+      const iso =
+        `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
+
+      for (let hour = window.start; hour < window.end; hour++) {
+        const at = new Date(date.getFullYear(), date.getMonth(), date.getDate(), hour, 0, 0, 0);
+        const fireAt = new Date(at.getTime() - LEAD_MINUTES * 60000);
+        if (fireAt.getTime() <= now.getTime()) continue;
+
+        alarms.push({
+          id: `${type}-${iso}-${hour}`,
+          at: fireAt,
+          title: `${icon} ${title}`,
+          body: buildBody(at),
+          type
+        });
+      }
+    }
+  };
+
+  const hhmm = (date) =>
+    `${String(date.getHours()).padStart(2, '0')}:${String(date.getMinutes()).padStart(2, '0')}`;
+  pushHealth(healthWindow(tables, 'water'), 'water', 'Water', '💧', (at) => `${hhmm(at)} · Drink water.`);
+  pushHealth(healthWindow(tables, 'break_count'), 'break', 'Break', '🧘', (at) => `${hhmm(at)} · Take a 5 minute break.`);
+
+  return alarms.sort((a, b) => a.at - b.at).slice(0, 400);
 }
 
 /**
@@ -524,7 +523,8 @@ async function syncReminderAlarms(alarms) {
         id: entry.id,
         at: entry.at.getTime(),
         title: entry.title,
-        body: entry.body
+        body: entry.body,
+        type: entry.type || ''
       });
     }
 

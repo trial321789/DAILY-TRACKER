@@ -1,6 +1,6 @@
 {
-    "versionCode":  45,
-    "versionName":  "2.34",
+    "versionCode":  46,
+    "versionName":  "2.35",
     "apkUrl":  "https://github.com/trial321789/DAILY-TRACKER/releases/latest/download/lifeos.apk",
-    "notes":  "Stick men redone (head tilt and drops while drinking, swinging arms/legs and glowing screen while walking out of the PC). Water/break reminders now play the animation in the app when they arrive (or when the notification is tapped) and the reminder hours follow your Health window."
+    "notes":  "Water and break reminders now open the full-screen popup (works even when the app is closed) with a single notification tone, a static stick man (water bottle for water, stretch for break), the event name and time, Dismiss and Remind me later (quick options or pick an exact time)."
 }

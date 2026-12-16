@@ -68,9 +68,9 @@ test('nightly check-in is a one-shot alarm for each coming day', () => {
   assert.equal(laterNightly.schedule.at.getTime(), nightly[0].schedule.at.getTime());
 });
 
-test('water and break are separate nudges two minutes early, with the time shown', () => {
-  const water = plan.filter((p) => p.extra.type === 'water');
-  const breaks = plan.filter((p) => p.extra.type === 'break');
+test('water and break ring the popup two minutes early, with the time shown', () => {
+  const water = alarmPlan.filter((p) => p.type === 'water');
+  const breaks = alarmPlan.filter((p) => p.type === 'break');
 
   assert.ok(water.length > 0);
   assert.equal(water.length, breaks.length);
@@ -79,13 +79,15 @@ test('water and break are separate nudges two minutes early, with the time shown
   const first = water[0];
   // NOW is 12:00, so the first surviving slot is 13:00, nudged at 12:58.
   assert.match(first.body, /^\d\d:00 · Drink water/);
-  assert.equal(first.schedule.at.getMinutes(), 60 - LEAD_MINUTES);
-  assert.equal(first.extra.autoCancelMin, SHORT_CANCEL_MINUTES);
+  assert.equal(first.at.getMinutes(), 60 - LEAD_MINUTES);
 
   const firstBreak = breaks[0];
   assert.match(firstBreak.title, /Break/);
   assert.match(firstBreak.body, /^\d\d:00 · Take a 5 minute break/);
-  assert.equal(firstBreak.extra.autoCancelMin, SHORT_CANCEL_MINUTES);
+
+  // They are no longer posted as plain notifications.
+  assert.equal(plan.filter((p) => p.extra.type === 'water').length, 0);
+  assert.equal(plan.filter((p) => p.extra.type === 'break').length, 0);
 });
 
 test('visible tasks become notifications at their planned time', () => {

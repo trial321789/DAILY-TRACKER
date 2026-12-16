@@ -25,6 +25,7 @@ public class AlarmReceiver extends BroadcastReceiver {
     public static final String EXTRA_BODY = "alarmBody";
     public static final String EXTRA_AT = "alarmAt";
     public static final String EXTRA_ID = "alarmId";
+    public static final String EXTRA_TYPE = "alarmType";
     public static final String CHANNEL_ID = "lifeos_alarm_v2";
     public static final int NOTIFICATION_ID = 9500;
 
@@ -46,6 +47,7 @@ public class AlarmReceiver extends BroadcastReceiver {
         activityIntent.putExtra(EXTRA_BODY, body);
         activityIntent.putExtra(EXTRA_AT, at);
         activityIntent.putExtra(EXTRA_ID, code);
+        activityIntent.putExtra(EXTRA_TYPE, intent.getStringExtra(EXTRA_TYPE));
         activityIntent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TOP);
 
         int flags = PendingIntent.FLAG_UPDATE_CURRENT;

@@ -40,6 +40,7 @@ public class AlarmPlugin extends Plugin {
         intent.putExtra(AlarmReceiver.EXTRA_TITLE, call.getString("title", "Alarm"));
         intent.putExtra(AlarmReceiver.EXTRA_BODY, call.getString("body", ""));
         intent.putExtra(AlarmReceiver.EXTRA_AT, at);
+        intent.putExtra(AlarmReceiver.EXTRA_TYPE, call.getString("type", ""));
 
         PendingIntent pending = pendingIntent(intent, code, PendingIntent.FLAG_UPDATE_CURRENT);
         AlarmManager alarms = (AlarmManager) getContext().getSystemService(Context.ALARM_SERVICE);
