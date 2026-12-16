@@ -231,6 +231,13 @@ export function renderTabs(
 
         <button class="drawer-btn" data-action="pin-widget">Add notes widget to home screen</button>
 
+        <div class="setting-row">
+          <span>Backup</span>
+        </div>
+        <button class="drawer-btn" data-action="backup-save">Save backup now</button>
+        <button class="drawer-btn" data-action="backup-restore">Restore backup</button>
+        <p class="muted">A backup is saved to Downloads whenever the app closes. After a reinstall, restore it here.</p>
+
         <div class="setting-row version-row">
           <span>Version</span>
           <span class="setting-value">${esc(appVersion || 'dev')}</span>
@@ -1313,6 +1320,19 @@ export function renderView(routeView, route, ui = {}) {
     <p class="empty">This tab moves to the new UI in a later Phase 2 slice.</p>`;
 }
 
+function restoreDialog() {
+  return `
+    <div class="modal-backdrop"></div>
+    <section class="modal" role="dialog" aria-modal="true" aria-labelledby="restore-title">
+      <h2 class="modal-title" id="restore-title">Restore your data?</h2>
+      <p class="modal-text">This looks like a fresh install. Keep your last saved data or start fresh?</p>
+      <div class="modal-actions">
+        <button class="ghost" data-action="restore-fresh">Start fresh</button>
+        <button class="drawer-btn" data-action="restore-keep">Keep data</button>
+      </div>
+    </section>`;
+}
+
 export function renderApp(routeView, route, ui = {}) {
   return `
     <div class="app">
@@ -1321,6 +1341,7 @@ export function renderApp(routeView, route, ui = {}) {
         ${renderView(routeView, route, ui)}
       </main>
     </div>
+    ${ui.restorePrompt ? restoreDialog() : ''}
     ${ui.updateProgress
       ? updateProgressDialog(ui.updateProgress)
       : updateDialog(ui.updateAvailable, ui.appVersion)}`;

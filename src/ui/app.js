@@ -35,6 +35,7 @@ import { stepsAvailable, startSteps, readSteps, resetSteps } from '../steps.js';
 import { buildWorkMonthCsv, parseWorkCsv } from '../domain/work-csv.js';
 import { buildWorkReportCsv, buildWorkReportPdf } from '../domain/work-report.js';
 import { saveTextFile } from '../files.js';
+import { buildBackup, parseBackup, BACKUP_FILE } from '../backup.js';
 import {
   nextStatus, nextNoteStatus, formatTimeRange,
   minutesOfTime, parseTimeRange, statusLabel, progressText
@@ -85,7 +86,8 @@ const store = createStore({
   voiceDraft: null,
   healthEdit: null,
   masterFolder: '',
-  planNotice: ''
+  planNotice: '',
+  restorePrompt: false
 });
 
 /* ── configuration ───────────────────────────────────────────── */
@@ -191,7 +193,7 @@ async function bootNative() {
   await mergeQuickNotes(repo);
   await persistence.flush();
 
-  return { repo, tables, persistence };
+  return { repo, tables, persistence, firstLaunch };
 }
 
 /**
@@ -228,9 +230,10 @@ async function boot() {
   let repo;
   let tables = null;
   let persistence = null;
+  let firstLaunch = false;
 
   if (isNativePlatform()) {
-    ({ repo, tables, persistence } = await bootNative());
+    ({ repo, tables, persistence, firstLaunch } = await bootNative());
     route.date = todayISO();
   } else {
     const apiUrl = resolveApiUrl();
@@ -254,7 +257,7 @@ async function boot() {
   }
 
   window.location.replace(toHash(route));
-  store.set({ repo, tables, persistence, ready: true, route });
+  store.set({ repo, tables, persistence, ready: true, route, restorePrompt: firstLaunch });
   scheduleNotificationSync(0);
   flushNotificationActions();
 
@@ -328,6 +331,7 @@ function render(state) {
     masterFolder: state.masterFolder,
     notifStyle: state.notifStyle,
     planNotice: state.planNotice,
+    restorePrompt: state.restorePrompt,
     theme: state.theme,
     workView: state.workView,
     appVersion: APP_VERSION.name
@@ -478,6 +482,51 @@ root.addEventListener('click', async (event) => {
 
   if (action === 'master-back') {
     store.set({ masterFolder: '' });
+    return;
+  }
+
+  if (action === 'backup-save') {
+    (async () => {
+      try {
+        const result = await saveTextFile(
+          BACKUP_FILE,
+          buildBackup(store.get().tables),
+          'application/json'
+        );
+        window.alert(`Backup saved to ${result.path || 'Downloads'}`);
+      } catch (error) {
+        showError(error);
+      }
+    })();
+    return;
+  }
+
+  if (action === 'backup-restore' || action === 'restore-keep') {
+    (async () => {
+      try {
+        const { registerPlugin } = await import('@capacitor/core');
+        const Files = registerPlugin('Files');
+        const picked = await Files.pickText();
+        const { tables: restored, savedAt } = parseBackup(picked.text);
+
+        if (!window.confirm(`Restore the backup from ${savedAt || 'this file'}? Current data will be replaced.`)) {
+          return;
+        }
+
+        const state = store.get();
+        for (const table of TABLE_ORDER) state.tables[table] = restored[table];
+        if (state.persistence) await state.persistence.flushAll();
+        store.set({ revision: state.revision + 1, restorePrompt: false });
+        window.alert('Backup restored');
+      } catch (error) {
+        showError(error);
+      }
+    })();
+    return;
+  }
+
+  if (action === 'restore-fresh') {
+    store.set({ restorePrompt: false });
     return;
   }
 
@@ -1841,6 +1890,19 @@ if (isNativePlatform()) {
     });
   });
 }
+
+// Uninstall cannot be intercepted on Android, so save the latest data to
+// Downloads whenever the app goes to the background; a reinstall can then
+// restore it (Keep data / Start fresh on first launch, or Settings).
+document.addEventListener('visibilitychange', () => {
+  if (document.visibilityState !== 'hidden') return;
+  if (!isNativePlatform()) return;
+  const { tables } = store.get();
+  if (!tables) return;
+  saveTextFile(BACKUP_FILE, buildBackup(tables), 'application/json').catch(() => {
+    // A failed background backup must never interrupt the app.
+  });
+});
 
 boot().catch((error) => {
   console.error(error);

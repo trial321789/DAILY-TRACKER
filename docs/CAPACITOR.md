@@ -162,12 +162,12 @@ bundled by `tools/build-web.mjs` into `dist/assets/seed.json`) is imported
 into the empty SQLite database at boot. Later launches keep whatever is in
 the database, so entries made in the app are never overwritten.
 
-A backup can still be imported manually from the app footer
-(**Data → Import backup (JSON)**), using the JSON produced by
-`tools/appsscript/export.gs` or by `tools/migrate.mjs`. The importer
-validates and maps every sheet; rejects are reported in the error banner.
-In native mode the whole database is then written to SQLite in one queue
-flush. Nothing is written until the import succeeds.
+The app also saves its own backup (`daily-tracker-backup.json`, every
+table as JSON) to Downloads whenever it goes to the background, and
+Settings has **Save backup now** / **Restore backup** (system file
+picker). After a reinstall the first launch asks **Keep data** or
+**Start fresh**. Android cannot intercept uninstall itself, so this is
+the closest the platform allows.
 
 ## 5b. Notifications
 

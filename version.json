@@ -1,6 +1,6 @@
 {
-  "versionCode": 27,
-  "versionName": "2.16",
+  "versionCode": 28,
+  "versionName": "2.17",
   "apkUrl": "https://github.com/trial321789/DAILY-TRACKER/releases/latest/download/lifeos.apk",
-  "notes": "Bundles the Google Sheet snapshot again so a fresh install seeds To Do, Food, Work and the rest instead of starting empty."
+  "notes": "Automatic backup to Downloads when the app closes, Keep data / Start fresh prompt after a reinstall, and Restore backup in Settings."
 }
