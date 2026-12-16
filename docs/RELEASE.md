@@ -1,5 +1,15 @@
 # Release checklist
 
+**One command does everything:**
+
+```powershell
+powershell -ExecutionPolicy Bypass -File tools/release.ps1 -Message "feat(...): what changed"
+```
+
+It bumps the version, builds the web bundle and the APK, pushes the
+code, publishes the APK release and deletes the previous release. The
+manual steps below are the same thing written out, for reference.
+
 Every change that ships must go through **all four steps**. Skipping the
 last two leaves the phone on an old version, and skipping the third
 leaves the APK release pointing at code that is not on GitHub.
