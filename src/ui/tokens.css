@@ -1356,6 +1356,41 @@ h2 { font-size: 0.95rem; color: var(--muted); text-transform: uppercase; letter-
 
 .onboarding-note { font-size: 0.72rem; text-align: center; }
 
+.google-btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+  width: 100%;
+  padding: var(--space-3);
+  background: var(--card);
+  color: var(--text);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.google-btn:disabled { opacity: 0.5; cursor: not-allowed; }
+.google-btn .icon { color: var(--accent); }
+
+.or-divider {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  color: var(--muted);
+  font-size: 0.75rem;
+}
+
+.or-divider::before,
+.or-divider::after {
+  content: '';
+  flex: 1;
+  height: 1px;
+  background: var(--border);
+}
+
 /* ── drawer container, timeline and settings ─────────────── */
 .drawer-head {
   border: 1px solid var(--border);

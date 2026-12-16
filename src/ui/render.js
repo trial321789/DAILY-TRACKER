@@ -149,6 +149,7 @@ export function renderTabs(
     updateStatus = null,
     notifStyle = 'panel',
     userName = '',
+    cloudEmail = '',
     date = '',
     theme = 'dark',
     appVersion = ''
@@ -240,6 +241,15 @@ export function renderTabs(
         <button class="drawer-btn" data-action="backup-share">Share backup (mail / Drive)</button>
         <button class="drawer-btn" data-action="backup-restore">Restore backup</button>
         <p class="muted">A backup is saved to Downloads whenever the app closes. Share it to your mail or Drive to keep a cloud copy; after a reinstall, restore it here.</p>
+
+        <div class="setting-row">
+          <span>Cloud sync</span>
+          <span class="setting-value ${cloudEmail ? 'yes' : ''}">${cloudEmail ? esc(cloudEmail) : 'not connected'}</span>
+        </div>
+        <button class="drawer-btn" data-action="google-signin">Connect Google</button>
+        <button class="drawer-btn" data-action="cloud-sync">Sync to cloud</button>
+        <button class="drawer-btn" data-action="cloud-restore">Restore from cloud</button>
+        <p class="muted">Sign in once with Google and the backup follows your account to any device.</p>
 
         <div class="setting-row version-row">
           <span>Version</span>
@@ -1335,6 +1345,15 @@ export function renderOnboarding(ui = {}) {
         <div class="onboarding-logo">${ICONS.calendarGrid}</div>
         <h1 class="onboarding-title">Daily Tracker</h1>
         <p class="muted onboarding-sub">A few seconds to make it yours.</p>
+
+        <button class="google-btn" data-action="google-signin"
+                ${ui.googleAvailable ? '' : 'disabled'}>
+          ${ICONS.google}<span>Continue with Google</span>
+        </button>
+        ${ui.googleAvailable
+          ? ''
+          : '<p class="muted onboarding-note">Google sign-in activates once the OAuth client is configured.</p>'}
+        <div class="or-divider"><span>or set up manually</span></div>
 
         <label class="field">Your name
           <input id="onboarding-name" name="name" value="${esc(profile.name || '')}"

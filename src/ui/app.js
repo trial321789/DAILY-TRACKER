@@ -37,6 +37,8 @@ import { buildWorkReportCsv, buildWorkReportPdf } from '../domain/work-report.js
 import { saveTextFile } from '../files.js';
 import { buildBackup, parseBackup, BACKUP_FILE } from '../backup.js';
 import { normalizeProfile } from '../profile.js';
+import { signInWithGoogle, isGoogleAuthAvailable } from '../google-auth.js';
+import { uploadBackup, downloadBackup } from '../cloud.js';
 import {
   nextStatus, nextNoteStatus, formatTimeRange,
   minutesOfTime, parseTimeRange, statusLabel, progressText
@@ -89,7 +91,8 @@ const store = createStore({
   masterFolder: '',
   planNotice: '',
   restorePrompt: false,
-  profile: null
+  profile: null,
+  cloud: { email: '', accessToken: '' }
 });
 
 /* ── configuration ───────────────────────────────────────────── */
@@ -283,7 +286,11 @@ async function boot() {
 
   store.set({
     repo, tables, persistence, ready: true, route, profile,
-    restorePrompt: firstLaunch
+    restorePrompt: firstLaunch,
+    cloud: {
+      email: typeof repo.setting === 'function' ? repo.setting('cloud.email', '') : '',
+      accessToken: ''
+    }
   });
   scheduleNotificationSync(0);
   flushNotificationActions();
@@ -365,6 +372,8 @@ function render(state) {
     planNotice: state.planNotice,
     restorePrompt: state.restorePrompt,
     userName: state.profile ? state.profile.name : '',
+    cloudEmail: state.cloud ? state.cloud.email : '',
+    googleAvailable: isGoogleAuthAvailable(),
     theme: state.theme,
     workView: state.workView,
     appVersion: APP_VERSION.name
@@ -604,6 +613,66 @@ root.addEventListener('click', async (event) => {
 
   if (action === 'restore-fresh') {
     store.set({ restorePrompt: false });
+    return;
+  }
+
+  if (action === 'google-signin') {
+    (async () => {
+      try {
+        const account = await signInWithGoogle();
+        const state = store.get();
+        if (account.email && state.repo && typeof state.repo.setSetting === 'function') {
+          state.repo.setSetting('cloud.email', account.email);
+        }
+        store.set({ cloud: { email: account.email, accessToken: account.accessToken } });
+        window.alert(`Connected as ${account.email || 'Google'}`);
+      } catch (error) {
+        showError(error);
+      }
+    })();
+    return;
+  }
+
+  if (action === 'cloud-sync') {
+    (async () => {
+      try {
+        const { cloud, tables } = store.get();
+        if (!cloud.accessToken) throw new Error('Connect Google first');
+        const result = await uploadBackup(cloud.accessToken, buildBackup(tables));
+        window.alert(result.updated ? 'Cloud backup updated' : 'Cloud backup created');
+      } catch (error) {
+        showError(error);
+      }
+    })();
+    return;
+  }
+
+  if (action === 'cloud-restore') {
+    (async () => {
+      try {
+        const { cloud, tables } = store.get();
+        if (!cloud.accessToken) throw new Error('Connect Google first');
+
+        const remote = await downloadBackup(cloud.accessToken);
+        if (!remote) {
+          window.alert('No cloud backup yet');
+          return;
+        }
+
+        const { tables: restored, savedAt } = parseBackup(remote.text);
+        if (!window.confirm(`Restore the cloud backup from ${savedAt || remote.modifiedTime || 'the cloud'}? Current data will be replaced.`)) {
+          return;
+        }
+
+        for (const table of TABLE_ORDER) tables[table] = restored[table];
+        const state = store.get();
+        if (state.persistence) await state.persistence.flushAll();
+        store.set({ revision: state.revision + 1 });
+        window.alert('Restored from cloud');
+      } catch (error) {
+        showError(error);
+      }
+    })();
     return;
   }
 
@@ -1974,11 +2043,17 @@ if (isNativePlatform()) {
 document.addEventListener('visibilitychange', () => {
   if (document.visibilityState !== 'hidden') return;
   if (!isNativePlatform()) return;
-  const { tables } = store.get();
+
+  const { tables, cloud } = store.get();
   if (!tables) return;
-  saveTextFile(BACKUP_FILE, buildBackup(tables), 'application/json').catch(() => {
+
+  const content = buildBackup(tables);
+  saveTextFile(BACKUP_FILE, content, 'application/json').catch(() => {
     // A failed background backup must never interrupt the app.
   });
+  if (cloud && cloud.accessToken) {
+    uploadBackup(cloud.accessToken, content).catch(() => {});
+  }
 });
 
 boot().catch((error) => {
