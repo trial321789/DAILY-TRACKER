@@ -13,9 +13,9 @@ function isNative() {
   );
 }
 
-export async function saveTextFile(name, content) {
+export async function saveTextFile(name, content, mime = 'text/csv') {
   if (!isNative()) {
-    const blob = new Blob([content], { type: 'text/csv;charset=utf-8' });
+    const blob = new Blob([content], { type: `${mime};charset=utf-8` });
     const url = URL.createObjectURL(blob);
     const link = document.createElement('a');
     link.href = url;
@@ -29,5 +29,5 @@ export async function saveTextFile(name, content) {
 
   const { registerPlugin } = await import('@capacitor/core');
   const Files = registerPlugin('Files');
-  return Files.saveText({ name, content });
+  return Files.saveText({ name, content, mime });
 }

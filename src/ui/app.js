@@ -18,7 +18,7 @@
 
 import { createStore } from './store.js';
 import { parseRoute, toHash, sameRoute } from './router.js';
-import { buildRouteView, buildRoutineView } from './view-model.js';
+import { buildRouteView, buildRoutineView, buildWorkView } from './view-model.js';
 import { renderApp } from './render.js';
 import { importBundle } from '../data/importers.js';
 import { createMemoryRepository } from '../data/memory-repository.js';
@@ -33,6 +33,7 @@ import { startVoiceInput } from '../voice.js';
 import { parseVoiceReminder, describeVoiceReminder } from '../domain/voice-input.js';
 import { stepsAvailable, startSteps, readSteps, resetSteps } from '../steps.js';
 import { buildWorkMonthCsv, parseWorkCsv } from '../domain/work-csv.js';
+import { buildWorkReportCsv, buildWorkReportPdf } from '../domain/work-report.js';
 import { saveTextFile } from '../files.js';
 import {
   nextStatus, nextNoteStatus, formatTimeRange,
@@ -497,6 +498,79 @@ root.addEventListener('click', async (event) => {
         showError(error);
       }
     })();
+    return;
+  }
+
+  if (action === 'work-report-download') {
+    const format = target.dataset.format === 'pdf' ? 'pdf' : 'csv';
+
+    (async () => {
+      const { repo, route } = store.get();
+      const work = buildWorkView(repo, route.date);
+      if (!work.monthToDate.days.length) {
+        showError(new Error('No work days this month'));
+        return;
+      }
+
+      try {
+        const content = format === 'pdf'
+          ? buildWorkReportPdf(work.month, work.monthToDate.days)
+          : buildWorkReportCsv(work.month, work.monthToDate.days);
+        const mime = format === 'pdf' ? 'application/pdf' : 'text/csv';
+        const result = await saveTextFile(`work-report-${work.month}.${format}`, content, mime);
+        store.set({ planNotice: `Report saved to ${result.path || work.month}` });
+      } catch (error) {
+        showError(error);
+      }
+    })();
+    return;
+  }
+
+  if (action === 'work-report-edit') {
+    const oldName = target.dataset.name || '';
+    const answer = window.prompt('Report name', oldName);
+    if (answer === null) return;
+    const name = answer.trim();
+    if (!name || name === oldName) return;
+
+    (async () => {
+      const { repo } = store.get();
+      const reports = currentReports(repo).map((item) => (item === oldName ? name : item));
+      repo.setSetting('work.reports', JSON.stringify(reports));
+
+      const hidden = healthSetting(repo, 'work.reports.hidden', [])
+        .map((item) => (item === oldName ? name : item));
+      repo.setSetting('work.reports.hidden', JSON.stringify(hidden));
+
+      // Rename it in every work day so history follows.
+      for (const day of repo.workDays()) {
+        const patch = {};
+        if (day.planned_report === oldName) patch.planned_report = name;
+        if (day.actual_report === oldName) patch.actual_report = name;
+        if (Object.keys(patch).length) await repo.saveWorkDay(day.date, patch);
+      }
+
+      store.set({ revision: store.get().revision + 1 });
+    })();
+    return;
+  }
+
+  if (action === 'work-report-delete') {
+    if (!window.confirm(`Hide the report "${target.dataset.name}"?`)) return;
+    const { repo } = store.get();
+    const hidden = healthSetting(repo, 'work.reports.hidden', []);
+    if (!hidden.includes(target.dataset.name)) hidden.push(target.dataset.name);
+    repo.setSetting('work.reports.hidden', JSON.stringify(hidden));
+    store.set({ revision: store.get().revision + 1 });
+    return;
+  }
+
+  if (action === 'work-report-restore') {
+    const { repo } = store.get();
+    const hidden = healthSetting(repo, 'work.reports.hidden', [])
+      .filter((item) => item !== target.dataset.name);
+    repo.setSetting('work.reports.hidden', JSON.stringify(hidden));
+    store.set({ revision: store.get().revision + 1 });
     return;
   }
 
@@ -976,6 +1050,17 @@ function healthSetting(repo, key, fallback) {
   }
 }
 
+/** Report names: the managed list, or whatever the work days already use. */
+function currentReports(repo) {
+  const stored = healthSetting(repo, 'work.reports', null);
+  if (Array.isArray(stored)) return stored.slice();
+  return [...new Set(
+    (typeof repo.workDays === 'function' ? repo.workDays() : [])
+      .flatMap((row) => [row.planned_report, row.actual_report])
+      .filter(Boolean)
+  )];
+}
+
 async function applyHealthRange(anchorButton, from, to) {
   if (!anchorButton) return;
 
@@ -1339,6 +1424,21 @@ root.addEventListener('submit', async (event) => {
     } catch (error) {
       showError(error);
     }
+    return;
+  }
+
+  if (form.dataset.form === 'work-report-add') {
+    const data = new FormData(form);
+    const name = String(data.get('name') || '').trim();
+    if (!name) return;
+
+    const reports = currentReports(repo);
+    if (!reports.includes(name)) reports.push(name);
+    if (typeof repo.setSetting === 'function') {
+      repo.setSetting('work.reports', JSON.stringify(reports));
+    }
+    form.reset();
+    store.set({ revision: store.get().revision + 1 });
     return;
   }
 

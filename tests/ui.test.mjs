@@ -473,7 +473,8 @@ test('work and master screens render their editors', () => {
   assert.match(edit, /data-field="planned_report"/);
 
   const plan = renderApp(workView, route, { workView: 'plan' });
-  assert.match(plan, /list="work-reports"/);
+  assert.match(plan, /id="work-reports"/);
+  assert.match(plan, /<select class="w-report" data-field="planned_report">/);
   assert.match(plan, /Plan · /);
 
   const masterRoute = { tab: 'master', date: '2026-12-10' };

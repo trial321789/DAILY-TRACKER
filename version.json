@@ -1,6 +1,6 @@
 {
-  "versionCode": 24,
-  "versionName": "2.13",
+  "versionCode": 25,
+  "versionName": "2.14",
   "apkUrl": "https://github.com/trial321789/DAILY-TRACKER/releases/latest/download/lifeos.apk",
-  "notes": "Workout: phone steps read-only (auto only). Work: today's row highlighted, scroll legend, occurrence fields removed from Edit/Plan, downloadable Excel/CSV plan template per month and upload import. Master: new Work folder. Steps count only while the app is open (offline, no internet needed)."
+  "notes": "Work: scroll legend on top, report dropdowns only, downloadable monthly Excel/PDF report, Master Work manages report names (add / rename / hide / restore). Food split into Morning / Lunch / Evening / Dinner cards. Master back button styled."
 }

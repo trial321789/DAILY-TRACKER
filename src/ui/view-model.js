@@ -371,6 +371,14 @@ export function buildNotesView(repo, iso) {
 
 /* ── food ─────────────────────────────────────────────────────── */
 
+/** Food is grouped into the day's parts, like the routine sections. */
+export const FOOD_SECTIONS = Object.freeze([
+  { key: 'morning', label: 'Morning', meals: ['Breakfast', 'Morning Break'] },
+  { key: 'lunch', label: 'Lunch', meals: ['Lunch'] },
+  { key: 'evening', label: 'Evening', meals: ['Evening Snack'] },
+  { key: 'dinner', label: 'Dinner', meals: ['Dinner'] }
+]);
+
 export function buildFoodView(repo, iso) {
   const entries = repo.foodEntries(iso);
   const totals = sumFoodEntries(entries);
@@ -426,9 +434,16 @@ export function buildFoodView(repo, iso) {
         status: computed.status
       };
 
+  const sections = FOOD_SECTIONS.map((section) => {
+    const sectionMeals = meals.filter((meal) => section.meals.includes(meal.meal));
+    const items = sectionMeals.flatMap((meal) => meal.items);
+    return { ...section, meals: sectionMeals, totals: mealTotals(items) };
+  });
+
   return {
     date: iso,
     meals,
+    sections,
     totals,
     nutrition,
     empty: entries.length === 0 && !stored
@@ -642,6 +657,14 @@ export function buildWorkView(repo, iso) {
     all.flatMap((row) => [row.planned_report, row.actual_report]).filter(Boolean)
   )].sort();
 
+  // Report names can be managed in Master; hidden ones disappear from
+  // the pickers (their work days stay untouched).
+  const storedReports = readSettingJSON(repo, 'work.reports', null);
+  const hiddenReports = readSettingJSON(repo, 'work.reports.hidden', []);
+  const reportCatalogue = (Array.isArray(storedReports) ? storedReports : reportOptions)
+    .filter((name) => !hiddenReports.includes(name))
+    .sort();
+
   return {
     date: iso,
     today,
@@ -657,7 +680,7 @@ export function buildWorkView(repo, iso) {
     week: { start: weekStart, end: weekEnd, days: weekDays },
     monthToDate: { days: monthDays },
     plan: { month: planMonth, days: planDays },
-    reportOptions
+    reportOptions: reportCatalogue
   };
 }
 
@@ -668,12 +691,12 @@ export function buildMasterView(repo, iso = '') {
   const foods = typeof repo.foods === 'function' ? repo.foods() : [];
   const workDays = typeof repo.workDays === 'function' ? repo.workDays() : [];
 
-  const month = String(iso || '').slice(0, 7);
-  const monthWork = workDays.filter((row) => String(row.date || '').startsWith(month));
-  const storedWork = typeof repo.workDay === 'function' ? repo.workDay(iso) : null;
   const reportOptions = [...new Set(
     workDays.flatMap((row) => [row.planned_report, row.actual_report]).filter(Boolean)
   )].sort();
+
+  const storedReports = readSettingJSON(repo, 'work.reports', null);
+  const hiddenReports = readSettingJSON(repo, 'work.reports.hidden', []);
 
   const rows = tasks
     .map((task) => {
@@ -710,10 +733,11 @@ export function buildMasterView(repo, iso = '') {
     canEditFoods: typeof repo.saveFood === 'function',
     work: {
       date: iso,
-      day: { date: iso, ...EMPTY_WORK_DAY, ...(storedWork || {}) },
-      days: monthWork,
-      reportOptions,
-      canEdit: typeof repo.saveWorkDay === 'function'
+      reports: (Array.isArray(storedReports) ? storedReports : reportOptions)
+        .filter((name) => !hiddenReports.includes(name))
+        .sort(),
+      hiddenReports: hiddenReports.slice().sort(),
+      canEdit: typeof repo.saveWorkDay === 'function' && typeof repo.setSetting === 'function'
     }
   };
 }

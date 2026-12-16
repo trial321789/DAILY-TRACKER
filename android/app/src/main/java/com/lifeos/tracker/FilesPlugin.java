@@ -28,6 +28,7 @@ public class FilesPlugin extends Plugin {
     public void saveText(PluginCall call) {
         String name = call.getString("name", "daily-tracker.csv");
         String content = call.getString("content", "");
+        String mime = call.getString("mime", "text/csv");
 
         try {
             JSObject result = new JSObject();
@@ -35,7 +36,7 @@ public class FilesPlugin extends Plugin {
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
                 ContentValues values = new ContentValues();
                 values.put(MediaStore.MediaColumns.DISPLAY_NAME, name);
-                values.put(MediaStore.MediaColumns.MIME_TYPE, "text/csv");
+                values.put(MediaStore.MediaColumns.MIME_TYPE, mime);
                 values.put(MediaStore.MediaColumns.RELATIVE_PATH, Environment.DIRECTORY_DOWNLOADS);
 
                 Uri uri = getContext().getContentResolver()
