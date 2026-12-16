@@ -686,6 +686,35 @@ export function buildWorkView(repo, iso) {
 
 /* ── master data ─────────────────────────────────────────────── */
 
+/** Food catalogue cards are grouped by eating session. */
+export const FOOD_SESSIONS = Object.freeze([
+  { key: 'early', label: 'EARLY MORNING' },
+  { key: 'morning', label: 'MORNING' },
+  { key: 'morning-break', label: 'MORNING BREAK' },
+  { key: 'lunch', label: 'LUNCH' },
+  { key: 'evening-break', label: 'EVENING BREAK' },
+  { key: 'dinner', label: 'DINNER' }
+]);
+
+/** A food's sessions from its free-text meal types. */
+export function foodSessionKeys(food) {
+  const tokens = String((food && food.meal_types) || '')
+    .split(',')
+    .map((token) => token.trim().toLowerCase())
+    .filter(Boolean);
+
+  const keys = new Set();
+  for (const token of tokens) {
+    if (token.includes('early')) keys.add('early');
+    else if (token.includes('morning break') || token.includes('morning snack')) keys.add('morning-break');
+    else if (token.includes('breakfast') || token === 'morning') keys.add('morning');
+    else if (token.includes('lunch')) keys.add('lunch');
+    else if (token.includes('evening')) keys.add('evening-break');
+    else if (token.includes('dinner') || token.includes('night')) keys.add('dinner');
+  }
+  return [...keys];
+}
+
 export function buildMasterView(repo, iso = '') {
   const tasks = typeof repo.tasks === 'function' ? repo.tasks() : [];
   const foods = typeof repo.foods === 'function' ? repo.foods() : [];
@@ -717,6 +746,12 @@ export function buildMasterView(repo, iso = '') {
       (a, b) => (a.minutes ?? 9999) - (b.minutes ?? 9999) || a.area.localeCompare(b.area)
     );
 
+  const foodRows = foods.map((food) => ({
+    ...food,
+    calories: Number(food.calories) || 0,
+    protein: Number(food.protein) || 0
+  }));
+
   return {
     tasks: rows,
     sections: ROUTINE_SECTIONS.map((section) => ({
@@ -725,11 +760,12 @@ export function buildMasterView(repo, iso = '') {
     })),
     alternateOptions: rows.map((task) => ({ id: task.id, area: task.area })),
     canEditTasks: typeof repo.saveTask === 'function',
-    foods: foods.map((food) => ({
-      ...food,
-      calories: Number(food.calories) || 0,
-      protein: Number(food.protein) || 0
+    foods: foodRows,
+    foodSections: FOOD_SESSIONS.map((session) => ({
+      ...session,
+      foods: foodRows.filter((food) => foodSessionKeys(food).includes(session.key))
     })),
+    unassignedFoods: foodRows.filter((food) => foodSessionKeys(food).length === 0),
     canEditFoods: typeof repo.saveFood === 'function',
     work: {
       date: iso,

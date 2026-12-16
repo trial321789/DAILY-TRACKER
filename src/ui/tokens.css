@@ -1519,6 +1519,15 @@ h2 { font-size: 0.95rem; color: var(--muted); text-transform: uppercase; letter-
 
 .master-task-name { font-weight: 600; }
 
+.food-session-title {
+  margin: var(--space-4) 0 var(--space-1);
+  padding-bottom: var(--space-1);
+  font-size: 0.78rem;
+  letter-spacing: 0.08em;
+  color: var(--muted);
+  border-bottom: 1px solid var(--border);
+}
+
 .master-actions { align-items: center; }
 
 .master-row .ghost-btn,

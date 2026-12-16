@@ -1,6 +1,6 @@
 {
-  "versionCode": 25,
-  "versionName": "2.14",
+  "versionCode": 26,
+  "versionName": "2.15",
   "apkUrl": "https://github.com/trial321789/DAILY-TRACKER/releases/latest/download/lifeos.apk",
-  "notes": "Work: scroll legend on top, report dropdowns only, downloadable monthly Excel/PDF report, Master Work manages report names (add / rename / hide / restore). Food split into Morning / Lunch / Evening / Dinner cards. Master back button styled."
+  "notes": "Master food cards split into eating sessions; work report PDF is a bordered table; occurrences are separate columns so Excel/PDF no longer corrupt."
 }

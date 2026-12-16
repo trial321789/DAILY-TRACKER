@@ -1214,24 +1214,35 @@ export function renderMaster(view, ui = {}) {
   }
 
   if (folder === 'food') {
+    const foodCard = (food) => `
+      <details class="master-task">
+        <summary>
+          <span class="master-task-name">${esc(food.name)}</span>
+          <span class="muted">${food.calories} cal${food.protein ? ` · ${food.protein} g` : ''}</span>
+        </summary>
+        ${foodForm(food)}
+      </details>`;
+
+    const sessions = view.foodSections
+      .filter((session) => session.foods.length)
+      .map(
+        (session) => `
+        <h3 class="food-session-title">${session.label}
+          <span class="muted">${session.foods.length}</span></h3>
+        ${session.foods.map(foodCard).join('')}`
+      )
+      .join('');
+
     return `${back}
       <section class="card">
         <h2>Food <span class="muted">${view.foods.length}</span></h2>
         <p class="muted">Enter calories by checking with Google. Calories mentioned here are approximate, not accurate.</p>
-        ${view.foods.length
-          ? view.foods
-              .map(
-                (food) => `
-          <details class="master-task">
-            <summary>
-              <span class="master-task-name">${esc(food.name)}</span>
-              <span class="muted">${food.calories} cal${food.protein ? ` · ${food.protein} g` : ''}</span>
-            </summary>
-            ${foodForm(food)}
-          </details>`
-              )
-              .join('')
-          : '<p class="muted">No foods yet.</p>'}
+        ${sessions || '<p class="muted">No foods yet.</p>'}
+        ${view.unassignedFoods.length
+          ? `<h3 class="food-session-title">NOT ASSIGNED
+               <span class="muted">${view.unassignedFoods.length}</span></h3>
+             ${view.unassignedFoods.map(foodCard).join('')}`
+          : ''}
         ${view.canEditFoods
           ? `<details class="master-group"><summary>➕ New food</summary>${foodForm()}</details>`
           : ''}

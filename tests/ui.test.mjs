@@ -13,7 +13,7 @@ import {
   buildRoutineView, buildHealthView, buildNotesView, buildFoodView,
   buildRemindersView, buildCountdownView, buildAimsView,
   buildDashboardView, buildWorkView, buildMasterView, buildWorkoutView,
-  buildRouteView, relativeDays
+  buildRouteView, relativeDays, foodSessionKeys
 } from '../src/ui/view-model.js';
 import { renderApp } from '../src/ui/render.js';
 import { importBundle } from '../src/data/importers.js';
@@ -394,6 +394,22 @@ test('master view groups tasks without the old events list', () => {
   assert.ok(buildMasterView(repo).foods.some((food) => food.name === 'Test snack'));
   repo.deleteFood('Test snack');
   assert.ok(!buildMasterView(repo).foods.some((food) => food.name === 'Test snack'));
+});
+
+test('food catalogue cards group into eating sessions', () => {
+  assert.deepEqual(foodSessionKeys({ meal_types: 'Breakfast, Lunch' }), ['morning', 'lunch']);
+  assert.deepEqual(foodSessionKeys({ meal_types: 'Morning Break' }), ['morning-break']);
+  assert.deepEqual(foodSessionKeys({ meal_types: 'Evening Snack' }), ['evening-break']);
+  assert.deepEqual(foodSessionKeys({ meal_types: 'Early Morning, Dinner' }), ['early', 'dinner']);
+  assert.deepEqual(foodSessionKeys({ meal_types: '' }), []);
+
+  const { repo } = demo();
+  const view = buildMasterView(repo);
+  assert.deepEqual(
+    view.foodSections.map((section) => section.key),
+    ['early', 'morning', 'morning-break', 'lunch', 'evening-break', 'dinner']
+  );
+  assert.ok(view.foodSections.every((section) => Array.isArray(section.foods)));
 });
 
 test('route view marks exactly one tab active and falls back to routine', () => {

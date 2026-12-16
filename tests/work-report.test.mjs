@@ -16,9 +16,10 @@ test('the CSV report has a header and one row per day', () => {
   const csv = buildWorkReportCsv('2026-12', DAYS);
   const lines = csv.split('\r\n');
   assert.match(csv, /Work report,2026-12/);
-  assert.ok(lines.includes('Date,Day,Planned,Actual,Additional,Notes,Status'));
-  assert.ok(lines.some((line) => line.startsWith('2026-12-01,MON,Office,Office ×2')));
+  assert.ok(lines.includes('Date,Day,Planned,Planned Occ,Actual,Actual Occ,Additional,Notes,Status'));
+  assert.ok(lines.some((line) => line.startsWith('2026-12-01,MON,Office,,Office,2,extra,first,reported')));
   assert.ok(csv.includes('"Home, ""quoted"""'), 'commas and quotes are escaped');
+  assert.ok(!csv.includes('×'), 'the corrupting character is gone');
 });
 
 test('the PDF is a valid minimal document', () => {
