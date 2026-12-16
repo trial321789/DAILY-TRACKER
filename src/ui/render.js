@@ -591,7 +591,32 @@ export function renderNotes(view) {
     )
     .join('');
 
-  return `<div class="notes-carousel"><div class="notes-track">${categories}</div></div>`;
+  const history = view.recent
+    .map(
+      (day) => `
+      <details class="history-day" ${day.date === view.date ? 'open' : ''}>
+        <summary>${esc(day.label)} <span class="muted">${day.total}</span></summary>
+        ${day.items.length
+          ? day.items
+              .map(
+                (item) => `
+            <div class="history-note">
+              <span class="history-cat">${esc(item.label)}</span>
+              <span class="history-text">${esc(item.text)}</span>
+            </div>`
+              )
+              .join('')
+          : '<p class="muted">Nothing.</p>'}
+      </details>`
+    )
+    .join('');
+
+  return `
+    <div class="notes-carousel"><div class="notes-track">${categories}</div></div>
+    <section class="card notes-history">
+      <h2>Last 7 days <span class="muted">review</span></h2>
+      ${history}
+    </section>`;
 }
 
 /* ── reminders ───────────────────────────────────────────────── */
@@ -1247,26 +1272,38 @@ export function renderMaster(view, ui = {}) {
       ? `<details class="master-group add-food"><summary>＋ Add food</summary>${foodForm()}</details>`
       : '';
 
+    const foodArrows = `
+      <span class="note-arrows">
+        <button type="button" data-action="master-prev" aria-label="Previous session">${ICONS.chevronLeft}</button>
+        <button type="button" data-action="master-next" aria-label="Next session">${ICONS.chevronRight}</button>
+      </span>`;
+
     const sessionCard = (session) => `
       <section class="card food-session-card food-session-${esc(session.key)}">
         <h2 class="food-session-title">${session.label}
-          <span class="muted">${session.foods.length}</span></h2>
+          <span class="muted">${session.foods.length}</span>${foodArrows}</h2>
         ${session.foods.length
           ? session.foods.map(foodCard).join('')
           : '<p class="muted">Nothing here yet.</p>'}
         ${addFood}
       </section>`;
 
+    const unassigned = view.unassignedFoods.length
+      ? `<section class="card food-session-card">
+           <h2 class="food-session-title">NOT ASSIGNED
+             <span class="muted">${view.unassignedFoods.length}</span>${foodArrows}</h2>
+           ${view.unassignedFoods.map(foodCard).join('')}
+           ${addFood}
+         </section>`
+      : '';
+
     return `${back}
-      ${view.foodSections.map(sessionCard).join('')}
-      ${view.unassignedFoods.length
-        ? `<section class="card food-session-card">
-             <h2 class="food-session-title">NOT ASSIGNED
-               <span class="muted">${view.unassignedFoods.length}</span></h2>
-             ${view.unassignedFoods.map(foodCard).join('')}
-             ${addFood}
-           </section>`
-        : ''}`;
+      <div class="master-carousel">
+        <div class="master-track food-track">
+          ${view.foodSections.map(sessionCard).join('')}
+          ${unassigned}
+        </div>
+      </div>`;
   }
 
   return `${back}

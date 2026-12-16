@@ -358,6 +358,26 @@ export function buildNotesView(repo, iso) {
   const grouped = repo.notes(iso);
   const progress = repo.notesProgress(iso);
 
+  // Review of the last 7 days (today first), so old notes are not lost
+  // once the day changes.
+  const recent = [];
+  for (let offset = 0; offset <= 6; offset++) {
+    const day = offset === 0 ? iso : addDaysISO(iso, -offset);
+    const items = [];
+    for (const [category, list] of Object.entries(repo.notes(day))) {
+      for (const item of list) {
+        if (!String(item.text || '').trim()) continue;
+        items.push({
+          category,
+          label: NOTE_LABELS[category] || category,
+          text: item.text,
+          status: item.status
+        });
+      }
+    }
+    recent.push({ date: day, label: dateLabel(day) || day, items, total: items.length });
+  }
+
   return {
     date: iso,
     categories: Object.keys(grouped).map((key) => ({
@@ -365,7 +385,8 @@ export function buildNotesView(repo, iso) {
       label: NOTE_LABELS[key] || key,
       items: grouped[key],
       progress: progress[key] || { total: 0, done: 0, pct: 0 }
-    }))
+    })),
+    recent
   };
 }
 
