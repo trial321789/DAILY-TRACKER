@@ -142,6 +142,35 @@ function notificationPreview(style) {
     </div>`;
 }
 
+/**
+ * Test overlay for the notification animations: one event at a time,
+ * water first (drink), then break (walk out of the PC), each playing once.
+ */
+function animationTestDialog(event, style) {
+  if (!event) return '';
+  const water = event === 'water';
+  const alarm = style === 'alarm';
+
+  return `
+    <div class="modal-backdrop" data-action="close-animation"></div>
+    <section class="modal animation-test ${alarm ? 'alarm' : 'panel'}" role="dialog" aria-modal="true"
+             aria-labelledby="animation-test-title">
+      <div class="notif-preview-head">
+        <span>Daily Tracker</span>
+        <span>${alarm ? 'Alarm · silent' : 'now'}</span>
+      </div>
+      <div class="notif-preview-row">
+        <div class="notif-preview-text">
+          <strong id="animation-test-title">${water ? '💧 Water' : '🧘 Break'}</strong>
+          <span class="muted">${water ? '9:00 AM · Drink water.' : '10:00 AM · Take a 5 minute break.'}</span>
+        </div>
+        ${water ? drinkAnimation() : walkAnimation()}
+      </div>
+      <div class="notif-preview-actions"><span>${water ? 'water event' : 'break event'}</span></div>
+      <button class="drawer-btn" data-action="close-animation">Close</button>
+    </section>`;
+}
+
 export function renderTabs(
   tabs,
   {
@@ -340,6 +369,7 @@ export function renderPage(page, ui = {}) {
             label: 'Notification style',
             value: ui.notifStyle === 'alarm' ? 'Alarm · silent' : 'Panel'
           })}
+          ${pageRow({ action: 'test-animation', icon: ICONS.smile, label: 'Test animation' })}
           ${pageRow({ action: 'test-notification', icon: ICONS.bell, label: 'Test notification' })}
         </div>`;
     }
@@ -1573,6 +1603,7 @@ export function renderApp(routeView, route, ui = {}) {
       </main>
     </div>
     ${ui.restorePrompt ? restoreDialog() : ''}
+    ${ui.animationTest ? animationTestDialog(ui.animationTest, ui.notifStyle) : ''}
     ${ui.updateProgress
       ? updateProgressDialog(ui.updateProgress)
       : updateDialog(ui.updateAvailable, ui.appVersion)}`;

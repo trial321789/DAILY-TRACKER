@@ -1,6 +1,6 @@
 {
-    "versionCode":  42,
-    "versionName":  "2.31",
+    "versionCode":  43,
+    "versionName":  "2.32",
     "apkUrl":  "https://github.com/trial321789/DAILY-TRACKER/releases/latest/download/lifeos.apk",
-    "notes":  "Profile, Notifications and Settings open as full-screen pages with drill-down rows (Name, Google, Theme, Accent; style; backup...). Accent colour is selectable again."
+    "notes":  "Notifications page: Test animation plays the water event (stick man drinks) and then the break event (walks out of the PC) one at a time, in the chosen Panel or Alarm style."
 }

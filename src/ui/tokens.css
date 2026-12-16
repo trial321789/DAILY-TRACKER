@@ -2394,3 +2394,16 @@ h2 { font-size: 0.95rem; color: var(--muted); text-transform: uppercase; letter-
 }
 
 .drawer-page-row .drawer-summary-note { margin-left: auto; }
+
+/* -- animation test overlay --------------------------------- */
+.animation-test { gap: var(--space-3); }
+.animation-test.panel { background: #202124; }
+.animation-test.alarm { background: #0f172a; }
+.animation-test .drawer-btn { width: 100%; margin-top: var(--space-1); }
+
+/* Play each animation once, in step with the event. */
+.animation-test .anim-drink .arm { animation-iteration-count: 1; }
+.animation-test .anim-drink .drop { animation-iteration-count: 1; }
+.animation-test .anim-walk .walker { animation-iteration-count: 1; }
+.animation-test .anim-walk .leg-a,
+.animation-test .anim-walk .leg-b { animation-iteration-count: 6; }

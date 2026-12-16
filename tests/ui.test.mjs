@@ -802,3 +802,21 @@ test('the drawer has profile, notifications and settings sections', () => {
   const backup = renderApp(view, route, { page: 'settings/backup' });
   assert.match(backup, /data-action="backup-save"/);
 });
+
+test('the animation test overlay plays one event at a time', () => {
+  const { repo } = demo();
+  const route = { tab: 'notifications', date: '2026-12-16' };
+  const view = buildRouteView(repo, route);
+
+  const water = renderApp(view, route, { page: 'notifications', animationTest: 'water', notifStyle: 'panel' });
+  assert.match(water, /animation-test panel/);
+  assert.match(water, /anim-drink/);
+  assert.doesNotMatch(water, /anim-walk/);
+
+  const rest = renderApp(view, route, { page: 'notifications', animationTest: 'break', notifStyle: 'alarm' });
+  assert.match(rest, /animation-test alarm/);
+  assert.match(rest, /anim-walk/);
+  assert.doesNotMatch(rest, /anim-drink/);
+
+  assert.doesNotMatch(renderApp(view, route, { page: 'notifications' }), /animation-test/);
+});

@@ -91,6 +91,7 @@ const store = createStore({
   masterFolder: '',
   planNotice: '',
   page: '',
+  animationTest: '',
   restorePrompt: false,
   dashMonth: '',
   profile: null,
@@ -374,6 +375,7 @@ function render(state) {
     planNotice: state.planNotice,
     page: state.page,
     accent: state.profile ? state.profile.accent : 'blue',
+    animationTest: state.animationTest,
     restorePrompt: state.restorePrompt,
     userName: state.profile ? state.profile.name : '',
     cloudEmail: state.cloud ? state.cloud.email : '',
@@ -492,6 +494,9 @@ window.addEventListener('keydown', (event) => {
   }
 });
 
+let animationTimerA = null;
+let animationTimerB = null;
+
 root.addEventListener('click', async (event) => {
   const target = event.target.closest('[data-action]');
   if (!target) return;
@@ -522,6 +527,23 @@ root.addEventListener('click', async (event) => {
     });
     saveProfile(store.get().repo, profile);
     store.set({ profile, revision: store.get().revision + 1 });
+    return;
+  }
+
+  if (action === 'test-animation') {
+    clearTimeout(animationTimerA);
+    clearTimeout(animationTimerB);
+    // One event at a time, in sync: water first, then break.
+    store.set({ animationTest: 'water' });
+    animationTimerA = setTimeout(() => store.set({ animationTest: 'break' }), 3800);
+    animationTimerB = setTimeout(() => store.set({ animationTest: '' }), 9000);
+    return;
+  }
+
+  if (action === 'close-animation') {
+    clearTimeout(animationTimerA);
+    clearTimeout(animationTimerB);
+    store.set({ animationTest: '' });
     return;
   }
 
