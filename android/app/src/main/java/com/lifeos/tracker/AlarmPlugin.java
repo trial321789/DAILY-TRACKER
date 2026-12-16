@@ -21,11 +21,15 @@ import com.getcapacitor.annotation.CapacitorPlugin;
 public class AlarmPlugin extends Plugin {
 
     // Above every local-notification id (those stay below 10000).
-    private static final int ALARM_BASE = 20000;
+    private static final int ALARM_BASE = 10000;
 
-    /** Stable per-reminder request / notification code. */
+    /**
+     * Stable per-reminder request / notification code. The full 31-bit
+     * range is used: a small modulus made different alarms collide and
+     * silently replace each other once there were many of them.
+     */
     static int codeFor(String id) {
-        return ALARM_BASE + Math.floorMod(String.valueOf(id).hashCode(), 9000);
+        return ALARM_BASE + Math.floorMod(String.valueOf(id).hashCode(), 1_000_000_000);
     }
 
     @PluginMethod

@@ -58,21 +58,11 @@ function resolveTheme() {
   }
 }
 
-function resolveNotifStyle() {
-  try {
-    const style = window.localStorage.getItem('lifeos.notifStyle');
-    return style === 'animation' || style === 'alarm' ? 'animation' : 'popup';
-  } catch (_) {
-    return 'popup';
-  }
-}
-
 const initialTheme = resolveTheme();
 document.documentElement.dataset.theme = initialTheme;
 
 const store = createStore({
   theme: initialTheme,
-  notifStyle: resolveNotifStyle(),
   workView: 'today',
   route: parseRoute(window.location.hash),
   repo: null,
@@ -92,7 +82,6 @@ const store = createStore({
   masterFolder: '',
   planNotice: '',
   page: '',
-  animationTest: '',
   restorePrompt: false,
   dashMonth: '',
   profile: null,
@@ -372,11 +361,9 @@ function render(state) {
     voiceDraft: state.voiceDraft,
     healthEdit: state.healthEdit,
     masterFolder: state.masterFolder,
-    notifStyle: state.notifStyle,
     planNotice: state.planNotice,
     page: state.page,
     accent: state.profile ? state.profile.accent : 'blue',
-    animationTest: state.animationTest,
     restorePrompt: state.restorePrompt,
     userName: state.profile ? state.profile.name : '',
     cloudEmail: state.cloud ? state.cloud.email : '',
@@ -495,9 +482,6 @@ window.addEventListener('keydown', (event) => {
   }
 });
 
-let animationTimerA = null;
-let animationTimerB = null;
-
 root.addEventListener('click', async (event) => {
   const target = event.target.closest('[data-action]');
   if (!target) return;
@@ -528,18 +512,6 @@ root.addEventListener('click', async (event) => {
     });
     saveProfile(store.get().repo, profile);
     store.set({ profile, revision: store.get().revision + 1 });
-    return;
-  }
-
-  if (action === 'test-animation') {
-    playEventAnimation(target.dataset.event === 'break' ? 'break' : 'water');
-    return;
-  }
-
-  if (action === 'close-animation') {
-    clearTimeout(animationTimerA);
-    clearTimeout(animationTimerB);
-    store.set({ animationTest: '' });
     return;
   }
 
@@ -943,13 +915,6 @@ root.addEventListener('click', async (event) => {
     document.documentElement.dataset.theme = theme;
     try { window.localStorage.setItem('lifeos.theme', theme); } catch (_) { /* private mode */ }
     store.set({ theme });
-    return;
-  }
-
-  if (action === 'notif-style') {
-    const notifStyle = target.dataset.style === 'animation' ? 'animation' : 'popup';
-    try { window.localStorage.setItem('lifeos.notifStyle', notifStyle); } catch (_) { /* private mode */ }
-    store.set({ notifStyle });
     return;
   }
 
@@ -2081,11 +2046,6 @@ async function leaveAfterNotificationAction() {
 function applyNotificationAction(event) {
   const extra = (event.notification && event.notification.extra) || {};
 
-  // Tapping the reminder shows its animation (notifications can't animate).
-  if (event.actionId === 'tap') {
-    playEventAnimation(extra.type);
-    return;
-  }
 
   const state = store.get();
   const repo = state.repo;
@@ -2133,18 +2093,6 @@ function queueNotificationAction(event) {
   applyNotificationAction(event);
 }
 
-/** Show the stick-man animation for a water / break event, once. */
-function playEventAnimation(type) {
-  const event = type === 'break' ? 'break' : type === 'water' ? 'water' : '';
-  if (!event) return;
-
-  clearTimeout(animationTimerA);
-  store.set({ animationTest: event });
-  animationTimerA = setTimeout(
-    () => store.set({ animationTest: '' }),
-    event === 'break' ? 6000 : 4000
-  );
-}
 
 function flushNotificationActions() {
   while (pendingNotificationActions.length) {
@@ -2156,13 +2104,6 @@ if (isNativePlatform()) {
   import('@capacitor/local-notifications').then(({ LocalNotifications }) => {
     LocalNotifications.addListener('localNotificationActionPerformed', (event) => {
       queueNotificationAction(event);
-    });
-
-    // While the app is open, a reminder plays its animation on screen.
-    LocalNotifications.addListener('localNotificationReceived', (event) => {
-      const extra =
-        (event && event.notification && event.notification.extra) || (event && event.extra) || {};
-      playEventAnimation(extra.type);
     });
   });
 }

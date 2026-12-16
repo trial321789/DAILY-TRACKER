@@ -77,70 +77,24 @@ function header(view) {
 
 /* ── app bar + drawer ─────────────────────────────────────────── */
 
-/** Stick man drinking water (pure SVG + CSS animation). */
-function drinkAnimation() {
+/** Static stick man drawn as plain SVG (no animation). */
+function staticStickMan(mode = 'water') {
+  const arms = mode === 'break'
+    ? `<line x1="38" y1="34" x2="24" y2="18" /><line x1="38" y1="34" x2="52" y2="18" />`
+    : `<line x1="38" y1="30" x2="55" y2="25" /><rect class="glass" x="53" y="16" width="11" height="13" rx="2" />`;
+
   return `
-    <svg class="anim anim-drink" viewBox="0 0 120 70" aria-hidden="true">
-      <g class="head"><circle cx="38" cy="16" r="7" /></g>
+    <svg class="anim anim-static" viewBox="0 0 120 70" aria-hidden="true">
+      <circle cx="38" cy="16" r="7" />
       <line x1="38" y1="23" x2="38" y2="46" />
       <line x1="38" y1="46" x2="31" y2="62" />
       <line x1="38" y1="46" x2="45" y2="62" />
-      <g class="arm">
-        <line x1="38" y1="30" x2="55" y2="25" />
-        <rect class="glass" x="53" y="16" width="11" height="13" rx="2" />
-      </g>
-      <circle class="drop drop-1" cx="58" cy="33" r="1.6" />
-      <circle class="drop drop-2" cx="61" cy="38" r="1.6" />
+      ${arms}
     </svg>`;
 }
 
-/** Stick man stepping out of the PC and walking (SVG + CSS). */
-function walkAnimation() {
-  return `
-    <svg class="anim anim-walk" viewBox="0 0 120 70" aria-hidden="true">
-      <g class="pc">
-        <rect x="8" y="16" width="40" height="28" rx="3" />
-        <path class="screen" d="M14 22h28v16H14z" />
-        <line x1="28" y1="44" x2="28" y2="54" />
-        <line x1="16" y1="54" x2="40" y2="54" />
-      </g>
-      <g class="walker">
-        <g class="head"><circle cx="58" cy="18" r="7" /></g>
-        <line x1="58" y1="25" x2="58" y2="46" />
-        <line class="arm-a" x1="58" y1="32" x2="49" y2="40" />
-        <line class="arm-b" x1="58" y1="32" x2="67" y2="40" />
-        <line class="leg-a" x1="58" y1="46" x2="51" y2="61" />
-        <line class="leg-b" x1="58" y1="46" x2="65" y2="61" />
-      </g>
-    </svg>`;
-}
-
-/** Live preview of the chosen notification style. */
-function notificationPreview(style) {
-  if (style === 'animation') {
-    return `
-      <div class="notif-preview alarm">
-        <div class="notif-preview-head">
-          <span>Daily Tracker</span>
-          <span>Animation</span>
-        </div>
-        <div class="notif-preview-row">
-          <div class="notif-preview-text">
-            <strong>💧 Water</strong>
-            <span class="muted">9:00 AM · Drink water.</span>
-          </div>
-          ${drinkAnimation()}
-        </div>
-        <div class="notif-preview-row">
-          <div class="notif-preview-text">
-            <strong>🧘 Break</strong>
-            <span class="muted">10:00 AM · Take a 5 minute break.</span>
-          </div>
-          ${walkAnimation()}
-        </div>
-      </div>`;
-  }
-
+/** Preview of the popup that water and break reminders open. */
+function notificationPreview() {
   return `
     <div class="notif-preview panel">
       <div class="notif-preview-head">
@@ -152,43 +106,16 @@ function notificationPreview(style) {
           <strong>💧 Water</strong>
           <span class="muted">9:00 AM · Drink water.</span>
         </div>
+        ${staticStickMan('water')}
       </div>
       <div class="notif-preview-row">
         <div class="notif-preview-text">
           <strong>🧘 Break</strong>
           <span class="muted">10:00 AM · Take a 5 minute break.</span>
         </div>
+        ${staticStickMan('break')}
       </div>
     </div>`;
-}
-
-/**
- * Test overlay for the notification animations: one event at a time,
- * water first (drink), then break (walk out of the PC), each playing once.
- */
-function animationTestDialog(event, style) {
-  if (!event) return '';
-  const water = event === 'water';
-  const alarm = style === 'animation';
-
-  return `
-    <div class="modal-backdrop" data-action="close-animation"></div>
-    <section class="modal animation-test ${alarm ? 'alarm' : 'panel'}" role="dialog" aria-modal="true"
-             aria-labelledby="animation-test-title">
-      <div class="notif-preview-head">
-        <span>Daily Tracker</span>
-        <span>${alarm ? 'Alarm · silent' : 'now'}</span>
-      </div>
-      <div class="notif-preview-row">
-        <div class="notif-preview-text">
-          <strong id="animation-test-title">${water ? '💧 Water' : '🧘 Break'}</strong>
-          <span class="muted">${water ? '9:00 AM · Drink water.' : '10:00 AM · Take a 5 minute break.'}</span>
-        </div>
-        ${water ? drinkAnimation() : walkAnimation()}
-      </div>
-      <div class="notif-preview-actions"><span>${water ? 'water event' : 'break event'}</span></div>
-      <button class="drawer-btn" data-action="close-animation">Close</button>
-    </section>`;
 }
 
 export function renderTabs(
@@ -196,7 +123,6 @@ export function renderTabs(
   {
     menuOpen = false,
     notifStatus = null,
-    notifStyle = 'panel',
     userName = '',
     date = '',
     appVersion = ''
@@ -383,13 +309,7 @@ export function renderPage(page, ui = {}) {
         ${pageHead('Notifications')}
         <div class="page-box">
           ${pageStaticRow('Status', status ? status.message : 'not checked yet', status ? (status.ok ? 'ok' : 'bad') : 'muted')}
-          ${pageRow({
-            page: 'notifications/style',
-            icon: ICONS.clock,
-            label: 'Notification style',
-            value: ui.notifStyle === 'animation' ? 'Animation' : 'Notification popup'
-          })}
-          ${pageRow({ action: 'test-animation', icon: ICONS.smile, label: 'Test animation' })}
+          ${pageRow({ page: 'notifications/style', icon: ICONS.clock, label: 'Notification style', value: 'Popup' })}
           ${pageRow({ action: 'test-notification', icon: ICONS.bell, label: 'Test notification' })}
         </div>`;
     }
@@ -398,18 +318,9 @@ export function renderPage(page, ui = {}) {
       return `
         ${pageHead('Notification style')}
         <div class="page-box">
-          <div class="style-chips">
-            <button class="style-chip ${ui.notifStyle !== 'animation' ? 'active' : ''}"
-                    data-action="notif-style" data-style="popup">Notification popup</button>
-            <button class="style-chip ${ui.notifStyle === 'animation' ? 'active' : ''}"
-                    data-action="notif-style" data-style="animation">Animation</button>
-          </div>
-          ${notificationPreview(ui.notifStyle || 'popup')}
+          <p class="muted">Water and break reminders open the full-screen popup with a stick man and a single notification tone.</p>
+          ${notificationPreview()}
           <button class="drawer-btn" data-action="test-notification">Test notification</button>
-          <div class="test-actions">
-            <button class="drawer-btn" data-action="test-animation" data-event="water">Test drink</button>
-            <button class="drawer-btn" data-action="test-animation" data-event="break">Test rest</button>
-          </div>
         </div>`;
     }
   }
@@ -1628,7 +1539,6 @@ export function renderApp(routeView, route, ui = {}) {
       </main>
     </div>
     ${ui.restorePrompt ? restoreDialog() : ''}
-    ${ui.animationTest ? animationTestDialog(ui.animationTest, ui.notifStyle) : ''}
     ${ui.updateProgress
       ? updateProgressDialog(ui.updateProgress)
       : updateDialog(ui.updateAvailable, ui.appVersion)}`;

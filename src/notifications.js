@@ -267,35 +267,65 @@ export function buildReminderAlarmPlan(tables, now = new Date()) {
     });
   });
 
-  // Water and break: one popup per slot of the Health window, today and
-  // tomorrow. They use a single notification tone, not a looping alarm.
-  const pushHealth = (window, type, title, icon, buildBody) => {
+  // Water, break and any custom health section: one popup per slot of
+  // the Health window, today and tomorrow. They use a single
+  // notification tone, not a looping alarm. Android limits how many
+  // alarms an app can keep, so the step is at least an hour.
+  const hhmm = (date) =>
+    `${String(date.getHours()).padStart(2, '0')}:${String(date.getMinutes()).padStart(2, '0')}`;
+
+  const pushHealth = (window, interval, key, type, title, icon) => {
+    const step = Math.max(60, Number(interval) || 60);
+
     for (let offset = 0; offset < 2; offset++) {
       const date = new Date(now);
       date.setDate(date.getDate() + offset);
       const iso =
         `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
 
-      for (let hour = window.start; hour < window.end; hour++) {
-        const at = new Date(date.getFullYear(), date.getMonth(), date.getDate(), hour, 0, 0, 0);
+      for (let minutes = window.start * 60; minutes < window.end * 60; minutes += step) {
+        const at = new Date(
+          date.getFullYear(), date.getMonth(), date.getDate(),
+          Math.floor(minutes / 60), minutes % 60, 0, 0);
         const fireAt = new Date(at.getTime() - LEAD_MINUTES * 60000);
         if (fireAt.getTime() <= now.getTime()) continue;
 
         alarms.push({
-          id: `${type}-${iso}-${hour}`,
+          id: `${key}-${iso}-${Math.floor(minutes / 60)}-${minutes % 60}`,
           at: fireAt,
           title: `${icon} ${title}`,
-          body: buildBody(at),
+          body: `${hhmm(at)} · ${type === 'water' ? 'Drink water.' : type === 'break' ? 'Take a 5 minute break.' : title}`,
           type
         });
       }
     }
   };
 
-  const hhmm = (date) =>
-    `${String(date.getHours()).padStart(2, '0')}:${String(date.getMinutes()).padStart(2, '0')}`;
-  pushHealth(healthWindow(tables, 'water'), 'water', 'Water', '💧', (at) => `${hhmm(at)} · Drink water.`);
-  pushHealth(healthWindow(tables, 'break_count'), 'break', 'Break', '🧘', (at) => `${hhmm(at)} · Take a 5 minute break.`);
+  const settingsJson = (key, fallback) => {
+    try {
+      const row = (tables.settings || []).find((entry) => entry.key === key);
+      return row && row.value ? JSON.parse(row.value) : fallback;
+    } catch (_) {
+      return fallback;
+    }
+  };
+
+  const windows = settingsJson('health.windows', {});
+  pushHealth(healthWindow(tables, 'water'), (windows.water || {}).interval, 'water', 'water', 'Water', '💧');
+  pushHealth(healthWindow(tables, 'break_count'), (windows.break_count || {}).interval, 'break', 'break', 'Break', '🧘');
+
+  settingsJson('health.custom', []).forEach((item, index) => {
+    const start = Math.max(0, Math.min(23, Math.round(Number(item.start) || 9)));
+    const end = Math.max(start + 1, Math.min(24, Math.round(Number(item.end) || 18)));
+    pushHealth(
+      { start, end },
+      item.interval,
+      `custom-${item.id || index}`,
+      'break',
+      String(item.title || 'Health'),
+      '💧'
+    );
+  });
 
   return alarms.sort((a, b) => a.at - b.at).slice(0, 400);
 }

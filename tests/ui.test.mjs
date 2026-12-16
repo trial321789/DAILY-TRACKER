@@ -561,24 +561,16 @@ test('an available update renders a popup with update and later actions', () => 
   assert.doesNotMatch(html, /github/i);
 });
 
-test('the notification style page previews the style', () => {
+test('the notification style page shows the static stick man preview', () => {
   const { repo } = demo();
   const route = { tab: 'routine', date: '2026-12-10' };
   const view = buildRouteView(repo, route);
 
-  const panel = renderApp(view, route, { page: 'notifications/style', notifStyle: 'popup' });
+  const panel = renderApp(view, route, { page: 'notifications/style' });
   assert.match(panel, /notif-preview panel/);
-  assert.doesNotMatch(panel, /anim-drink/);
-
-  const animation = renderApp(view, route, { page: 'notifications/style', notifStyle: 'animation' });
-  assert.match(animation, /notif-preview alarm/);
-  assert.match(animation, /anim-drink/);
-  assert.match(animation, /anim-walk/);
-  assert.match(animation, /class="drop drop-1"/);
-  assert.match(animation, /class="arm-a"/);
-  assert.match(animation, /class="screen"/);
-  assert.match(animation, /data-action="test-animation" data-event="water"/);
-  assert.match(animation, /data-action="test-animation" data-event="break"/);
+  assert.match(panel, /anim-static/);
+  assert.doesNotMatch(panel, /anim-drink|anim-walk/);
+  assert.match(panel, /data-action="test-notification"/);
 });
 
 test('the app never names the source host', () => {
@@ -806,20 +798,12 @@ test('the drawer has profile, notifications and settings sections', () => {
   assert.match(backup, /data-action="backup-save"/);
 });
 
-test('the animation test overlay plays one event at a time', () => {
+test('the animation overlay is gone', () => {
   const { repo } = demo();
   const route = { tab: 'notifications', date: '2026-12-16' };
   const view = buildRouteView(repo, route);
 
-  const water = renderApp(view, route, { page: 'notifications', animationTest: 'water', notifStyle: 'panel' });
-  assert.match(water, /animation-test panel/);
-  assert.match(water, /anim-drink/);
-  assert.doesNotMatch(water, /anim-walk/);
-
-  const rest = renderApp(view, route, { page: 'notifications', animationTest: 'break', notifStyle: 'animation' });
-  assert.match(rest, /animation-test alarm/);
-  assert.match(rest, /anim-walk/);
-  assert.doesNotMatch(rest, /anim-drink/);
-
-  assert.doesNotMatch(renderApp(view, route, { page: 'notifications' }), /animation-test/);
+  const html = renderApp(view, route, { page: 'notifications' });
+  assert.doesNotMatch(html, /animation-test/);
+  assert.doesNotMatch(html, /test-animation/);
 });
