@@ -600,8 +600,7 @@ export function renderNotes(view) {
           ? day.items
               .map(
                 (item) => `
-            <div class="history-note">
-              <span class="history-cat">${esc(item.label)}</span>
+            <div class="history-note note-cat-${esc(item.category)}">
               <span class="history-text">${esc(item.text)}</span>
             </div>`
               )
@@ -859,10 +858,17 @@ function dateLabelShort(iso) {
 
 /* ── dashboard ───────────────────────────────────────────────── */
 
+function heatColor(value) {
+  const p = Math.max(0, Math.min(100, Number(value) || 0));
+  // Heat map: deep red at 0%, green at 100%.
+  return `hsl(${Math.round(p * 1.2)} 60% 38%)`;
+}
+
 export function renderDashboard(view) {
   const h = view.history;
-  const stat = (value, label) =>
-    `<div class="stat"><span class="stat-value">${esc(String(value))}</span><span class="muted">${esc(label)}</span></div>`;
+  const month = view.month;
+  const stats = month.stats;
+  const dayLabel = (day) => (day ? `${day.day} ${month.label.split(' ')[0]}` : '—');
 
   const chart = h.recent.length
     ? `<div class="chart" role="img" aria-label="Completion of the last tracked days">
@@ -878,8 +884,18 @@ export function renderDashboard(view) {
        </div>`
     : '<p class="muted">No tracked days yet.</p>';
 
+  const cells = [];
+  for (let i = 0; i < month.firstDow; i++) cells.push('<span class="heat-cell empty"></span>');
+  for (const day of month.days) {
+    cells.push(`
+      <button class="heat-cell ${day.pct === null ? 'none' : ''} ${day.future ? 'future' : ''}"
+              ${day.pct === null ? '' : `style="--heat:${heatColor(day.pct)}"`}
+              data-action="goto-date" data-date="${esc(day.date)}"
+              title="${esc(day.date)}${day.pct === null ? ' · not reported' : ` · ${day.pct}%`}">${day.day}</button>`);
+  }
+
   return `
-    <section class="card">
+    <section class="card dash-today">
       <h2>Today · ${esc(view.today.label)}</h2>
       <div class="hdr-row">
         <span class="pct">${esc(view.today.text)}</span>
@@ -887,35 +903,28 @@ export function renderDashboard(view) {
       </div>
     </section>
     <section class="card">
-      <h2>All time</h2>
-      <div class="dash-grid">
-        ${stat(h.days, 'days tracked')}
-        ${stat(`${view.overallPct}%`, 'completion')}
-        ${stat(h.yes, 'tasks done')}
-        ${stat(h.no, 'missed')}
-        ${stat(h.partial, 'partial')}
-        ${stat(h.entries, 'entries')}
-        ${stat(view.streak.current, 'streak now')}
-        ${stat(view.streak.longest, 'best streak')}
+      <div class="card-head">
+        <h2>Calendar</h2>
+        <input type="month" class="date-picker month-picker" value="${esc(month.key)}"
+               data-action="dash-month" aria-label="Month">
       </div>
-      <p class="muted">${h.firstDate ? `${esc(h.firstDate)} → ${esc(h.lastDate)}` : 'No history yet.'}</p>
+      <div class="heat-calendar">
+        <div class="heat-head">${['M', 'T', 'W', 'T', 'F', 'S', 'S'].map((letter) => `<span>${letter}</span>`).join('')}</div>
+        <div class="heat-grid">${cells.join('')}</div>
+      </div>
+      <div class="dash-grid month-stats">
+        <div class="stat"><span class="stat-value">${stats.tracked}</span><span class="muted">days tracked</span></div>
+        <div class="stat"><span class="stat-value">${stats.untracked}</span><span class="muted">days untracked</span></div>
+        <div class="stat"><span class="stat-value">${stats.completion}%</span><span class="muted">completion</span></div>
+        <div class="stat"><span class="stat-value">${stats.avgDone}</span><span class="muted">avg tasks / day</span></div>
+      </div>
+      <p class="muted month-summary">
+        ${stats.peak ? `Peaked on ${esc(dayLabel(stats.peak))} (${stats.peak.pct}%)` : 'No data yet'}${stats.weak ? ` · improve around ${esc(dayLabel(stats.weak))} (${stats.weak.pct}%)` : ''}
+      </p>
     </section>
     <section class="card">
       <h2>Last tracked days</h2>
       ${chart}
-    </section>
-    <section class="card">
-      <h2>Everything else</h2>
-      <div class="dash-grid">
-        ${stat(h.healthDays, 'health days')}
-        ${stat(`${view.workPct}%`, 'work reported')}
-        ${stat(`${h.workReported}/${h.workDays}`, 'work days')}
-        ${stat(`${view.notesPct}%`, 'notes done')}
-        ${stat(`${h.notesDone}/${h.notesTotal}`, 'notes')}
-        ${stat(h.countdownsActive, 'countdowns')}
-        ${stat(h.aims, 'aims')}
-        ${stat(view.bestDay ? `${view.bestDay.pct}%` : '—', 'best recent day')}
-      </div>
     </section>`;
 }
 
@@ -1282,18 +1291,18 @@ export function renderMaster(view, ui = {}) {
       <section class="card food-session-card food-session-${esc(session.key)}">
         <h2 class="food-session-title">${session.label}
           <span class="muted">${session.foods.length}</span>${foodArrows}</h2>
+        ${addFood}
         ${session.foods.length
           ? session.foods.map(foodCard).join('')
           : '<p class="muted">Nothing here yet.</p>'}
-        ${addFood}
       </section>`;
 
     const unassigned = view.unassignedFoods.length
       ? `<section class="card food-session-card">
            <h2 class="food-session-title">NOT ASSIGNED
              <span class="muted">${view.unassignedFoods.length}</span>${foodArrows}</h2>
-           ${view.unassignedFoods.map(foodCard).join('')}
            ${addFood}
+           ${view.unassignedFoods.map(foodCard).join('')}
          </section>`
       : '';
 

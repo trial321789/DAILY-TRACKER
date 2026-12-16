@@ -132,6 +132,22 @@ export function createMemoryRepository(tables, options = {}) {
     });
   };
 
+  const completionDays = (from, to) => {
+    const byDate = new Map();
+    for (const entry of tables.tracker_entries || []) {
+      if (!entry.date || entry.date < from || entry.date > to) continue;
+      const status = String(entry.status || '').toUpperCase();
+      if (!['YES', 'NO', 'PARTIAL'].includes(status)) continue;
+      const day = byDate.get(entry.date) || { date: entry.date, yes: 0, total: 0 };
+      if (status === 'YES') day.yes++;
+      day.total++;
+      byDate.set(entry.date, day);
+    }
+    return [...byDate.values()]
+      .sort((a, b) => a.date.localeCompare(b.date))
+      .map((day) => ({ ...day, pct: day.total ? Math.round((day.yes / day.total) * 100) : 0 }));
+  };
+
   const history = () => {
     const byDate = new Map();
     let yes = 0;
@@ -474,6 +490,7 @@ export function createMemoryRepository(tables, options = {}) {
     streak,
     streakOverrides,
     history,
+    completionDays,
     foodEntries: (iso) => (tables.food_entries || []).filter((f) => f.date === iso),
     nutrition: (iso) => (tables.nutrition_days || []).find((n) => n.date === iso) || null,
     workDay: (iso) => (tables.work_days || []).find((w) => w.date === iso) || null,

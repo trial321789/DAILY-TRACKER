@@ -672,6 +672,29 @@ export function createRepository(db, options = {}) {
 
     /* ── aggregates ───────────────────────────────────────── */
 
+    /** Per-day completion between two ISO dates (inclusive). */
+    completionDays(from, to) {
+      return all(
+        db,
+        `SELECT date,
+                SUM(CASE WHEN status = 'YES' THEN 1 ELSE 0 END) AS yes,
+                SUM(CASE WHEN status IN ('YES','NO','PARTIAL') THEN 1 ELSE 0 END) AS total
+           FROM tracker_entries
+          WHERE date >= ? AND date <= ?
+          GROUP BY date
+          ORDER BY date`,
+        from,
+        to
+      )
+        .map(plain)
+        .map((row) => ({
+          date: row.date,
+          yes: Number(row.yes) || 0,
+          total: Number(row.total) || 0,
+          pct: Number(row.total) > 0 ? Math.round((Number(row.yes) / Number(row.total)) * 100) : 0
+        }));
+    },
+
     /** Cumulative numbers for the Dashboard (all history, not one day). */
     history() {
       const tracker = plain(get(

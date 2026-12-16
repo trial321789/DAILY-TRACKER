@@ -250,12 +250,27 @@ test('dashboard view is cumulative, not one empty day', () => {
   assert.ok(view.history.recent.some((day) => day.date === '2026-12-10' && day.pct === 75));
 
   assert.equal(view.streak.current, 1);
-  assert.ok(view.bestDay);
+
+  // Mini calendar for the chosen month.
+  assert.equal(view.month.key, '2026-12');
+  assert.equal(view.month.days.length, 31);
+  assert.equal(view.month.days[9].date, '2026-12-10');
+  assert.equal(view.month.days[9].pct, 75);
+  assert.equal(view.month.days[20].future, true);
+  assert.equal(view.month.stats.tracked, 3);
+  assert.equal(view.month.stats.completion, 67);
+  assert.equal(view.month.stats.peak.date, '2026-12-10');
+  assert.equal(view.month.stats.weak.date, '2026-12-08');
+
+  const other = buildDashboardView(repo, '2026-12-10', '2026-11');
+  assert.equal(other.month.key, '2026-11');
+  assert.equal(other.month.days.length, 30);
 });
 
 test('history aggregates every tracked day', () => {
   const { repo } = demo();
   const history = repo.history();
+  assert.equal(repo.completionDays('2026-12-01', '2026-12-31').length, 3);
 
   assert.ok(history.days >= 1);
   assert.ok(history.yes >= 3);

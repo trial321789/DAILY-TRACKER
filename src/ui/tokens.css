@@ -1655,6 +1655,56 @@ h2 { font-size: 0.95rem; color: var(--muted); text-transform: uppercase; letter-
   scroll-snap-align: start;
 }
 
+/* Dashboard: sticky today card + mini heat-map calendar */
+.dash-today {
+  position: sticky;
+  top: calc(var(--safe-top) + 52px);
+  z-index: 9;
+}
+
+.month-picker { max-width: 10rem; }
+
+.heat-calendar {
+  margin: var(--space-2) 0;
+  max-width: 320px;
+}
+
+.heat-head,
+.heat-grid {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: 3px;
+}
+
+.heat-head {
+  font-size: 0.62rem;
+  color: var(--dim);
+  text-align: center;
+}
+
+.heat-grid { margin-top: 3px; }
+
+.heat-cell {
+  aspect-ratio: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 0.68rem;
+  border: 0;
+  border-radius: 4px;
+  background: var(--heat, transparent);
+  color: #fff;
+  font-family: inherit;
+  cursor: pointer;
+}
+
+.heat-cell.empty { background: transparent; cursor: default; }
+.heat-cell.none { background: var(--card2); color: var(--muted); }
+.heat-cell.future { opacity: 0.35; }
+
+.month-stats { margin-top: var(--space-2); }
+.month-summary { margin: var(--space-2) 0 0; }
+
 /* Last 7 days notes review */
 .history-day {
   border-bottom: 1px solid var(--border);

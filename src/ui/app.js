@@ -91,6 +91,7 @@ const store = createStore({
   masterFolder: '',
   planNotice: '',
   restorePrompt: false,
+  dashMonth: '',
   profile: null,
   cloud: { email: '', accessToken: '' }
 });
@@ -356,7 +357,7 @@ function render(state) {
     return { selector, left: element ? element.scrollLeft : 0 };
   });
 
-  const routeView = buildRouteView(state.repo, state.route);
+  const routeView = buildRouteView(state.repo, state.route, { dashMonth: state.dashMonth });
   root.innerHTML = renderApp(routeView, state.route, {
     menuOpen: state.menuOpen,
     notifStatus: state.notifStatus,
@@ -1932,6 +1933,11 @@ root.addEventListener('change', async (event) => {
 
   if (target.dataset.action === 'change-date' && target.value) {
     navigate({ date: target.value });
+    return;
+  }
+
+  if (target.dataset.action === 'dash-month' && target.value) {
+    store.set({ dashMonth: target.value });
     return;
   }
 

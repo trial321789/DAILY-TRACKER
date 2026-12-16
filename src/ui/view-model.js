@@ -18,7 +18,7 @@ import { ICONS } from './icons.js';
 import { MEALS, mealTotals, slotForFood } from '../domain/food.js';
 import { sumFoodEntries, nutritionDay } from '../domain/nutrition.js';
 import { isTaskVisible } from '../domain/schedule.js';
-import { parseISO, diffDays, dayOfWeek, todayISO } from '../core/datetime.js';
+import { parseISO, diffDays, dayOfWeek, todayISO, MONTH_NAMES } from '../core/datetime.js';
 
 export const NOTE_LABELS = Object.freeze({
   positive: 'Positive',
@@ -568,9 +568,41 @@ const EMPTY_HISTORY = Object.freeze({
   recent: []
 });
 
-export function buildDashboardView(repo, iso) {
+export function buildDashboardView(repo, iso, month = '') {
   const history = typeof repo.history === 'function' ? repo.history() : { ...EMPTY_HISTORY };
   const streak = repo.streak(iso);
+
+  const monthKey = /^\d{4}-\d{2}$/.test(String(month))
+    ? String(month)
+    : String(iso || todayISO()).slice(0, 7);
+  const [year, monthNumber] = monthKey.split('-').map(Number);
+  const daysInMonth = new Date(year, monthNumber, 0).getDate();
+  const firstDow = (new Date(year, monthNumber - 1, 1).getDay() + 6) % 7; // Monday first
+
+  const rows = typeof repo.completionDays === 'function'
+    ? repo.completionDays(`${monthKey}-01`, `${monthKey}-${pad2(daysInMonth)}`)
+    : [];
+  const byDate = new Map(rows.map((row) => [row.date, row]));
+
+  const days = Array.from({ length: daysInMonth }, (_, index) => {
+    const date = `${monthKey}-${pad2(index + 1)}`;
+    const stat = byDate.get(date);
+    return {
+      date,
+      day: index + 1,
+      pct: stat ? stat.pct : null,
+      yes: stat ? stat.yes : 0,
+      total: stat ? stat.total : 0,
+      future: date > iso
+    };
+  });
+
+  const elapsed = days.filter((day) => !day.future);
+  const tracked = elapsed.filter((day) => day.pct !== null);
+  const yes = tracked.reduce((sum, day) => sum + day.yes, 0);
+  const total = tracked.reduce((sum, day) => sum + day.total, 0);
+  const peak = tracked.reduce((best, day) => (!best || day.pct > best.pct ? day : best), null);
+  const weak = tracked.reduce((worst, day) => (!worst || day.pct < worst.pct ? day : worst), null);
 
   return {
     date: iso,
@@ -580,10 +612,22 @@ export function buildDashboardView(repo, iso) {
     overallPct: pct(history.yes, history.yes + history.no + history.partial),
     notesPct: pct(history.notesDone, history.notesTotal),
     workPct: pct(history.workReported, history.workDays),
-    bestDay: history.recent.reduce(
-      (best, day) => (!best || day.pct > best.pct ? day : best),
-      null
-    )
+    month: {
+      key: monthKey,
+      label: `${MONTH_NAMES[monthNumber - 1]} ${year}`,
+      firstDow,
+      days,
+      stats: {
+        tracked: tracked.length,
+        untracked: Math.max(0, elapsed.length - tracked.length),
+        completion: pct(yes, total),
+        avgDone: tracked.length ? Math.round((yes / tracked.length) * 10) / 10 : 0,
+        yes,
+        total,
+        peak,
+        weak
+      }
+    }
   };
 }
 
@@ -805,7 +849,7 @@ export function buildMasterView(repo, iso = '') {
  * One view for any route. The app shell calls this on every state
  * change; unknown tabs fall back to routine.
  */
-export function buildRouteView(repo, route) {
+export function buildRouteView(repo, route, ui = {}) {
   const { tab, date } = route;
   const tabs = Object.keys(TAB_META).map((key) => ({
     key,
@@ -820,7 +864,7 @@ export function buildRouteView(repo, route) {
   if (tab === 'rem') return { tab, tabs, reminders: buildRemindersView(repo, date) };
   if (tab === 'countdown') return { tab, tabs, countdown: buildCountdownView(repo, date) };
   if (tab === 'transform') return { tab, tabs, aims: buildAimsView(repo, date) };
-  if (tab === 'dashboard') return { tab, tabs, dashboard: buildDashboardView(repo, date) };
+  if (tab === 'dashboard') return { tab, tabs, dashboard: buildDashboardView(repo, date, ui.dashMonth) };
   if (tab === 'work') return { tab, tabs, work: buildWorkView(repo, date) };
   if (tab === 'master') return { tab, tabs, master: buildMasterView(repo, date) };
   if (tab === 'routine') return { tab, tabs, routine: buildRoutineView(repo, date) };
