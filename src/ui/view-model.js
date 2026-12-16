@@ -572,9 +572,12 @@ export function buildDashboardView(repo, iso, month = '') {
   const history = typeof repo.history === 'function' ? repo.history() : { ...EMPTY_HISTORY };
   const streak = repo.streak(iso);
 
+  // The heat map never follows the selected date: it always shows the
+  // current month (or the month chosen above it) with real "upcoming" days.
+  const today = todayISO();
   const monthKey = /^\d{4}-\d{2}$/.test(String(month))
     ? String(month)
-    : String(iso || todayISO()).slice(0, 7);
+    : today.slice(0, 7);
   const [year, monthNumber] = monthKey.split('-').map(Number);
   const daysInMonth = new Date(year, monthNumber, 0).getDate();
   const firstDow = (new Date(year, monthNumber - 1, 1).getDay() + 6) % 7; // Monday first
@@ -603,7 +606,7 @@ export function buildDashboardView(repo, iso, month = '') {
       pct: stat ? (total > 0 ? Math.round((stat.yes / total) * 100) : stat.pct) : null,
       yes: stat ? stat.yes : 0,
       total,
-      future: date > iso
+      future: date > today
     };
   });
 

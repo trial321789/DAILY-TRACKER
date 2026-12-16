@@ -1392,6 +1392,17 @@ root.addEventListener('submit', async (event) => {
 
   const { repo, route } = store.get();
 
+  if (form.dataset.form === 'profile-save') {
+    const data = new FormData(form);
+    const profile = normalizeProfile({
+      ...store.get().profile,
+      name: String(data.get('name') || '')
+    });
+    saveProfile(repo, profile);
+    store.set({ profile, revision: store.get().revision + 1 });
+    return;
+  }
+
   if (form.dataset.form === 'health-window-save' || form.dataset.form === 'health-custom-save') {
     const data = new FormData(form);
     const key = form.dataset.key;

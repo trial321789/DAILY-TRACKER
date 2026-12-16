@@ -184,6 +184,31 @@ export function renderTabs(
           <div class="muted">routine · health · work</div>
         </div>
       </div>
+
+      <details class="drawer-section drawer-profile">
+        <summary>
+          ${ICONS.user}<span>Profile</span>
+          <span class="muted drawer-summary-note">${userName ? esc(userName) : 'set your name'}</span>
+        </summary>
+
+        <form class="profile-form" data-form="profile-save">
+          <label class="field">Name
+            <input name="name" value="${esc(userName)}" placeholder="Your name" maxlength="40">
+          </label>
+          <button type="submit" class="drawer-btn">Save name</button>
+        </form>
+
+        <div class="setting-row">
+          <span>Google</span>
+          <span class="setting-value ${cloudEmail ? 'yes' : ''}">${cloudEmail ? esc(cloudEmail) : 'not connected'}</span>
+        </div>
+        <button class="drawer-btn" data-action="google-signin">Connect Google</button>
+        <button class="drawer-btn" data-action="cloud-sync">Sync to cloud</button>
+        <button class="drawer-btn" data-action="cloud-restore">Restore from cloud</button>
+
+        <button class="drawer-btn" data-action="toggle-theme">${theme === 'light' ? 'Switch to dark mode' : 'Switch to light mode'}</button>
+      </details>
+
       <div class="drawer-nav-box">
         <nav class="drawer-nav" role="tablist">
           ${tabs
@@ -198,31 +223,19 @@ export function renderTabs(
         </nav>
       </div>
 
-      <details class="drawer-settings">
-        <summary>${ICONS.gear}<span>Settings</span></summary>
+      <details class="drawer-section drawer-notifications">
+        <summary>
+          ${ICONS.bell}<span>Notifications</span>
+          <span class="muted drawer-summary-note">${notifStatus ? (notifStatus.ok ? 'on' : 'issue') : ''}</span>
+        </summary>
 
         <div class="setting-row">
-          <span>Notifications</span>
+          <span>Status</span>
           <span class="setting-value ${notifClass}">${notifLine}</span>
         </div>
-        <div class="setting-row">
-          <span>Update</span>
-          <span class="setting-value ${updateClass}">${updateLine}</span>
-        </div>
-
-        <div class="setting-actions">
-          <button class="drawer-btn" data-action="check-updates">Check updates</button>
-          <details class="setting-group test-group">
-            <summary class="setting-summary">${ICONS.clock}<span>Test</span></summary>
-            <div class="test-actions">
-              <button class="drawer-btn" data-action="test-alarm">Alarm</button>
-              <button class="drawer-btn" data-action="test-notification">Notification</button>
-            </div>
-          </details>
-        </div>
 
         <div class="setting-row">
-          <span>Notification style</span>
+          <span>Style</span>
         </div>
         <div class="style-chips">
           <button class="style-chip ${notifStyle !== 'alarm' ? 'active' : ''}"
@@ -232,7 +245,23 @@ export function renderTabs(
         </div>
         ${notificationPreview(notifStyle)}
 
-        <button class="drawer-btn" data-action="toggle-theme">${theme === 'light' ? 'Switch to dark mode' : 'Switch to light mode'}</button>
+        <button class="drawer-btn" data-action="test-notification">Test notification</button>
+      </details>
+
+      <details class="drawer-section drawer-settings">
+        <summary>
+          ${ICONS.gear}<span>Settings</span>
+        </summary>
+
+        <div class="setting-row">
+          <span>Update</span>
+          <span class="setting-value ${updateClass}">${updateLine}</span>
+        </div>
+
+        <div class="setting-actions">
+          <button class="drawer-btn" data-action="check-updates">Check updates</button>
+          <button class="drawer-btn" data-action="test-alarm">Test alarm</button>
+        </div>
 
         <button class="drawer-btn" data-action="pin-widget">Add notes widget to home screen</button>
 
@@ -243,15 +272,6 @@ export function renderTabs(
         <button class="drawer-btn" data-action="backup-share">Share backup (mail / Drive)</button>
         <button class="drawer-btn" data-action="backup-restore">Restore backup</button>
         <p class="muted">A backup is saved to Downloads whenever the app closes. Share it to your mail or Drive to keep a cloud copy; after a reinstall, restore it here.</p>
-
-        <div class="setting-row">
-          <span>Cloud sync</span>
-          <span class="setting-value ${cloudEmail ? 'yes' : ''}">${cloudEmail ? esc(cloudEmail) : 'not connected'}</span>
-        </div>
-        <button class="drawer-btn" data-action="google-signin">Connect Google</button>
-        <button class="drawer-btn" data-action="cloud-sync">Sync to cloud</button>
-        <button class="drawer-btn" data-action="cloud-restore">Restore from cloud</button>
-        <p class="muted">Sign in once with Google and the backup follows your account to any device.</p>
 
         <div class="setting-row version-row">
           <span>Version</span>

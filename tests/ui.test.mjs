@@ -762,3 +762,26 @@ test('the drawer title carries the user name', () => {
   const anonymous = renderApp(view, route, {});
   assert.match(anonymous, /DAILY TRACKER/);
 });
+
+test('the heat map does not follow the selected date', () => {
+  const { repo } = demo();
+  const current = buildDashboardView(repo, '2026-12-16');
+  const old = buildDashboardView(repo, '2020-01-05');
+
+  assert.equal(old.month.key, current.month.key, 'always the current month');
+  assert.equal(old.month.days.filter((day) => day.future).length, current.month.days.filter((day) => day.future).length);
+});
+
+test('the drawer has profile, notifications and settings sections', () => {
+  const { repo } = demo();
+  const route = { tab: 'dashboard', date: '2026-12-16' };
+  const html = renderApp(buildRouteView(repo, route), route, { userName: 'Madhan', cloudEmail: '' });
+
+  assert.match(html, /data-form="profile-save"/);
+  assert.match(html, /drawer-notifications/);
+  assert.match(html, /drawer-settings/);
+  // Google and theme live in Profile now, not Settings.
+  const profile = html.slice(html.indexOf('drawer-profile'), html.indexOf('drawer-nav-box'));
+  assert.match(profile, /data-action="google-signin"/);
+  assert.match(profile, /data-action="toggle-theme"/);
+});

@@ -1,6 +1,6 @@
 {
-    "versionCode":  40,
-    "versionName":  "2.29",
+    "versionCode":  41,
+    "versionName":  "2.30",
     "apkUrl":  "https://github.com/trial321789/DAILY-TRACKER/releases/latest/download/lifeos.apk",
-    "notes":  "Fixes the update popup that kept appearing after updating: the web bundle now always matches the APK version. Heat-map calendar is display-only (no date change on tap)."
+    "notes":  "Heat map always shows the current month regardless of the selected date. Drawer reworked: Profile (name, Google, theme) above the tabs, Notifications as its own section, Settings keeps the rest."
 }
