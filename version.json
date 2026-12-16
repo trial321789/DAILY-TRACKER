@@ -1,6 +1,6 @@
 {
-    "versionCode":  33,
-    "versionName":  "2.22",
+    "versionCode":  34,
+    "versionName":  "2.23",
     "apkUrl":  "https://github.com/trial321789/DAILY-TRACKER/releases/latest/download/lifeos.apk",
     "notes":  "Google cloud sync plumbing: sign-in seam, Drive app-data backup/restore and Settings controls (activates with the OAuth client)."
 }

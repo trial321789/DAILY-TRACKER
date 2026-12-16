@@ -421,6 +421,14 @@ function hhmm(minutes) {
   return `${String(Math.floor(value / 60)).padStart(2, '0')}:${String(value % 60).padStart(2, '0')}`;
 }
 
+/** Transient notice: shown for 5 seconds, then cleared. */
+let noticeTimer = null;
+function setNotice(message) {
+  clearTimeout(noticeTimer);
+  store.set({ planNotice: message });
+  noticeTimer = setTimeout(() => store.set({ planNotice: '' }), 5000);
+}
+
 /** ISO date shifted by whole days ('' when unparseable). */
 function shiftISO(iso, days) {
   const civil = parseISO(iso);
@@ -688,7 +696,7 @@ root.addEventListener('click', async (event) => {
     (async () => {
       try {
         const result = await saveTextFile(`work-plan-${month}.csv`, csv);
-        store.set({ planNotice: `Template saved to ${result.path || month}` });
+        setNotice(`Template saved to ${result.path || month}`);
       } catch (error) {
         showError(error);
       }
@@ -713,7 +721,7 @@ root.addEventListener('click', async (event) => {
           : buildWorkReportCsv(work.month, work.monthToDate.days);
         const mime = format === 'pdf' ? 'application/pdf' : 'text/csv';
         const result = await saveTextFile(`work-report-${work.month}.${format}`, content, mime);
-        store.set({ planNotice: `Report saved to ${result.path || work.month}` });
+        setNotice(`Report saved to ${result.path || work.month}`);
       } catch (error) {
         showError(error);
       }
@@ -1753,6 +1761,22 @@ root.addEventListener('submit', async (event) => {
     // skipped: 1 = skipped, 2 = leave (one sheet flag, two tick boxes).
     values.skipped = data.get('leave') ? 2 : data.get('skipped') ? 1 : 0;
 
+    // The actual occurrence counts itself: one per comma/plus separated
+    // report, otherwise it follows the plan.
+    if (values.actual_report !== undefined) {
+      if (!values.actual_report) {
+        values.actual_occurrence = '';
+      } else if (!values.actual_occurrence) {
+        const parts = values.actual_report
+          .split(/[,+/]/)
+          .map((part) => part.trim())
+          .filter(Boolean);
+        const stored = typeof repo.workDay === 'function' ? repo.workDay(date) : null;
+        const planned = values.planned_occurrence || (stored && stored.planned_occurrence) || '';
+        values.actual_occurrence = String(parts.length > 1 ? parts.length : planned || '1');
+      }
+    }
+
     // Planning over a day that already has recorded work asks twice.
     if (form.dataset.plan) {
       const existing = typeof repo.workDay === 'function' ? repo.workDay(date) : null;
@@ -1861,10 +1885,8 @@ root.addEventListener('change', async (event) => {
       }
 
       target.value = '';
-      store.set({
-        revision: store.get().revision + 1,
-        planNotice: `${rows.length} rows imported`
-      });
+      store.set({ revision: store.get().revision + 1 });
+      setNotice(`${rows.length} rows imported`);
     } catch (error) {
       showError(error);
     }

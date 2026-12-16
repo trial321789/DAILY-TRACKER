@@ -1243,30 +1243,30 @@ export function renderMaster(view, ui = {}) {
         ${foodForm(food)}
       </details>`;
 
-    const sessions = view.foodSections
-      .filter((session) => session.foods.length)
-      .map(
-        (session) => `
-        <h3 class="food-session-title">${session.label}
-          <span class="muted">${session.foods.length}</span></h3>
-        ${session.foods.map(foodCard).join('')}`
-      )
-      .join('');
+    const addFood = view.canEditFoods
+      ? `<details class="master-group add-food"><summary>＋ Add food</summary>${foodForm()}</details>`
+      : '';
+
+    const sessionCard = (session) => `
+      <section class="card food-session-card food-session-${esc(session.key)}">
+        <h2 class="food-session-title">${session.label}
+          <span class="muted">${session.foods.length}</span></h2>
+        ${session.foods.length
+          ? session.foods.map(foodCard).join('')
+          : '<p class="muted">Nothing here yet.</p>'}
+        ${addFood}
+      </section>`;
 
     return `${back}
-      <section class="card">
-        <h2>Food <span class="muted">${view.foods.length}</span></h2>
-        <p class="muted">Enter calories by checking with Google. Calories mentioned here are approximate, not accurate.</p>
-        ${sessions || '<p class="muted">No foods yet.</p>'}
-        ${view.unassignedFoods.length
-          ? `<h3 class="food-session-title">NOT ASSIGNED
-               <span class="muted">${view.unassignedFoods.length}</span></h3>
-             ${view.unassignedFoods.map(foodCard).join('')}`
-          : ''}
-        ${view.canEditFoods
-          ? `<details class="master-group"><summary>➕ New food</summary>${foodForm()}</details>`
-          : ''}
-      </section>`;
+      ${view.foodSections.map(sessionCard).join('')}
+      ${view.unassignedFoods.length
+        ? `<section class="card food-session-card">
+             <h2 class="food-session-title">NOT ASSIGNED
+               <span class="muted">${view.unassignedFoods.length}</span></h2>
+             ${view.unassignedFoods.map(foodCard).join('')}
+             ${addFood}
+           </section>`
+        : ''}`;
   }
 
   return `${back}

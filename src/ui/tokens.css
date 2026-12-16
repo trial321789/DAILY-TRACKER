@@ -1631,13 +1631,23 @@ h2 { font-size: 0.95rem; color: var(--muted); text-transform: uppercase; letter-
 .master-task-name { font-weight: 600; }
 
 .food-session-title {
-  margin: var(--space-4) 0 var(--space-1);
+  margin: 0 0 var(--space-1);
   padding-bottom: var(--space-1);
   font-size: 0.78rem;
   letter-spacing: 0.08em;
   color: var(--muted);
   border-bottom: 1px solid var(--border);
 }
+
+.food-session-card { border-top: 4px solid var(--border); }
+.food-session-early { border-top-color: #818cf8; }
+.food-session-morning { border-top-color: #fbbf24; }
+.food-session-morning-break { border-top-color: #fb923c; }
+.food-session-lunch { border-top-color: #4ade80; }
+.food-session-evening-break { border-top-color: #a78bfa; }
+.food-session-dinner { border-top-color: #60a5fa; }
+
+.add-food { margin-top: var(--space-2); }
 
 .master-actions { align-items: center; }
 
