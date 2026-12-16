@@ -1930,3 +1930,44 @@ h2 { font-size: 0.95rem; color: var(--muted); text-transform: uppercase; letter-
 .anim-walk .walker { animation: walk-out 5s ease-in-out infinite; }
 .anim-walk .leg-a { transform-box: fill-box; transform-origin: top center; animation: leg-a 0.6s infinite; }
 .anim-walk .leg-b { transform-box: fill-box; transform-origin: top center; animation: leg-b 0.6s infinite; }
+
+/* -- work plan tools ---------------------------------------- */
+.plan-tools {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: var(--space-2);
+  margin-bottom: var(--space-2);
+}
+
+.plan-tools .drawer-btn { width: auto; margin-top: 0; }
+.plan-tools .field { flex: 1 1 140px; }
+
+.import-label {
+  display: inline-flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  font-size: 0.8rem;
+  color: var(--muted);
+}
+
+.import-label input { color: var(--muted); font-size: 0.75rem; }
+
+.notice {
+  margin: 0 0 var(--space-2);
+  padding: var(--space-2);
+  border: 1px solid var(--yes);
+  border-radius: var(--radius-sm);
+  color: var(--yes);
+  font-size: 0.78rem;
+}
+
+.work-grid tr.today td { background: rgba(59, 130, 246, 0.14); }
+.work-grid tr.today td:first-child { box-shadow: inset 3px 0 0 var(--accent); }
+
+.scroll-legend {
+  margin: var(--space-1) 0 0;
+  font-size: 0.68rem;
+  color: var(--dim);
+  text-align: right;
+}

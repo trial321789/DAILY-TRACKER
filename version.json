@@ -1,6 +1,6 @@
 {
-  "versionCode": 23,
-  "versionName": "2.12",
+  "versionCode": 24,
+  "versionName": "2.13",
   "apkUrl": "https://github.com/trial321789/DAILY-TRACKER/releases/latest/download/lifeos.apk",
-  "notes": "Compact settings with a half-width Test drill-down. New notification style option (Panel / Alarm silent) with a live preview and animated stick-man SVGs (drinking water, walking out of the PC). Drawer timeline removed - the tab list is now boxed separators."
+  "notes": "Workout: phone steps read-only (auto only). Work: today's row highlighted, scroll legend, occurrence fields removed from Edit/Plan, downloadable Excel/CSV plan template per month and upload import. Master: new Work folder. Steps count only while the app is open (offline, no internet needed)."
 }

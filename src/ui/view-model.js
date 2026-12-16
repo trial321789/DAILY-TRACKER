@@ -663,9 +663,17 @@ export function buildWorkView(repo, iso) {
 
 /* ── master data ─────────────────────────────────────────────── */
 
-export function buildMasterView(repo) {
+export function buildMasterView(repo, iso = '') {
   const tasks = typeof repo.tasks === 'function' ? repo.tasks() : [];
   const foods = typeof repo.foods === 'function' ? repo.foods() : [];
+  const workDays = typeof repo.workDays === 'function' ? repo.workDays() : [];
+
+  const month = String(iso || '').slice(0, 7);
+  const monthWork = workDays.filter((row) => String(row.date || '').startsWith(month));
+  const storedWork = typeof repo.workDay === 'function' ? repo.workDay(iso) : null;
+  const reportOptions = [...new Set(
+    workDays.flatMap((row) => [row.planned_report, row.actual_report]).filter(Boolean)
+  )].sort();
 
   const rows = tasks
     .map((task) => {
@@ -699,7 +707,14 @@ export function buildMasterView(repo) {
       calories: Number(food.calories) || 0,
       protein: Number(food.protein) || 0
     })),
-    canEditFoods: typeof repo.saveFood === 'function'
+    canEditFoods: typeof repo.saveFood === 'function',
+    work: {
+      date: iso,
+      day: { date: iso, ...EMPTY_WORK_DAY, ...(storedWork || {}) },
+      days: monthWork,
+      reportOptions,
+      canEdit: typeof repo.saveWorkDay === 'function'
+    }
   };
 }
 
@@ -726,7 +741,7 @@ export function buildRouteView(repo, route) {
   if (tab === 'transform') return { tab, tabs, aims: buildAimsView(repo, date) };
   if (tab === 'dashboard') return { tab, tabs, dashboard: buildDashboardView(repo, date) };
   if (tab === 'work') return { tab, tabs, work: buildWorkView(repo, date) };
-  if (tab === 'master') return { tab, tabs, master: buildMasterView(repo) };
+  if (tab === 'master') return { tab, tabs, master: buildMasterView(repo, date) };
   if (tab === 'routine') return { tab, tabs, routine: buildRoutineView(repo, date) };
   return { tab, tabs, dashboard: buildDashboardView(repo, date) };
 }

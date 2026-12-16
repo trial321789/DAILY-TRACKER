@@ -445,7 +445,7 @@ export function renderWorkout(view) {
             <span class="steps-label">Phone steps
               <button type="button" class="steps-auto" data-action="steps-auto">Auto</button>
             </span>
-            <input name="steps_phone" type="number" min="0" step="1" value="${Number(steps.phone) || 0}">
+            <input name="steps_phone" type="number" min="0" step="1" readonly value="${Number(steps.phone) || 0}">
           </div>
           <label class="field">Watch / other
             <input name="steps_watch" type="number" min="0" step="1" value="${Number(steps.watch) || 0}">
@@ -895,7 +895,7 @@ export function renderWork(view, ui = {}) {
     `<span class="work-status work-status-${esc(item.status)}">${esc(item.status)}</span>`;
 
   const readRow = (item, index) => `
-    <tr class="${item.done ? 'done' : ''}">
+    <tr class="${item.done ? 'done' : ''} ${item.date === view.today ? 'today' : ''}">
       <td class="row-num">${index + 1}</td>
       <td class="nowrap">${esc(item.date)}</td>
       <td>${esc(item.day_name || '')}</td>
@@ -907,19 +907,17 @@ export function renderWork(view, ui = {}) {
     </tr>`;
 
   const editRow = (item, index, { plan = false } = {}) => `
-    <tr data-date="${esc(item.date)}" class="work-edit-row">
+    <tr data-date="${esc(item.date)}" class="work-edit-row ${item.date === view.today ? 'today' : ''}">
       <td class="row-num">${index + 1}</td>
       <td class="nowrap">${esc(item.date)}</td>
       <td>${esc(item.day_name || '')}</td>
       <td>
         <input class="w-report" data-field="planned_report" value="${esc(item.planned_report || '')}"
                ${plan ? 'list="work-reports"' : ''}>
-        <input class="w-occ" data-field="planned_occurrence" value="${esc(item.planned_occurrence || '')}" placeholder="×">
       </td>
       <td>
         <input class="w-report" data-field="actual_report" list="work-reports"
                value="${esc(item.actual_report || '')}">
-        <input class="w-occ" data-field="actual_occurrence" value="${esc(item.actual_occurrence || '')}" placeholder="×">
       </td>
       <td><input class="w-report" data-field="additional_report" value="${esc(item.additional_report || '')}"></td>
       <td><input class="w-report" data-field="notes" value="${esc(item.notes || '')}"></td>
@@ -940,7 +938,8 @@ export function renderWork(view, ui = {}) {
                ${days.map((item, index) => editable ? editRow(item, index, { plan }) : readRow(item, index)).join('')}
              </tbody>
            </table>
-         </div>`
+         </div>
+         <p class="scroll-legend">↔ Scroll right to see the full data</p>`
       : '<p class="muted">No work days.</p>';
 
   const reportOptions = `
@@ -996,6 +995,16 @@ export function renderWork(view, ui = {}) {
         <h2>Plan · ${esc(view.plan.month)}</h2>
         <p class="muted">The whole upcoming month. Planned and actual reports can be picked from your earlier ones.</p>
         ${reportOptions}
+        <div class="plan-tools">
+          <label class="field">Template month
+            <input id="plan-month" type="month" value="${esc(view.plan.month)}">
+          </label>
+          <button type="button" class="drawer-btn" data-action="plan-template">Download template</button>
+          <label class="import-label">Upload filled
+            <input type="file" accept=".csv,text/csv" data-action="plan-upload">
+          </label>
+        </div>
+        ${ui.planNotice ? `<p class="notice">${esc(ui.planNotice)}</p>` : ''}
         ${table(view.plan.days, { editable: true, plan: true })}
       </section>`
   };
@@ -1131,11 +1140,73 @@ export function renderMaster(view, ui = {}) {
         <span class="muted">${view.foods.length}</span>
         <span class="folder-chevron">${ICONS.chevronRight}</span>
       </button>
+      <button class="folder-row" data-action="master-open" data-folder="work">
+        <span class="folder-icon">${ICONS.work}</span>
+        <span class="folder-name">Work</span>
+        <span class="muted">${view.work.days.length}</span>
+        <span class="folder-chevron">${ICONS.chevronRight}</span>
+      </button>
     </section>`;
 
   if (!folder) return folderList;
 
   const back = `<button class="folder-back" data-action="master-back">← Master</button>`;
+
+  if (folder === 'work') {
+    const work = view.work;
+    const workForm = (item = {}, date = '') => `
+      <form class="master-row work-master" data-form="work-save" data-date="${esc(date || item.date || '')}">
+        <div class="master-line">
+          <label class="mini-field grow">Planned report
+            <input name="planned_report" list="master-work-reports" value="${esc(item.planned_report || '')}"></label>
+          <label class="mini-field">Occurrence
+            <input name="planned_occurrence" value="${esc(item.planned_occurrence || '')}"></label>
+        </div>
+        <div class="master-line">
+          <label class="mini-field grow">Actual report
+            <input name="actual_report" list="master-work-reports" value="${esc(item.actual_report || '')}"></label>
+          <label class="mini-field">Occurrence
+            <input name="actual_occurrence" value="${esc(item.actual_occurrence || '')}"></label>
+        </div>
+        <div class="master-line">
+          <label class="mini-field grow">Additional
+            <input name="additional_report" value="${esc(item.additional_report || '')}"></label>
+          <label class="mini-field grow">Notes
+            <input name="notes" value="${esc(item.notes || '')}"></label>
+        </div>
+        <div class="master-line master-actions">
+          <label class="check"><input type="checkbox" name="skipped" ${Number(item.skipped) === 1 ? 'checked' : ''}> Skipped</label>
+          <label class="check"><input type="checkbox" name="leave" ${Number(item.skipped) === 2 ? 'checked' : ''}> Leave</label>
+          <button type="submit">Save</button>
+        </div>
+      </form>`;
+
+    return `${back}
+      <datalist id="master-work-reports">
+        ${work.reportOptions.map((option) => `<option value="${esc(option)}"></option>`).join('')}
+      </datalist>
+      <section class="card">
+        <h2>Work · ${esc(work.date)}</h2>
+        ${work.canEdit ? workForm(work.day, work.date) : '<p class="muted">Read-only in this mode.</p>'}
+      </section>
+      <section class="card">
+        <h2>${esc(String(work.date).slice(0, 7))} <span class="muted">${work.days.length}</span></h2>
+        ${work.days.length
+          ? work.days
+              .map(
+                (row) => `
+          <details class="master-task">
+            <summary>
+              <span class="master-task-name">${esc(row.date)}</span>
+              <span class="muted">${esc(row.actual_report || row.planned_report || '')}</span>
+            </summary>
+            ${workForm(row, row.date)}
+          </details>`
+              )
+              .join('')
+          : '<p class="muted">No work days this month.</p>'}
+      </section>`;
+  }
 
   if (folder === 'food') {
     return `${back}

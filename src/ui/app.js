@@ -32,6 +32,8 @@ import { runUpdateCheck, downloadAndInstallUpdate, APP_VERSION } from '../update
 import { startVoiceInput } from '../voice.js';
 import { parseVoiceReminder, describeVoiceReminder } from '../domain/voice-input.js';
 import { stepsAvailable, startSteps, readSteps, resetSteps } from '../steps.js';
+import { buildWorkMonthCsv, parseWorkCsv } from '../domain/work-csv.js';
+import { saveTextFile } from '../files.js';
 import {
   nextStatus, nextNoteStatus, formatTimeRange,
   minutesOfTime, parseTimeRange, statusLabel, progressText
@@ -81,7 +83,8 @@ const store = createStore({
   voiceStatus: '',
   voiceDraft: null,
   healthEdit: null,
-  masterFolder: ''
+  masterFolder: '',
+  planNotice: ''
 });
 
 /* ── configuration ───────────────────────────────────────────── */
@@ -323,6 +326,7 @@ function render(state) {
     healthEdit: state.healthEdit,
     masterFolder: state.masterFolder,
     notifStyle: state.notifStyle,
+    planNotice: state.planNotice,
     theme: state.theme,
     workView: state.workView,
     appVersion: APP_VERSION.name
@@ -473,6 +477,26 @@ root.addEventListener('click', async (event) => {
 
   if (action === 'master-back') {
     store.set({ masterFolder: '' });
+    return;
+  }
+
+  if (action === 'plan-template') {
+    const monthInput = root.querySelector('#plan-month');
+    const month = (monthInput && monthInput.value) || String(store.get().route.date || '').slice(0, 7);
+    const csv = buildWorkMonthCsv(month);
+    if (!csv) {
+      showError(new Error('Pick a month first'));
+      return;
+    }
+
+    (async () => {
+      try {
+        const result = await saveTextFile(`work-plan-${month}.csv`, csv);
+        store.set({ planNotice: `Template saved to ${result.path || month}` });
+      } catch (error) {
+        showError(error);
+      }
+    })();
     return;
   }
 
@@ -1421,6 +1445,7 @@ root.addEventListener('submit', async (event) => {
 
   if (form.dataset.form === 'work-save') {
     const data = new FormData(form);
+    const date = form.dataset.date || route.date;
     const values = {};
     for (const key of [
       'planned_report', 'planned_occurrence',
@@ -1435,7 +1460,7 @@ root.addEventListener('submit', async (event) => {
 
     // Planning over a day that already has recorded work asks twice.
     if (form.dataset.plan) {
-      const existing = typeof repo.workDay === 'function' ? repo.workDay(route.date) : null;
+      const existing = typeof repo.workDay === 'function' ? repo.workDay(date) : null;
       if (existing && (existing.actual_report || existing.notes)) {
         if (!window.confirm('This day already has actual work or notes. Overwrite?')) return;
         if (!window.confirm('Really overwrite the recorded actual work and notes?')) return;
@@ -1444,7 +1469,7 @@ root.addEventListener('submit', async (event) => {
 
     try {
       clearError();
-      await repo.saveWorkDay(route.date, values);
+      await repo.saveWorkDay(date, values);
       store.set({ revision: store.get().revision + 1 });
     } catch (error) {
       showError(error);
@@ -1520,6 +1545,36 @@ root.addEventListener('input', (event) => {
 
 root.addEventListener('change', async (event) => {
   const target = event.target;
+
+  if (target.dataset.action === 'plan-upload' && target.files && target.files[0]) {
+    const file = target.files[0];
+    try {
+      const rows = parseWorkCsv(await file.text());
+      if (!rows.length) {
+        showError(new Error('No filled rows found in that file'));
+        return;
+      }
+      if (!window.confirm(`Import ${rows.length} rows into your work plan?`)) {
+        target.value = '';
+        return;
+      }
+
+      const { repo } = store.get();
+      for (const row of rows) {
+        const { date, ...values } = row;
+        await repo.saveWorkDay(date, values);
+      }
+
+      target.value = '';
+      store.set({
+        revision: store.get().revision + 1,
+        planNotice: `${rows.length} rows imported`
+      });
+    } catch (error) {
+      showError(error);
+    }
+    return;
+  }
 
   // Inline work-table edits save when the field loses focus, Excel style.
   if (target.dataset && target.dataset.field) {
