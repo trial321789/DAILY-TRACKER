@@ -1672,7 +1672,7 @@ h2 { font-size: 0.95rem; color: var(--muted); text-transform: uppercase; letter-
 .heat-head,
 .heat-grid {
   display: grid;
-  grid-template-columns: repeat(7, 1fr);
+  grid-template-columns: repeat(7, minmax(0, 1fr));
   gap: 3px;
 }
 
@@ -1686,6 +1686,9 @@ h2 { font-size: 0.95rem; color: var(--muted); text-transform: uppercase; letter-
 
 .heat-cell {
   aspect-ratio: 1;
+  min-width: 0;
+  width: 100%;
+  padding: 0;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -1699,7 +1702,12 @@ h2 { font-size: 0.95rem; color: var(--muted); text-transform: uppercase; letter-
 }
 
 .heat-cell.empty { background: transparent; cursor: default; }
-.heat-cell.none { background: var(--card2); color: var(--muted); }
+/* Not tracked = red, distinct from the solid 0% heat cell. */
+.heat-cell.none {
+  background: rgba(220, 38, 38, 0.28);
+  color: var(--text);
+  box-shadow: inset 0 0 0 1px var(--no);
+}
 .heat-cell.future { opacity: 0.35; }
 
 .month-stats { margin-top: var(--space-2); }

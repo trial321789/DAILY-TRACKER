@@ -865,24 +865,9 @@ function heatColor(value) {
 }
 
 export function renderDashboard(view) {
-  const h = view.history;
   const month = view.month;
   const stats = month.stats;
   const dayLabel = (day) => (day ? `${day.day} ${month.label.split(' ')[0]}` : '—');
-
-  const chart = h.recent.length
-    ? `<div class="chart" role="img" aria-label="Completion of the last tracked days">
-         ${h.recent
-           .map(
-             (day) => `
-           <div class="chart-col" title="${esc(day.date)} · ${day.pct}%">
-             <div class="chart-bar" style="height:${Math.max(3, day.pct)}%"></div>
-             <span class="chart-label">${esc(String(day.date).slice(8))}</span>
-           </div>`
-           )
-           .join('')}
-       </div>`
-    : '<p class="muted">No tracked days yet.</p>';
 
   const cells = [];
   for (let i = 0; i < month.firstDow; i++) cells.push('<span class="heat-cell empty"></span>');
@@ -912,6 +897,9 @@ export function renderDashboard(view) {
         <div class="heat-head">${['M', 'T', 'W', 'T', 'F', 'S', 'S'].map((letter) => `<span>${letter}</span>`).join('')}</div>
         <div class="heat-grid">${cells.join('')}</div>
       </div>
+    </section>
+    <section class="card">
+      <h2>${esc(month.label)} <span class="muted">summary</span></h2>
       <div class="dash-grid month-stats">
         <div class="stat"><span class="stat-value">${stats.tracked}</span><span class="muted">days tracked</span></div>
         <div class="stat"><span class="stat-value">${stats.untracked}</span><span class="muted">days untracked</span></div>
@@ -921,10 +909,6 @@ export function renderDashboard(view) {
       <p class="muted month-summary">
         ${stats.peak ? `Peaked on ${esc(dayLabel(stats.peak))} (${stats.peak.pct}%)` : 'No data yet'}${stats.weak ? ` · improve around ${esc(dayLabel(stats.weak))} (${stats.weak.pct}%)` : ''}
       </p>
-    </section>
-    <section class="card">
-      <h2>Last tracked days</h2>
-      ${chart}
     </section>`;
 }
 

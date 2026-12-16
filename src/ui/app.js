@@ -1130,6 +1130,7 @@ root.addEventListener('click', async (event) => {
     if (action === 'note-toggle') {
       items[index] = { ...items[index], status: nextNoteStatus(items[index].status) };
     } else {
+      if (!window.confirm(`Delete this note?\n\n${items[index].text || ''}`)) return;
       items.splice(index, 1);
     }
 
