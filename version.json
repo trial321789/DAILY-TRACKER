@@ -1,6 +1,6 @@
 {
-    "versionCode":  44,
-    "versionName":  "2.33",
+    "versionCode":  45,
+    "versionName":  "2.34",
     "apkUrl":  "https://github.com/trial321789/DAILY-TRACKER/releases/latest/download/lifeos.apk",
-    "notes":  "Notifications: style is now either Notification popup or Animation, each with a preview and Test buttons (notification, drink animation, rest animation). Android now uses a HIGH importance channel, so the popup appears above other apps."
+    "notes":  "Stick men redone (head tilt and drops while drinking, swinging arms/legs and glowing screen while walking out of the PC). Water/break reminders now play the animation in the app when they arrive (or when the notification is tapped) and the reminder hours follow your Health window."
 }

@@ -81,16 +81,16 @@ function header(view) {
 function drinkAnimation() {
   return `
     <svg class="anim anim-drink" viewBox="0 0 120 70" aria-hidden="true">
-      <circle cx="34" cy="14" r="7" />
-      <line x1="34" y1="21" x2="34" y2="44" />
-      <line x1="34" y1="44" x2="27" y2="60" />
-      <line x1="34" y1="44" x2="41" y2="60" />
+      <g class="head"><circle cx="38" cy="16" r="7" /></g>
+      <line x1="38" y1="23" x2="38" y2="46" />
+      <line x1="38" y1="46" x2="31" y2="62" />
+      <line x1="38" y1="46" x2="45" y2="62" />
       <g class="arm">
-        <line x1="34" y1="28" x2="52" y2="24" />
-        <rect class="glass" x="50" y="15" width="11" height="13" rx="2" />
+        <line x1="38" y1="30" x2="55" y2="25" />
+        <rect class="glass" x="53" y="16" width="11" height="13" rx="2" />
       </g>
-      <circle class="drop" cx="57" cy="32" r="1.7" />
-      <circle class="drop" cx="61" cy="37" r="1.7" />
+      <circle class="drop drop-1" cx="58" cy="33" r="1.6" />
+      <circle class="drop drop-2" cx="61" cy="38" r="1.6" />
     </svg>`;
 }
 
@@ -100,16 +100,17 @@ function walkAnimation() {
     <svg class="anim anim-walk" viewBox="0 0 120 70" aria-hidden="true">
       <g class="pc">
         <rect x="8" y="16" width="40" height="28" rx="3" />
+        <path class="screen" d="M14 22h28v16H14z" />
         <line x1="28" y1="44" x2="28" y2="54" />
         <line x1="16" y1="54" x2="40" y2="54" />
       </g>
       <g class="walker">
-        <circle cx="58" cy="18" r="7" />
+        <g class="head"><circle cx="58" cy="18" r="7" /></g>
         <line x1="58" y1="25" x2="58" y2="46" />
+        <line class="arm-a" x1="58" y1="32" x2="49" y2="40" />
+        <line class="arm-b" x1="58" y1="32" x2="67" y2="40" />
         <line class="leg-a" x1="58" y1="46" x2="51" y2="61" />
         <line class="leg-b" x1="58" y1="46" x2="65" y2="61" />
-        <line x1="58" y1="32" x2="49" y2="40" />
-        <line x1="58" y1="32" x2="67" y2="40" />
       </g>
     </svg>`;
 }

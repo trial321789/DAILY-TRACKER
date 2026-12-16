@@ -32,7 +32,23 @@ const NIGHTLY_DAYS = 7;
 const WATER_BASE = 100;
 const BREAK_BASE = 200;
 const HEALTH_DAYS = 3;
-const HEALTH_HOURS = 10; // 9 am to 6 pm, one slot per hour
+const HEALTH_HOURS = 24; // id span per day (any hour window fits)
+
+/** Read a health window (start/end hour) from the app settings. */
+function healthWindow(tables, key) {
+  let windows = {};
+  try {
+    const row = (tables.settings || []).find((entry) => entry.key === 'health.windows');
+    windows = row && row.value ? JSON.parse(row.value) : {};
+  } catch (_) {
+    windows = {};
+  }
+
+  const value = windows[key] || {};
+  const start = Math.max(0, Math.min(23, Math.round(Number(value.start) || 9)));
+  const end = Math.max(start + 1, Math.min(24, Math.round(Number(value.end) || 18)));
+  return { start, end };
+}
 const CALENDAR_BASE = 1000;
 const COUNTDOWN_BASE = 2000;
 const WORK_MORNING_BASE = 3000;
@@ -137,12 +153,17 @@ export function buildNotificationPlan(tables, now = new Date()) {
     );
   }
 
-  // Health hours, 9 am – 6 pm. Water and break are separate nudges,
-  // each naming its time and vanishing after a few minutes.
+  // Health hours from the Health tab's window (default 9 am - 6 pm).
+  // Water and break are separate nudges, each naming its time and
+  // vanishing after a few minutes.
+  const waterWindow = healthWindow(tables, 'water');
+  const breakWindow = healthWindow(tables, 'break_count');
+
   for (let offset = 0; offset < HEALTH_DAYS; offset++) {
     const iso = dateKey(dayAt(offset, 0));
-    for (let hour = 9; hour <= 18; hour++) {
-      const index = offset * HEALTH_HOURS + (hour - 9);
+
+    for (let hour = waterWindow.start; hour < waterWindow.end; hour++) {
+      const index = offset * HEALTH_HOURS + (hour - waterWindow.start);
       const slot = `${String(hour).padStart(2, '0')}:00`;
 
       add(
@@ -152,6 +173,11 @@ export function buildNotificationPlan(tables, now = new Date()) {
         dayAt(offset, hour),
         { type: 'water', date: iso, slot: index + 1, autoCancelMin: SHORT_CANCEL_MINUTES }
       );
+    }
+
+    for (let hour = breakWindow.start; hour < breakWindow.end; hour++) {
+      const index = offset * HEALTH_HOURS + (hour - breakWindow.start);
+      const slot = `${String(hour).padStart(2, '0')}:00`;
 
       add(
         BREAK_BASE + index,

@@ -574,6 +574,9 @@ test('the notification style page previews the style', () => {
   assert.match(animation, /notif-preview alarm/);
   assert.match(animation, /anim-drink/);
   assert.match(animation, /anim-walk/);
+  assert.match(animation, /class="drop drop-1"/);
+  assert.match(animation, /class="arm-a"/);
+  assert.match(animation, /class="screen"/);
   assert.match(animation, /data-action="test-animation" data-event="water"/);
   assert.match(animation, /data-action="test-animation" data-event="break"/);
 });

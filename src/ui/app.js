@@ -532,12 +532,7 @@ root.addEventListener('click', async (event) => {
   }
 
   if (action === 'test-animation') {
-    clearTimeout(animationTimerA);
-    clearTimeout(animationTimerB);
-    // One event at a time: the drink for water, the walk for a break.
-    const event = target.dataset.event === 'break' ? 'break' : 'water';
-    store.set({ animationTest: event });
-    animationTimerA = setTimeout(() => store.set({ animationTest: '' }), event === 'break' ? 6000 : 4000);
+    playEventAnimation(target.dataset.event === 'break' ? 'break' : 'water');
     return;
   }
 
@@ -2085,6 +2080,13 @@ async function leaveAfterNotificationAction() {
 
 function applyNotificationAction(event) {
   const extra = (event.notification && event.notification.extra) || {};
+
+  // Tapping the reminder shows its animation (notifications can't animate).
+  if (event.actionId === 'tap') {
+    playEventAnimation(extra.type);
+    return;
+  }
+
   const state = store.get();
   const repo = state.repo;
   const patch = notificationActionPatch(event.actionId, extra);
@@ -2131,6 +2133,19 @@ function queueNotificationAction(event) {
   applyNotificationAction(event);
 }
 
+/** Show the stick-man animation for a water / break event, once. */
+function playEventAnimation(type) {
+  const event = type === 'break' ? 'break' : type === 'water' ? 'water' : '';
+  if (!event) return;
+
+  clearTimeout(animationTimerA);
+  store.set({ animationTest: event });
+  animationTimerA = setTimeout(
+    () => store.set({ animationTest: '' }),
+    event === 'break' ? 6000 : 4000
+  );
+}
+
 function flushNotificationActions() {
   while (pendingNotificationActions.length) {
     applyNotificationAction(pendingNotificationActions.shift());
@@ -2141,6 +2156,13 @@ if (isNativePlatform()) {
   import('@capacitor/local-notifications').then(({ LocalNotifications }) => {
     LocalNotifications.addListener('localNotificationActionPerformed', (event) => {
       queueNotificationAction(event);
+    });
+
+    // While the app is open, a reminder plays its animation on screen.
+    LocalNotifications.addListener('localNotificationReceived', (event) => {
+      const extra =
+        (event && event.notification && event.notification.extra) || (event && event.extra) || {};
+      playEventAnimation(extra.type);
     });
   });
 }

@@ -2119,42 +2119,79 @@ h2 { font-size: 0.95rem; color: var(--muted); text-transform: uppercase; letter-
 
 @keyframes sip {
   0%, 55%, 100% { transform: rotate(0deg); }
-  25%, 35% { transform: rotate(-38deg); }
+  22%, 38% { transform: rotate(-52deg); }
+}
+
+@keyframes head-tilt {
+  0%, 55%, 100% { transform: rotate(0deg); }
+  22%, 38% { transform: rotate(16deg); }
+}
+
+@keyframes drop {
+  0%, 20% { opacity: 0; transform: translateY(0); }
+  28% { opacity: 1; }
+  55% { opacity: 0; transform: translateY(8px); }
+  100% { opacity: 0; }
 }
 
 .anim-drink .arm {
   transform-box: fill-box;
-  transform-origin: 0% 50%;
+  transform-origin: 0% 55%;
   animation: sip 3s ease-in-out infinite;
 }
 
-@keyframes drop {
-  0%, 25% { opacity: 0; transform: translateY(0); }
-  35% { opacity: 1; }
-  60% { opacity: 0; transform: translateY(6px); }
-  100% { opacity: 0; }
+.anim-drink .head {
+  transform-box: fill-box;
+  transform-origin: center bottom;
+  animation: head-tilt 3s ease-in-out infinite;
 }
 
-.anim-drink .drop { animation: drop 3s ease-in infinite; }
+.anim-drink .drop-1 { animation: drop 3s ease-in 0.1s infinite; }
+.anim-drink .drop-2 { animation: drop 3s ease-in 0.3s infinite; }
 
 @keyframes leg-a {
-  0%, 100% { transform: rotate(20deg); }
-  50% { transform: rotate(-20deg); }
+  0%, 100% { transform: rotate(24deg); }
+  50% { transform: rotate(-24deg); }
 }
 
 @keyframes leg-b {
-  0%, 100% { transform: rotate(-20deg); }
-  50% { transform: rotate(20deg); }
+  0%, 100% { transform: rotate(-24deg); }
+  50% { transform: rotate(24deg); }
+}
+
+@keyframes arm-a {
+  0%, 100% { transform: rotate(-22deg); }
+  50% { transform: rotate(22deg); }
+}
+
+@keyframes arm-b {
+  0%, 100% { transform: rotate(22deg); }
+  50% { transform: rotate(-22deg); }
+}
+
+@keyframes bob {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-1.5px); }
 }
 
 @keyframes walk-out {
-  0% { transform: translateX(-16px); }
-  55%, 100% { transform: translateX(24px); }
+  0% { transform: translate(-22px, 8px); opacity: 0.35; }
+  18% { opacity: 1; }
+  55%, 100% { transform: translate(26px, 0); }
+}
+
+@keyframes screen-glow {
+  0%, 100% { opacity: 0.25; }
+  50% { opacity: 0.6; }
 }
 
 .anim-walk .walker { animation: walk-out 5s ease-in-out infinite; }
-.anim-walk .leg-a { transform-box: fill-box; transform-origin: top center; animation: leg-a 0.6s infinite; }
-.anim-walk .leg-b { transform-box: fill-box; transform-origin: top center; animation: leg-b 0.6s infinite; }
+.anim-walk .walker .head { transform-box: fill-box; animation: bob 0.6s ease-in-out infinite; }
+.anim-walk .leg-a { transform-box: fill-box; transform-origin: top center; animation: leg-a 0.6s ease-in-out infinite; }
+.anim-walk .leg-b { transform-box: fill-box; transform-origin: top center; animation: leg-b 0.6s ease-in-out infinite; }
+.anim-walk .arm-a { transform-box: fill-box; transform-origin: top center; animation: arm-a 0.6s ease-in-out infinite; }
+.anim-walk .arm-b { transform-box: fill-box; transform-origin: top center; animation: arm-b 0.6s ease-in-out infinite; }
+.anim-walk .screen { fill: rgba(96, 165, 250, 0.3); stroke: none; animation: screen-glow 2s ease-in-out infinite; }
 
 /* -- work plan tools ---------------------------------------- */
 .plan-tools {
@@ -2402,11 +2439,15 @@ h2 { font-size: 0.95rem; color: var(--muted); text-transform: uppercase; letter-
 .animation-test .drawer-btn { width: 100%; margin-top: var(--space-1); }
 
 /* Play each animation once, in step with the event. */
-.animation-test .anim-drink .arm { animation-iteration-count: 1; }
-.animation-test .anim-drink .drop { animation-iteration-count: 1; }
+.animation-test .anim-drink .arm,
+.animation-test .anim-drink .head,
+.animation-test .anim-drink .drop-1,
+.animation-test .anim-drink .drop-2 { animation-iteration-count: 1; }
 .animation-test .anim-walk .walker { animation-iteration-count: 1; }
 .animation-test .anim-walk .leg-a,
-.animation-test .anim-walk .leg-b { animation-iteration-count: 6; }
+.animation-test .anim-walk .leg-b,
+.animation-test .anim-walk .arm-a,
+.animation-test .anim-walk .arm-b { animation-iteration-count: 6; }
 
 /* Bigger stick men so the animation is easy to see. */
 .notif-preview .anim { width: 112px; height: 66px; flex-basis: 112px; }
