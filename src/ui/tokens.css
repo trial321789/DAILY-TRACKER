@@ -2528,3 +2528,16 @@ h2 { font-size: 0.95rem; color: var(--muted); text-transform: uppercase; letter-
   50% { box-shadow: 0 0 24px rgba(59, 130, 246, 0.35); }
 }
 .notif-preview-actions { display: flex; gap: var(--space-1); margin-top: var(--space-1); } .notif-preview-actions .alarm-btn { flex: 1; }
+.anim-frame svg {
+  width: 110px; height: 110px;
+  animation: drink-anim 1.8s ease-in-out infinite;
+  transform-origin: 50% 90%;
+}
+@keyframes drink-anim {
+  0%, 100% { transform: rotate(0deg) translateY(0); }
+  40% { transform: rotate(-8deg) translateY(-2px); }
+  70% { transform: rotate(4deg) translateY(0); }
+}
+.alarm-row { display: flex; gap: var(--space-1); width: 100%; }
+.alarm-row .alarm-btn { flex: 1; }
+.alarm-later { text-align: center; color: #94a3b8; font-size: 0.8rem; }
