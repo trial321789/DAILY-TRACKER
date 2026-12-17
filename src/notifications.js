@@ -275,7 +275,7 @@ export function buildReminderAlarmPlan(tables, now = new Date()) {
     `${String(date.getHours()).padStart(2, '0')}:${String(date.getMinutes()).padStart(2, '0')}`;
 
   const pushHealth = (window, interval, key, type, title, icon) => {
-    const step = Math.max(60, Number(interval) || 60);
+    const step = Math.max(5, Number(interval) || 60);
 
     for (let offset = 0; offset < 2; offset++) {
       const date = new Date(now);
