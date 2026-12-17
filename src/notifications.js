@@ -675,9 +675,11 @@ export async function sendTestAlarm() {
     const { registerPlugin } = await import('@capacitor/core');
     const Alarm = registerPlugin('Alarm');
     await Alarm.schedule({
+      id: 'test-water-animation',
       at: Date.now() + 10000,
-      title: '⏰ Alarm',
-      body: 'Test alarm. Reminders, aims and special events will ring like this.'
+      title: 'Water',
+      body: 'Drink water.',
+      type: 'water'
     });
     return { scheduled: 1 };
   } catch (error) {
