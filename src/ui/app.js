@@ -390,7 +390,7 @@ function scheduleNotificationSync(delay = 1500) {
           ok: true,
           counts: result.counts || null,
           message: result.counts
-            ? `Alarm ${result.counts.alarm} · On-screen ${result.counts.onscreen} · Pop-up ${result.counts.popup}${result.exact === false ? ' · exact alarms off' : ''}`
+            ? `Alarm ${result.counts.alarm} · On-screen ${result.counts.onscreen} · Pop-up ${result.counts.popup}${result.nextAt ? ' · next ' + new Date(result.nextAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : ''}${result.exact === false ? ' · exact alarms off' : ''}`
             : `${result.scheduled} scheduled${result.exact === false ? ' · exact alarms off' : ''}`
         }
       });

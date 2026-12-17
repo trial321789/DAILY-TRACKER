@@ -605,7 +605,11 @@ export async function syncNotifications(tables, now = new Date()) {
     else counts.onscreen++;
   }
 
-  if (!plan.length) return { scheduled: 0, alarms: alarmPlan.length, counts };
+  const nextAt = [...plan.map((entry) => entry.schedule.at), ...alarmPlan.map((entry) => entry.at)]
+    .filter((at) => at && at.getTime() > now.getTime())
+    .sort((a, b) => a - b)[0];
+
+  if (!plan.length) return { scheduled: 0, alarms: alarmPlan.length, counts, nextAt: nextAt ? nextAt.toISOString() : '' };
 
   await ensureActionTypes(LocalNotifications);
   await ensureChannel(LocalNotifications);
@@ -621,7 +625,7 @@ export async function syncNotifications(tables, now = new Date()) {
     // Older Android has no exact-alarm setting.
   }
 
-  return { scheduled: plan.length, alarms: alarmPlan.length, counts, exact };
+  return { scheduled: plan.length, alarms: alarmPlan.length, counts, exact, nextAt: nextAt ? nextAt.toISOString() : '' };
 }
 
 /** Fire a notification in 5 seconds so the user can verify the setup. */
