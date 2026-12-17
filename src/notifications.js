@@ -549,6 +549,12 @@ async function syncReminderAlarms(alarms) {
     }
 
     for (const entry of alarms) {
+      const previousAt = previous[entry.id];
+      // Already armed for the same time: scheduling again would stack a
+      // second copy of the alarm on every boot and every edit.
+      if (previousAt !== undefined && Number(previousAt) === entry.at.getTime()) continue;
+      if (previousAt !== undefined) await Alarm.cancel({ id: entry.id });
+
       await Alarm.schedule({
         id: entry.id,
         at: entry.at.getTime(),
