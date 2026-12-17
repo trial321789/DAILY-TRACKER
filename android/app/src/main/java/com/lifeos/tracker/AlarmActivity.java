@@ -149,27 +149,37 @@ public class AlarmActivity extends Activity {
 
         layout.addView(card);
 
-        Button later = new Button(this);
-        later.setText("Remind me later");
-        later.setTextSize(18);
-        LinearLayout.LayoutParams laterParams = new LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.MATCH_PARENT,
-                LinearLayout.LayoutParams.WRAP_CONTENT);
-        laterParams.topMargin = pad;
-        later.setLayoutParams(laterParams);
-        later.setOnClickListener((view) -> pickSnooze());
-        layout.addView(later);
+        // 2x2 actions, themed like the app: Yes / No, then later / dismiss.
+        LinearLayout row1 = new LinearLayout(this);
+        row1.setOrientation(LinearLayout.HORIZONTAL);
+        LinearLayout row2 = new LinearLayout(this);
+        row2.setOrientation(LinearLayout.HORIZONTAL);
 
-        Button dismiss = new Button(this);
-        dismiss.setText("Dismiss");
-        dismiss.setTextSize(18);
-        LinearLayout.LayoutParams dismissParams = new LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.MATCH_PARENT,
-                LinearLayout.LayoutParams.WRAP_CONTENT);
-        dismissParams.topMargin = pad / 2;
-        dismiss.setLayoutParams(dismissParams);
+        Button yes = themedButton("Yes", true);
+        Button no = themedButton("No", false);
+        Button later = themedButton("Remind me later", false);
+        Button dismiss = themedButton("Dismiss", false);
+
+        yes.setOnClickListener((view) -> { completeAction("yes"); finish(); });
+        no.setOnClickListener((view) -> { completeAction("no"); finish(); });
+        later.setOnClickListener((view) -> pickSnooze());
         dismiss.setOnClickListener((view) -> finish());
-        layout.addView(dismiss);
+
+        LinearLayout.LayoutParams half = new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f);
+        half.setMargins((int) (4 * density), pad / 2, (int) (4 * density), 0);
+        row1.addView(yes, half);
+        LinearLayout.LayoutParams half2 = new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f);
+        half2.setMargins((int) (4 * density), pad / 2, (int) (4 * density), 0);
+        row1.addView(no, half2);
+        LinearLayout.LayoutParams half3 = new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f);
+        half3.setMargins((int) (4 * density), pad / 2, (int) (4 * density), 0);
+        row2.addView(later, half3);
+        LinearLayout.LayoutParams half4 = new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f);
+        half4.setMargins((int) (4 * density), pad / 2, (int) (4 * density), 0);
+        row2.addView(dismiss, half4);
+
+        layout.addView(row1);
+        layout.addView(row2);
 
         setContentView(layout);
         startRinging();
@@ -213,6 +223,32 @@ public class AlarmActivity extends Activity {
                 }
             }
         }
+    }
+
+    /** A button in the app palette instead of the default Android look. */
+    private Button themedButton(String label, boolean primary) {
+        float density = getResources().getDisplayMetrics().density;
+        Button button = new Button(this);
+        button.setText(label);
+        button.setTextSize(15);
+        button.setAllCaps(false);
+        button.setTextColor(Color.WHITE);
+
+        GradientDrawable shape = new GradientDrawable();
+        shape.setColor(Color.parseColor(primary ? "#3b82f6" : "#1e293b"));
+        shape.setCornerRadius(14 * density);
+        shape.setStroke((int) density, Color.parseColor(primary ? "#3b82f6" : "#475569"));
+        button.setBackground(shape);
+        return button;
+    }
+
+    /** Records Yes/No so the app can update the data on its next launch. */
+    private void completeAction(String action) {
+        String date = new java.text.SimpleDateFormat("yyyy-MM-dd", java.util.Locale.US).format(new Date());
+        getSharedPreferences("lifeos", MODE_PRIVATE)
+                .edit()
+                .putString("pendingAction", type + "|" + action + "|" + date)
+                .apply();
     }
 
     private void pickSnooze() {

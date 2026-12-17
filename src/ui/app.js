@@ -209,9 +209,36 @@ async function bootNative() {
 
   if (firstLaunch) await persistence.flushAll();
   await mergeQuickNotes(repo);
+  await applyPendingAlarmAction(repo);
   await persistence.flush();
 
   return { repo, tables, persistence, firstLaunch };
+}
+
+/**
+ * Yes/No tapped on the full-screen health alarm is stored natively and
+ * applied here on the next launch.
+ */
+async function applyPendingAlarmAction(repo) {
+  try {
+    const { registerPlugin } = await import('@capacitor/core');
+    const Alarm = registerPlugin('Alarm');
+    const { action } = await Alarm.takePendingAction();
+    if (!action) return;
+
+    const [type, choice, date] = String(action).split('|');
+    if (choice !== 'yes' || !date) return;
+
+    if (type === 'water') {
+      const current = Number(repo.health(date).water) || 0;
+      await repo.saveHealth(date, { water: current + 1 });
+    } else if (type === 'break') {
+      const current = Number(repo.health(date).break_count) || 0;
+      await repo.saveHealth(date, { break_count: current + 1 });
+    }
+  } catch (_) {
+    // Older build without the pending action.
+  }
 }
 
 /**

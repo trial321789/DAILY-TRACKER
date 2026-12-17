@@ -150,6 +150,18 @@ public class AlarmPlugin extends Plugin {
         call.resolve();
     }
 
+    /** Yes/No tapped on the full-screen alarm, applied by the app. */
+    @PluginMethod
+    public void takePendingAction(PluginCall call) {
+        android.content.SharedPreferences prefs =
+                getContext().getSharedPreferences("lifeos", Context.MODE_PRIVATE);
+        String action = prefs.getString("pendingAction", "");
+        prefs.edit().remove("pendingAction").apply();
+        JSObject result = new JSObject();
+        result.put("action", action);
+        call.resolve(result);
+    }
+
     private PendingIntent pendingIntent(Intent intent, int code, int behavior) {
         int flags = behavior;
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
