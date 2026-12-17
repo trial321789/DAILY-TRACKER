@@ -309,6 +309,11 @@ export function renderPage(page, ui = {}) {
         ${pageHead('Notifications')}
         <div class="page-box">
           ${pageStaticRow('Status', status ? status.message : 'not checked yet', status ? (status.ok ? 'ok' : 'bad') : 'muted')}
+          ${status && status.counts
+            ? `${pageStaticRow('Alarm · reminders', String(status.counts.alarm), 'ok')}
+               ${pageStaticRow('On-screen · health', String(status.counts.onscreen), 'ok')}
+               ${pageStaticRow('Pop-up · To Do', String(status.counts.popup), 'ok')}`
+            : ''}
           ${pageRow({ page: 'notifications/style', icon: ICONS.clock, label: 'Notification style', value: 'Popup' })}
           ${pageRow({ action: 'test-notification', icon: ICONS.bell, label: 'Test notification' })}
         </div>`;

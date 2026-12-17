@@ -319,7 +319,10 @@ function scheduleNotificationSync(delay = 1500) {
       store.set({
         notifStatus: {
           ok: true,
-          message: `${result.scheduled} scheduled${result.alarms ? ` · ${result.alarms} alarms` : ''}${result.exact === false ? ' · exact alarms off' : ''}`
+          counts: result.counts || null,
+          message: result.counts
+            ? `Alarm ${result.counts.alarm} · On-screen ${result.counts.onscreen} · Pop-up ${result.counts.popup}${result.exact === false ? ' · exact alarms off' : ''}`
+            : `${result.scheduled} scheduled${result.exact === false ? ' · exact alarms off' : ''}`
         }
       });
     } catch (error) {

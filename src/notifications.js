@@ -597,7 +597,15 @@ export async function syncNotifications(tables, now = new Date()) {
   await pruneDelivered(LocalNotifications, plan, log, now);
   await armCleanup(LocalNotifications, plan, log);
   await syncReminderAlarms(alarmPlan);
-  if (!plan.length) return { scheduled: 0, alarms: alarmPlan.length };
+
+  // Split for the UI: alarms = reminders, on-screen = health, pop-up = To Do.
+  const counts = { alarm: 0, onscreen: 0, popup: plan.length };
+  for (const entry of alarmPlan) {
+    if (entry.type === 'reminder') counts.alarm++;
+    else counts.onscreen++;
+  }
+
+  if (!plan.length) return { scheduled: 0, alarms: alarmPlan.length, counts };
 
   await ensureActionTypes(LocalNotifications);
   await ensureChannel(LocalNotifications);
@@ -613,7 +621,7 @@ export async function syncNotifications(tables, now = new Date()) {
     // Older Android has no exact-alarm setting.
   }
 
-  return { scheduled: plan.length, alarms: alarmPlan.length, exact };
+  return { scheduled: plan.length, alarms: alarmPlan.length, counts, exact };
 }
 
 /** Fire a notification in 5 seconds so the user can verify the setup. */

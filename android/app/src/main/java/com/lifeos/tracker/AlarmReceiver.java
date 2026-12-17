@@ -10,6 +10,7 @@ import android.media.AudioAttributes;
 import android.media.RingtoneManager;
 import android.net.Uri;
 import android.os.Build;
+import android.provider.Settings;
 
 import androidx.core.app.NotificationCompat;
 
@@ -61,6 +62,12 @@ public class AlarmReceiver extends BroadcastReceiver {
                 (NotificationManager) context.getSystemService(Context.NOTIFICATION_SERVICE);
         createChannel(manager);
 
+        // Android 14+ can withhold full-screen intents; offer the setting.
+        boolean fullScreenAllowed = true;
+        if (Build.VERSION.SDK_INT >= 34 && manager != null) {
+            fullScreenAllowed = manager.canUseFullScreenIntent();
+        }
+
         NotificationCompat.Builder builder = new NotificationCompat.Builder(context, CHANNEL_ID)
                 .setSmallIcon(R.drawable.ic_stat_lifeos)
                 .setContentTitle(title)
@@ -70,8 +77,19 @@ public class AlarmReceiver extends BroadcastReceiver {
                 .setCategory(NotificationCompat.CATEGORY_ALARM)
                 .setFullScreenIntent(fullScreen, true)
                 .setContentIntent(fullScreen)
+                .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
+                .setDefaults(NotificationCompat.DEFAULT_ALL)
                 .setOngoing(true)
                 .setAutoCancel(false);
+
+        if (!fullScreenAllowed) {
+            Intent allow = new Intent(
+                    Settings.ACTION_MANAGE_APP_USE_FULL_SCREEN_INTENT,
+                    Uri.parse("package:" + context.getPackageName()));
+            allow.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+            PendingIntent allowPending = PendingIntent.getActivity(context, 999, allow, flags);
+            builder.addAction(0, "Allow on-screen alarms", allowPending);
+        }
 
         if (manager != null) manager.notify(code, builder.build());
 
