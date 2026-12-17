@@ -64,6 +64,7 @@ document.documentElement.dataset.theme = initialTheme;
 const store = createStore({
   theme: initialTheme,
   permissions: null,
+  notifType: resolveNotifType(),
   workView: 'today',
   route: parseRoute(window.location.hash),
   repo: null,
@@ -376,7 +377,8 @@ function render(state) {
     theme: state.theme,
     workView: state.workView,
     appVersion: APP_VERSION.name,
-    permissions: state.permissions
+    permissions: state.permissions,
+    notifType: state.notifType
   });
 
   for (const { selector, left } of carousels) {
@@ -427,6 +429,15 @@ function confirmPastDate(date) {
   if (!value || value >= todayISO()) return true;
   if (!window.confirm(`You are editing ${value}, a past day. Continue?`)) return false;
   return window.confirm('Change past entries? This cannot be undone.');
+}
+
+/** Popup or animated on-screen style, remembered on the device. */
+function resolveNotifType() {
+  try {
+    return window.localStorage.getItem('lifeos.notifType') === 'animation' ? 'animation' : 'popup';
+  } catch (_) {
+    return 'popup';
+  }
 }
 
 /** System permissions the alarm features need (native only). */
@@ -837,6 +848,13 @@ root.addEventListener('click', async (event) => {
   if (action === 'work-edit') {
     navigate({ date: target.dataset.date });
     store.set({ workView: 'edit' });
+    return;
+  }
+
+  if (action === 'notif-type') {
+    const type = target.dataset.type === 'animation' ? 'animation' : 'popup';
+    try { window.localStorage.setItem('lifeos.notifType', type); } catch (_) { }
+    store.set({ notifType: type });
     return;
   }
 

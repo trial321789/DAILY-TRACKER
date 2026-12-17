@@ -94,7 +94,7 @@ function staticStickMan(mode = 'water') {
 }
 
 /** Preview of the popup that water and break reminders open. */
-function notificationPreview() {
+function notificationPreview(type = 'popup') {
   return `
     <div class="notif-preview panel">
       <div class="notif-preview-head">
@@ -114,6 +114,27 @@ function notificationPreview() {
           <span class="muted">10:00 AM · Take a 5 minute break.</span>
         </div>
         ${staticStickMan('break')}
+      </div>
+    </div>`;
+}
+
+/** Full-screen alarm mock, matching what the native screen shows. */
+function alarmPreview() {
+  return `
+    <div class="alarm-mock">
+      <div class="alarm-clock">09:00</div>
+      <div class="alarm-card">
+        <strong class="alarm-title">Water</strong>
+        ${staticStickMan('water')}
+        <span class="muted">Event time · 9:00 AM</span>
+        <span class="muted">Drink water.</span>
+        <div class="alarm-actions">
+          <span class="alarm-btn primary">Remind me later</span>
+          <span class="alarm-btn">Dismiss</span>
+        </div>
+        <div class="alarm-snooze">
+          <span>5 min</span><span>10 min</span><span>15 min</span><span>30 min</span><span>Pick a time</span>
+        </div>
       </div>
     </div>`;
 }
@@ -340,6 +361,7 @@ export function renderPage(page, ui = {}) {
             </div>
           </details>
 
+          <h3 class="setting-head">Current permissions</h3>
           ${ui.permissions
             ? `<div class="perm-list">
                  ${[
@@ -360,8 +382,17 @@ export function renderPage(page, ui = {}) {
                </div>`
             : '<button class="drawer-btn" data-action="permission-check">Check permissions</button>'}
 
-          ${pageRow({ page: 'notifications/style', icon: ICONS.clock, label: 'Notification style', value: 'Popup' })}
-          ${pageRow({ action: 'test-notification', icon: ICONS.bell, label: 'Test notification' })}
+          <h3 class="setting-head">Notification type</h3>
+          <div class="style-chips">
+            <button class="style-chip ${ui.notifType === 'animation' ? '' : 'active'}" data-action="notif-type" data-type="popup">Popup</button>
+            <button class="style-chip ${ui.notifType === 'animation' ? 'active' : ''}" data-action="notif-type" data-type="animation">Animation</button>
+          </div>
+          ${pageRow({ page: 'notifications/style', icon: ICONS.clock, label: 'Preview', value: ui.notifType === 'animation' ? 'Animation' : 'Popup' })}
+          <h3 class="setting-head">Test</h3>
+          <div class="test-actions">
+            <button class="drawer-btn" data-action="test-notification">Test popup</button>
+            <button class="drawer-btn" data-action="test-alarm">Test animation</button>
+          </div>
         </div>`;
     }
 
@@ -370,8 +401,9 @@ export function renderPage(page, ui = {}) {
         ${pageHead('Notification style')}
         <div class="page-box">
           <p class="muted">Water and break reminders open the full-screen popup with a stick man and a single notification tone.</p>
-          ${notificationPreview()}
-          <button class="drawer-btn" data-action="test-notification">Test notification</button>
+          ${ui.notifType === 'animation' ? alarmPreview() : notificationPreview()}
+          <button class="drawer-btn" data-action="test-notification">Test popup</button>
+          <button class="drawer-btn" data-action="test-alarm">Test animation</button>
         </div>`;
     }
   }
