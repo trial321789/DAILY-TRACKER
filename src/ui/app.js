@@ -956,7 +956,7 @@ root.addEventListener('click', async (event) => {
             }
           });
         } else if (result.scheduled) {
-          store.set({ notifStatus: { ok: true, message: 'test alarm in 10 s' } });
+          store.set({ notifStatus: { ok: true, message: 'test animation in 10 s' } });
         }
       })
       .catch((error) =>
