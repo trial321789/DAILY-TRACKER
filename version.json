@@ -1,6 +1,6 @@
 {
-    "versionCode":  57,
-    "versionName":  "2.46",
+    "versionCode":  58,
+    "versionName":  "2.47",
     "apkUrl":  "https://github.com/trial321789/DAILY-TRACKER/releases/latest/download/lifeos.apk",
     "notes":  "Removed the animation option (kept the static stick man with water bottle). Health alarms: custom sections now ring too, intervals respected (at least hourly), and alarm ids no longer collide so newly added hours really get scheduled."
 }

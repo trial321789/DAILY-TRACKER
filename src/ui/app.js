@@ -229,13 +229,41 @@ async function applyPendingAlarmAction(repo) {
     const [type, choice, date] = String(action).split('|');
     if (choice !== 'yes' || !date) return;
 
-    if (type === 'water') {
-      const current = Number(repo.health(date).water) || 0;
-      await repo.saveHealth(date, { water: current + 1 });
-    } else if (type === 'break') {
-      const current = Number(repo.health(date).break_count) || 0;
-      await repo.saveHealth(date, { break_count: current + 1 });
-    }
+    // Mark the slot for the time it is now, not just the next number:
+    // at 2:52 PM Yes ticks the 2:40 PM water slot.
+    const markSlot = async (key, fallbackInterval) => {
+      const slotsKey = `health.slots.${date}`;
+      const readJson = (name, fallback) => {
+        try {
+          const raw = typeof repo.setting === 'function' ? repo.setting(name, '') : '';
+          return raw ? JSON.parse(raw) : fallback;
+        } catch (_) {
+          return fallback;
+        }
+      };
+
+      const slots = readJson(slotsKey, {});
+      const windows = readJson('health.windows', {});
+      const win = windows[key] || {};
+      const start = Number.isFinite(Number(win.start)) ? Number(win.start) : 9;
+      const interval = Math.max(5, Number(win.interval) || fallbackInterval);
+
+      const clock = new Date();
+      const minutes = clock.getHours() * 60 + clock.getMinutes();
+      const index = Math.max(1, Math.floor((minutes - start * 60) / interval) + 1);
+
+      const set = new Set(Array.isArray(slots[key]) ? slots[key] : []);
+      set.add(index);
+      slots[key] = [...set].sort((a, b) => a - b);
+
+      if (typeof repo.setSetting === 'function') {
+        repo.setSetting(slotsKey, JSON.stringify(slots));
+      }
+      await repo.saveHealth(date, { [key]: slots[key].length });
+    };
+
+    if (type === 'water') await markSlot('water', 20);
+    else if (type === 'break') await markSlot('break_count', 60);
   } catch (_) {
     // Older build without the pending action.
   }

@@ -119,18 +119,10 @@ function alarmPreview() {
   return `
     <div class="alarm-mock">
       <div class="alarm-clock">09:00</div>
-      <div class="alarm-card">
+      <div class="alarm-card animation-card">
         <strong class="alarm-title">Water</strong>
-        ${staticStickMan('water')}
-        <span class="muted">Event time · 9:00 AM</span>
-        <span class="muted">Drink water.</span>
-        <div class="alarm-actions">
-          <span class="alarm-btn primary">Remind me later</span>
-          <span class="alarm-btn">Dismiss</span>
-        </div>
-        <div class="alarm-snooze">
-          <span>5 min</span><span>10 min</span><span>15 min</span><span>30 min</span><span>Pick a time</span>
-        </div>
+        <div class="anim-frame">${staticStickMan('water')}</div>
+        <span class="muted">Drinking animation</span>
       </div>
     </div>`;
 }
