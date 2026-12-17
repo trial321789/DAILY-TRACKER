@@ -561,16 +561,19 @@ test('an available update renders a popup with update and later actions', () => 
   assert.doesNotMatch(html, /github/i);
 });
 
-test('the notification style page shows the static stick man preview', () => {
+test('the notification style page shows both previews', () => {
   const { repo } = demo();
   const route = { tab: 'routine', date: '2026-12-10' };
   const view = buildRouteView(repo, route);
 
-  const panel = renderApp(view, route, { page: 'notifications/style' });
-  assert.match(panel, /notif-preview panel/);
-  assert.match(panel, /anim-static/);
-  assert.doesNotMatch(panel, /anim-drink|anim-walk/);
-  assert.match(panel, /data-action="test-notification"/);
+  const popup = renderApp(view, route, { page: 'notifications/style' });
+  assert.match(popup, /notif-preview panel/);
+  assert.match(popup, /alarm-btn primary/);
+  assert.doesNotMatch(popup, /anim-static/);
+
+  const animation = renderApp(view, route, { page: 'notifications/style', notifType: 'animation' });
+  assert.match(animation, /alarm-mock/);
+  assert.match(animation, /anim-static/);
 });
 
 test('the app never names the source host', () => {
