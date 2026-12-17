@@ -198,6 +198,13 @@ public class AlarmActivity extends Activity {
         startRinging();
     }
 
+    @Override
+    protected void onNewIntent(Intent intent) {
+        super.onNewIntent(intent);
+        setIntent(intent);
+        recreate();
+    }
+
     private void startRinging() {
         if (!gentle) {
             try {
