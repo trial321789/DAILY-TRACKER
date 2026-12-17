@@ -207,6 +207,17 @@ async function bootNative() {
   });
   const repo = createMemoryRepository(tables, { onChange: persistence.onChange });
 
+  // Housekeeping: per-day health slot rows older than 90 days are dead weight.
+  const cutoffDate = new Date();
+  cutoffDate.setDate(cutoffDate.getDate() - 90);
+  const cutoff = `--`;
+  const settingsBefore = (tables.settings || []).length;
+  tables.settings = (tables.settings || []).filter((row) => {
+    const match = /^health\\.slots\\.(\\d{4}-\\d{2}-\\d{2})$/.exec(String(row.key || ''));
+    return !match || match[1] >= cutoff;
+  });
+  if (tables.settings.length !== settingsBefore) persistence.onChange('settings');
+
   if (firstLaunch) await persistence.flushAll();
   await mergeQuickNotes(repo);
   await applyPendingAlarmAction(repo);
