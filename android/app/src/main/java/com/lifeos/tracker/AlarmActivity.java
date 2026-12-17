@@ -149,37 +149,50 @@ public class AlarmActivity extends Activity {
 
         layout.addView(card);
 
-        // 2x2 actions, themed like the app: Yes / No, then later / dismiss.
+        // Row 1: Yes / No. Row 2: Dismiss. Row 3: "Remind me later"
+        // as text. Row 4: 5 / 10 / 15 minutes + the clock picker.
         LinearLayout row1 = new LinearLayout(this);
         row1.setOrientation(LinearLayout.HORIZONTAL);
-        LinearLayout row2 = new LinearLayout(this);
-        row2.setOrientation(LinearLayout.HORIZONTAL);
 
         Button yes = themedButton("Yes", true);
         Button no = themedButton("No", false);
-        Button later = themedButton("Remind me later", false);
-        Button dismiss = themedButton("Dismiss", false);
-
         yes.setOnClickListener((view) -> { completeAction("yes"); finish(); });
         no.setOnClickListener((view) -> { completeAction("no"); finish(); });
-        later.setOnClickListener((view) -> pickSnooze());
-        dismiss.setOnClickListener((view) -> finish());
-
-        LinearLayout.LayoutParams half = new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f);
-        half.setMargins((int) (4 * density), pad / 2, (int) (4 * density), 0);
-        row1.addView(yes, half);
-        LinearLayout.LayoutParams half2 = new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f);
-        half2.setMargins((int) (4 * density), pad / 2, (int) (4 * density), 0);
-        row1.addView(no, half2);
-        LinearLayout.LayoutParams half3 = new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f);
-        half3.setMargins((int) (4 * density), pad / 2, (int) (4 * density), 0);
-        row2.addView(later, half3);
-        LinearLayout.LayoutParams half4 = new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f);
-        half4.setMargins((int) (4 * density), pad / 2, (int) (4 * density), 0);
-        row2.addView(dismiss, half4);
-
+        row1.addView(yes, halfParams(density, pad));
+        row1.addView(no, halfParams(density, pad));
         layout.addView(row1);
-        layout.addView(row2);
+
+        Button dismiss = themedButton("Dismiss", false);
+        dismiss.setOnClickListener((view) -> finish());
+        LinearLayout.LayoutParams dismissParams = new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT);
+        dismissParams.topMargin = pad / 2;
+        layout.addView(dismiss, dismissParams);
+
+        TextView laterLabel = new TextView(this);
+        laterLabel.setText("Remind me later");
+        laterLabel.setTextSize(14);
+        laterLabel.setGravity(Gravity.CENTER);
+        laterLabel.setTextColor(Color.parseColor("#94a3b8"));
+        LinearLayout.LayoutParams labelParams = new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT);
+        labelParams.topMargin = pad;
+        layout.addView(laterLabel, labelParams);
+
+        LinearLayout row4 = new LinearLayout(this);
+        row4.setOrientation(LinearLayout.HORIZONTAL);
+        int[] options = { 5, 10, 15 };
+        for (int minutes : options) {
+            Button option = themedButton(minutes + " min", false);
+            option.setOnClickListener((view) -> { snooze(minutes); finish(); });
+            row4.addView(option, halfParams(density, pad));
+        }
+        Button pick = themedButton("Pick a time", false);
+        pick.setOnClickListener((view) -> pickSnoozeTime());
+        row4.addView(pick, halfParams(density, pad));
+        layout.addView(row4);
 
         setContentView(layout);
         startRinging();
@@ -223,6 +236,13 @@ public class AlarmActivity extends Activity {
                 }
             }
         }
+    }
+
+    private LinearLayout.LayoutParams halfParams(float density, int pad) {
+        LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(
+                0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f);
+        params.setMargins((int) (3 * density), pad / 2, (int) (3 * density), 0);
+        return params;
     }
 
     /** A button in the app palette instead of the default Android look. */

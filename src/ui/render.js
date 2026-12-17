@@ -388,13 +388,11 @@ export function renderPage(page, ui = {}) {
             <button class="style-chip ${ui.notifType === 'animation' ? 'active' : ''}" data-action="notif-type" data-type="animation">Animation</button>
           </div>
           ${pageRow({ page: 'notifications/style', icon: ICONS.clock, label: 'Preview', value: ui.notifType === 'animation' ? 'Animation' : 'Popup' })}
-        </div>
-        <div class="page-box">
-          <h3 class="setting-head">Test</h3>
           <div class="test-actions">
             <button class="drawer-btn" data-action="test-notification">Test popup</button>
             <button class="drawer-btn" data-action="test-alarm">Test animation</button>
           </div>
+        </div>
         </div>`;
     }
 
