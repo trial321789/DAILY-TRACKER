@@ -22,9 +22,9 @@ import { fileURLToPath } from 'node:url';
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 export const ROOT = path.resolve(HERE, '..');
 
-const FRONTEND_FILE = 'index.html';
-const BACKEND_FILE = 'Code.js';
-const CLASP_IGNORE_FILE = '.claspignore';
+const FRONTEND_FILE = 'legacy/index.html';
+const BACKEND_FILE = 'legacy/Code.js';
+const CLASP_IGNORE_FILE = 'legacy/.claspignore';
 
 /**
  * Actions that are allowed to exist on only one side. Keep this list
@@ -146,7 +146,7 @@ export function analyze() {
 
   // Informational deployment facts.
   try {
-    const cfg = JSON.parse(read('appsscript.json'));
+    const cfg = JSON.parse(read('legacy/appsscript.json'));
     info.push(`Spreadsheet timezone: ${cfg.timeZone || 'unset'}`);
     if (cfg.webapp && cfg.webapp.access === 'ANYONE_ANONYMOUS') {
       warnings.push('Apps Script web app is public/anonymous. Expected for the personal app, never for the product.');

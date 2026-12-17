@@ -31,7 +31,7 @@ import { performance } from 'node:perf_hooks';
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.resolve(HERE, '..');
 
-const FILES = ['index.html', 'Code.js', 'appsscript.json', '.claspignore'];
+const FILES = ['legacy/index.html', 'legacy/Code.js', 'legacy/appsscript.json', 'legacy/.claspignore'];
 
 function read(name) {
   const full = path.join(ROOT, name);
@@ -129,8 +129,8 @@ async function datetimeThroughput() {
 }
 
 export async function collect() {
-  const html = read('index.html');
-  const code = read('Code.js');
+  const html = read('legacy/index.html');
+  const code = read('legacy/Code.js');
 
   return {
     generatedAt: new Date().toISOString(),

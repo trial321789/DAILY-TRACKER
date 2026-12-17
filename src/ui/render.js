@@ -384,6 +384,7 @@ export function renderPage(page, ui = {}) {
             <button class="drawer-btn" data-action="test-notification">Test popup</button>
             <button class="drawer-btn" data-action="test-alarm">Test animation</button>
           </div>
+          <p class="muted">Android limits how many alarms an app can hold, so reminders ring at most once an hour even if the Health interval is shorter.</p>
         </div>
         </div>`;
     }
@@ -424,6 +425,7 @@ export function renderPage(page, ui = {}) {
           <button class="drawer-btn" data-action="backup-share">Share backup (mail / Drive)</button>
           <button class="drawer-btn" data-action="backup-restore">Restore backup</button>
           <p class="muted">A backup is saved to Downloads whenever the app closes. Share it to your mail or Drive to keep a cloud copy; after a reinstall, restore it here.</p>
+          <p class="muted">Backups are not encrypted - keep the file private.</p>
         </div>`;
     }
   }
@@ -646,6 +648,7 @@ export function renderWorkout(view) {
             <input name="steps_total" type="number" readonly value="${Number(steps.total) || 0}">
           </label>
         </div>
+        <p class="muted small-note">Phone steps count only while this app is open - the sensor stops when it is closed. It works offline (no internet needed).</p>
         ${activity}
       </form>
     </section>
