@@ -1,6 +1,6 @@
 {
-    "versionCode":  67,
-    "versionName":  "2.56",
+    "versionCode":  68,
+    "versionName":  "2.57",
     "apkUrl":  "https://github.com/trial321789/DAILY-TRACKER/releases/latest/download/lifeos.apk",
-    "notes":  "The signing key is no longer committed (keystore + keystore.properties stay local); added JVM and instrumented smoke tests for the alarm and widget; render.js is split into drawer/components/screens modules. No UI changes."
+    "notes":  "Hardening: optional AES-GCM password encryption for saved/shared backups; the Work screen events moved to their own controller module; one shared contract fixture keeps the JS and native note-id logic in sync; docs/DISTRIBUTION.md covers signing, Play and Google OAuth."
 }

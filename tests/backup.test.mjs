@@ -1,7 +1,14 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 
-import { buildBackup, parseBackup, BACKUP_APP } from '../src/backup.js';
+import {
+  buildBackup,
+  parseBackup,
+  encryptBackup,
+  decryptBackup,
+  isEncryptedBackup,
+  BACKUP_APP
+} from '../src/backup.js';
 
 test('a backup round-trips every table', () => {
   const tables = {
@@ -25,4 +32,36 @@ test('a backup round-trips every table', () => {
 test('bad backups are rejected with readable errors', () => {
   assert.throws(() => parseBackup('nope'), /not valid JSON/);
   assert.throws(() => parseBackup('{"a":1}'), /not a Daily Tracker backup/);
+});
+
+test('an encrypted backup round-trips with the right password', async () => {
+  const tables = { tasks: [{ id: 't1', area: 'Wake up' }], settings: [] };
+  const plain = buildBackup(tables, '2026-12-16T00:00:00.000Z');
+
+  const envelope = await encryptBackup(plain, 'my secret pass');
+  assert.equal(isEncryptedBackup(envelope), true);
+  assert.equal(isEncryptedBackup(plain), false);
+
+  const parsedEnvelope = JSON.parse(envelope);
+  assert.equal(parsedEnvelope.encrypted, true);
+  assert.equal(parsedEnvelope.algorithm, 'AES-GCM');
+  assert.ok(!envelope.includes('Wake up'), 'the content is not readable');
+
+  const decrypted = await decryptBackup(envelope, 'my secret pass');
+  const restored = parseBackup(decrypted);
+  assert.deepEqual(restored.tables.tasks, [{ id: 't1', area: 'Wake up' }]);
+});
+
+test('the wrong password is rejected', async () => {
+  const envelope = await encryptBackup(buildBackup({ tasks: [] }), 'correct pass');
+  await assert.rejects(() => decryptBackup(envelope, 'wrong pass'), /Wrong password/);
+});
+
+test('plain backups pass through decrypt unchanged', async () => {
+  const plain = buildBackup({ tasks: [] });
+  assert.equal(await decryptBackup(plain, ''), plain);
+});
+
+test('short passwords are rejected', async () => {
+  await assert.rejects(() => encryptBackup('{}', 'abc'), /at least 4 characters/);
 });

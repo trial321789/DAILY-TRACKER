@@ -76,7 +76,7 @@ public final class NoteStore {
             }
 
             ContentValues values = new ContentValues();
-            values.put("id", "nt_" + date + "_" + category + "_" + position);
+            values.put("id", noteId(date, category, position));
             values.put("date", date);
             values.put("category", category);
             values.put("position", position);
@@ -193,6 +193,14 @@ public final class NoteStore {
     }
 
     /* ── helpers ──────────────────────────────────────────────── */
+
+    /**
+     * Note id, the same format as noteItemId() in src/data/ids.js.
+     * Both sides are tested against src/test/resources/shared-contract.txt.
+     */
+    static String noteId(String date, String category, int position) {
+        return "nt_" + date + "_" + category + "_" + position;
+    }
 
     /**
      * PRAGMA via rawQuery: execSQL rejects statements that return rows,
