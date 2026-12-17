@@ -103,17 +103,13 @@ function notificationPreview(type = 'popup') {
       </div>
       <div class="notif-preview-row">
         <div class="notif-preview-text">
-          <strong>💧 Water</strong>
+          <strong>Water</strong>
           <span class="muted">9:00 AM · Drink water.</span>
         </div>
-        ${staticStickMan('water')}
       </div>
-      <div class="notif-preview-row">
-        <div class="notif-preview-text">
-          <strong>🧘 Break</strong>
-          <span class="muted">10:00 AM · Take a 5 minute break.</span>
-        </div>
-        ${staticStickMan('break')}
+      <div class="notif-preview-actions">
+        <span class="alarm-btn primary">Yes</span>
+        <span class="alarm-btn">No</span>
       </div>
     </div>`;
 }
@@ -361,6 +357,8 @@ export function renderPage(page, ui = {}) {
             </div>
           </details>
 
+        </div>
+        <div class="page-box">
           <h3 class="setting-head">Current permissions</h3>
           ${ui.permissions
             ? `<div class="perm-list">
@@ -382,12 +380,16 @@ export function renderPage(page, ui = {}) {
                </div>`
             : '<button class="drawer-btn" data-action="permission-check">Check permissions</button>'}
 
+        </div>
+        <div class="page-box">
           <h3 class="setting-head">Notification type</h3>
           <div class="style-chips">
             <button class="style-chip ${ui.notifType === 'animation' ? '' : 'active'}" data-action="notif-type" data-type="popup">Popup</button>
             <button class="style-chip ${ui.notifType === 'animation' ? 'active' : ''}" data-action="notif-type" data-type="animation">Animation</button>
           </div>
           ${pageRow({ page: 'notifications/style', icon: ICONS.clock, label: 'Preview', value: ui.notifType === 'animation' ? 'Animation' : 'Popup' })}
+        </div>
+        <div class="page-box">
           <h3 class="setting-head">Test</h3>
           <div class="test-actions">
             <button class="drawer-btn" data-action="test-notification">Test popup</button>
@@ -402,8 +404,6 @@ export function renderPage(page, ui = {}) {
         <div class="page-box">
           <p class="muted">Water and break reminders open the full-screen popup with a stick man and a single notification tone.</p>
           ${ui.notifType === 'animation' ? alarmPreview() : notificationPreview()}
-          <button class="drawer-btn" data-action="test-notification">Test popup</button>
-          <button class="drawer-btn" data-action="test-alarm">Test animation</button>
         </div>`;
     }
   }
