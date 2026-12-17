@@ -1,0 +1,8 @@
+# Shared web <-> native contract.
+# One line per case: date|category|position|expected note id
+# Read by tests/shared-contract.test.mjs (JS) and
+# android/app/src/test/java/com/lifeos/tracker/SharedContractTest.java.
+2026-12-16|positive|0|nt_2026-12-16_positive_0
+2026-12-16|office|12|nt_2026-12-16_office_12
+2026-01-05|improve|3|nt_2026-01-05_improve_3
+2026-12-31|learned|99|nt_2026-12-31_learned_99

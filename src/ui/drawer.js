@@ -338,11 +338,14 @@ export function renderPage(page, ui = {}) {
       return `
         ${pageHead('Backup')}
         <div class="page-box">
+          <label class="field">Password (optional)
+            <input id="backup-password" type="password" placeholder="Encrypts the file" autocomplete="off">
+          </label>
           <button class="drawer-btn" data-action="backup-save">Save backup now</button>
           <button class="drawer-btn" data-action="backup-share">Share backup (mail / Drive)</button>
           <button class="drawer-btn" data-action="backup-restore">Restore backup</button>
           <p class="muted">A backup is saved to Downloads whenever the app closes. Share it to your mail or Drive to keep a cloud copy; after a reinstall, restore it here.</p>
-          <p class="muted">Backups are not encrypted - keep the file private.</p>
+          <p class="muted">With a password, the saved/shared file is encrypted (AES-GCM). The automatic backup is not encrypted - keep it private.</p>
         </div>`;
     }
   }

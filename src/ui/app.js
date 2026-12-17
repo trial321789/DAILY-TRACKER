@@ -19,6 +19,8 @@
 import { createStore } from './store.js';
 import { parseRoute, toHash, sameRoute } from './router.js';
 import { buildRouteView, buildRoutineView, buildWorkView } from './view-model.js';
+import { registerWorkActions } from './work-actions.js';
+import { settingJSON } from './action-utils.js';
 import { renderApp, renderOnboarding } from './render.js';
 import { importBundle } from '../data/importers.js';
 import { createMemoryRepository } from '../data/memory-repository.js';
@@ -35,7 +37,7 @@ import { stepsAvailable, startSteps, readSteps, resetSteps } from '../steps.js';
 import { buildWorkMonthCsv, parseWorkCsv } from '../domain/work-csv.js';
 import { buildWorkReportCsv, buildWorkReportPdf } from '../domain/work-report.js';
 import { saveTextFile } from '../files.js';
-import { buildBackup, parseBackup, BACKUP_FILE } from '../backup.js';
+import { buildBackup, parseBackup, encryptBackup, decryptBackup, isEncryptedBackup, BACKUP_FILE } from '../backup.js';
 import { normalizeProfile } from '../profile.js';
 import { signInWithGoogle, isGoogleAuthAvailable } from '../google-auth.js';
 import { uploadBackup, downloadBackup } from '../cloud.js';
@@ -110,6 +112,12 @@ function showError(error) {
   if (!errorBox) return;
   errorBox.textContent = `⚠ ${error.message || error}`;
   errorBox.hidden = false;
+}
+
+/** Password typed on the Backup page ('' when not set). */
+function backupPassword() {
+  const input = root.querySelector('#backup-password');
+  return input ? String(input.value || '') : '';
 }
 
 function clearError() {
@@ -694,12 +702,12 @@ root.addEventListener('click', async (event) => {
   if (action === 'backup-save') {
     (async () => {
       try {
-        const result = await saveTextFile(
-          BACKUP_FILE,
-          buildBackup(store.get().tables),
-          'application/json'
-        );
-        window.alert(`Backup saved to ${result.path || 'Downloads'}`);
+        let content = buildBackup(store.get().tables);
+        const password = backupPassword();
+        if (password) content = await encryptBackup(content, password);
+
+        const result = await saveTextFile(BACKUP_FILE, content, 'application/json');
+        window.alert(`Backup saved to ${result.path || 'Downloads'}${password ? ' (encrypted)' : ''}`);
       } catch (error) {
         showError(error);
       }
@@ -710,11 +718,15 @@ root.addEventListener('click', async (event) => {
   if (action === 'backup-share') {
     (async () => {
       try {
+        let content = buildBackup(store.get().tables);
+        const password = backupPassword();
+        if (password) content = await encryptBackup(content, password);
+
         const { registerPlugin } = await import('@capacitor/core');
         const Files = registerPlugin('Files');
         await Files.shareText({
           name: BACKUP_FILE,
-          content: buildBackup(store.get().tables),
+          content,
           mime: 'application/json'
         });
       } catch (error) {
@@ -730,7 +742,15 @@ root.addEventListener('click', async (event) => {
         const { registerPlugin } = await import('@capacitor/core');
         const Files = registerPlugin('Files');
         const picked = await Files.pickText();
-        const { tables: restored, savedAt } = parseBackup(picked.text);
+
+        let text = picked.text;
+        if (isEncryptedBackup(text)) {
+          const password = window.prompt('This backup is encrypted. Enter its password:');
+          if (password === null) return;
+          text = await decryptBackup(text, password);
+        }
+
+        const { tables: restored, savedAt } = parseBackup(text);
 
         if (!window.confirm(`Restore the backup from ${savedAt || 'this file'}? Current data will be replaced.`)) {
           return;
@@ -810,110 +830,6 @@ root.addEventListener('click', async (event) => {
         showError(error);
       }
     })();
-    return;
-  }
-
-  if (action === 'plan-template') {
-    const monthInput = root.querySelector('#plan-month');
-    const month = (monthInput && monthInput.value) || String(store.get().route.date || '').slice(0, 7);
-    const csv = buildWorkMonthCsv(month);
-    if (!csv) {
-      showError(new Error('Pick a month first'));
-      return;
-    }
-
-    (async () => {
-      try {
-        const result = await saveTextFile(`work-plan-${month}.csv`, csv);
-        setNotice(`Template saved to ${result.path || month}`);
-      } catch (error) {
-        showError(error);
-      }
-    })();
-    return;
-  }
-
-  if (action === 'work-report-download') {
-    const format = target.dataset.format === 'pdf' ? 'pdf' : 'csv';
-
-    (async () => {
-      const { repo, route } = store.get();
-      const work = buildWorkView(repo, route.date);
-      if (!work.monthToDate.days.length) {
-        showError(new Error('No work days this month'));
-        return;
-      }
-
-      try {
-        const content = format === 'pdf'
-          ? buildWorkReportPdf(work.month, work.monthToDate.days)
-          : buildWorkReportCsv(work.month, work.monthToDate.days);
-        const mime = format === 'pdf' ? 'application/pdf' : 'text/csv';
-        const result = await saveTextFile(`work-report-${work.month}.${format}`, content, mime);
-        setNotice(`Report saved to ${result.path || work.month}`);
-      } catch (error) {
-        showError(error);
-      }
-    })();
-    return;
-  }
-
-  if (action === 'work-report-edit') {
-    const oldName = target.dataset.name || '';
-    const answer = window.prompt('Report name', oldName);
-    if (answer === null) return;
-    const name = answer.trim();
-    if (!name || name === oldName) return;
-
-    (async () => {
-      const { repo } = store.get();
-      const reports = currentReports(repo).map((item) => (item === oldName ? name : item));
-      repo.setSetting('work.reports', JSON.stringify(reports));
-
-      const hidden = healthSetting(repo, 'work.reports.hidden', [])
-        .map((item) => (item === oldName ? name : item));
-      repo.setSetting('work.reports.hidden', JSON.stringify(hidden));
-
-      // Rename it in every work day so history follows.
-      for (const day of repo.workDays()) {
-        const patch = {};
-        if (day.planned_report === oldName) patch.planned_report = name;
-        if (day.actual_report === oldName) patch.actual_report = name;
-        if (Object.keys(patch).length) await repo.saveWorkDay(day.date, patch);
-      }
-
-      store.set({ revision: store.get().revision + 1 });
-    })();
-    return;
-  }
-
-  if (action === 'work-report-delete') {
-    if (!window.confirm(`Hide the report "${target.dataset.name}"?`)) return;
-    const { repo } = store.get();
-    const hidden = healthSetting(repo, 'work.reports.hidden', []);
-    if (!hidden.includes(target.dataset.name)) hidden.push(target.dataset.name);
-    repo.setSetting('work.reports.hidden', JSON.stringify(hidden));
-    store.set({ revision: store.get().revision + 1 });
-    return;
-  }
-
-  if (action === 'work-report-restore') {
-    const { repo } = store.get();
-    const hidden = healthSetting(repo, 'work.reports.hidden', [])
-      .filter((item) => item !== target.dataset.name);
-    repo.setSetting('work.reports.hidden', JSON.stringify(hidden));
-    store.set({ revision: store.get().revision + 1 });
-    return;
-  }
-
-  if (action === 'work-view') {
-    store.set({ workView: target.dataset.view || 'today' });
-    return;
-  }
-
-  if (action === 'work-edit') {
-    navigate({ date: target.dataset.date });
-    store.set({ workView: 'edit' });
     return;
   }
 
@@ -1205,7 +1121,7 @@ root.addEventListener('click', async (event) => {
 
     const { repo } = store.get();
     if (target.dataset.custom === '1') {
-      const custom = healthSetting(repo, 'health.custom', []);
+      const custom = settingJSON(repo, 'health.custom', []);
       if (typeof repo.setSetting === 'function') {
         // Items saved without an id are keyed by their index ("custom-3").
         repo.setSetting(
@@ -1216,7 +1132,7 @@ root.addEventListener('click', async (event) => {
         );
       }
     } else {
-      const hidden = healthSetting(repo, 'health.hidden', []);
+      const hidden = settingJSON(repo, 'health.hidden', []);
       if (!hidden.includes(key)) hidden.push(key);
       if (typeof repo.setSetting === 'function') {
         repo.setSetting('health.hidden', JSON.stringify(hidden));
@@ -1228,7 +1144,7 @@ root.addEventListener('click', async (event) => {
 
   if (action === 'health-restore') {
     const { repo } = store.get();
-    const hidden = healthSetting(repo, 'health.hidden', []).filter(
+    const hidden = settingJSON(repo, 'health.hidden', []).filter(
       (item) => item !== target.dataset.key
     );
     if (typeof repo.setSetting === 'function') {
@@ -1241,7 +1157,7 @@ root.addEventListener('click', async (event) => {
   if (action === 'health-custom-delete') {
     if (!window.confirm('Delete this section?')) return;
     const { repo } = store.get();
-    const custom = healthSetting(repo, 'health.custom', []);
+    const custom = settingJSON(repo, 'health.custom', []);
     if (typeof repo.setSetting === 'function') {
       repo.setSetting(
         'health.custom',
@@ -1391,26 +1307,6 @@ function clearHealthDragPaint() {
   }
 }
 
-function healthSetting(repo, key, fallback) {
-  try {
-    const raw = typeof repo.setting === 'function' ? repo.setting(key, '') : '';
-    return raw ? JSON.parse(raw) : fallback;
-  } catch (_) {
-    return fallback;
-  }
-}
-
-/** Report names: the managed list, or whatever the work days already use. */
-function currentReports(repo) {
-  const stored = healthSetting(repo, 'work.reports', null);
-  if (Array.isArray(stored)) return stored.slice();
-  return [...new Set(
-    (typeof repo.workDays === 'function' ? repo.workDays() : [])
-      .flatMap((row) => [row.planned_report, row.actual_report])
-      .filter(Boolean)
-  )];
-}
-
 async function applyHealthRange(anchorButton, from, to) {
   if (!anchorButton) return;
 
@@ -1557,13 +1453,13 @@ root.addEventListener('submit', async (event) => {
     };
 
     if (form.dataset.form === 'health-window-save') {
-      const windows = healthSetting(repo, 'health.windows', {});
+      const windows = settingJSON(repo, 'health.windows', {});
       windows[key] = window;
       if (typeof repo.setSetting === 'function') {
         repo.setSetting('health.windows', JSON.stringify(windows));
       }
     } else {
-      const custom = healthSetting(repo, 'health.custom', []).map((item, index) =>
+      const custom = settingJSON(repo, 'health.custom', []).map((item, index) =>
         // Items saved without an id are keyed by their index ("custom-3").
         String(item.id || `custom-${index}`) === String(key)
           ? {
@@ -1587,7 +1483,7 @@ root.addEventListener('submit', async (event) => {
 
   if (form.dataset.form === 'health-count-save') {
     const data = new FormData(form);
-    const counts = healthSetting(repo, 'health.counts', {});
+    const counts = settingJSON(repo, 'health.counts', {});
     counts[form.dataset.key] = Math.max(1, Number(data.get('count')) || 1);
     if (typeof repo.setSetting === 'function') {
       repo.setSetting('health.counts', JSON.stringify(counts));
@@ -1601,7 +1497,7 @@ root.addEventListener('submit', async (event) => {
     const title = String(data.get('title') || '').trim();
     if (!title) return;
 
-    const custom = healthSetting(repo, 'health.custom', []);
+    const custom = settingJSON(repo, 'health.custom', []);
     const icons = ['leaf', 'smile', 'droplet', 'walk', 'clock', 'health', 'workout', 'food', 'notes', 'transform'];
     custom.push({
       id: `custom-${Date.now().toString(36)}`,
@@ -1908,57 +1804,6 @@ root.addEventListener('submit', async (event) => {
     return;
   }
 
-  if (form.dataset.form === 'work-save') {
-    const data = new FormData(form);
-    const date = form.dataset.date || route.date;
-    if (!confirmPastDate(date)) return;
-    const values = {};
-    for (const key of [
-      'planned_report', 'planned_occurrence',
-      'actual_report', 'actual_occurrence',
-      'additional_report', 'notes'
-    ]) {
-      // The Today form no longer has the planned fields; keep the stored ones.
-      if (data.has(key)) values[key] = String(data.get(key) || '').trim();
-    }
-    // skipped: 1 = skipped, 2 = leave (one sheet flag, two tick boxes).
-    values.skipped = data.get('leave') ? 2 : data.get('skipped') ? 1 : 0;
-
-    // The actual occurrence counts itself: one per comma/plus separated
-    // report, otherwise it follows the plan.
-    if (values.actual_report !== undefined) {
-      if (!values.actual_report) {
-        values.actual_occurrence = '';
-      } else if (!values.actual_occurrence) {
-        const parts = values.actual_report
-          .split(/[,+/]/)
-          .map((part) => part.trim())
-          .filter(Boolean);
-        const stored = typeof repo.workDay === 'function' ? repo.workDay(date) : null;
-        const planned = values.planned_occurrence || (stored && stored.planned_occurrence) || '';
-        values.actual_occurrence = String(parts.length > 1 ? parts.length : planned || '1');
-      }
-    }
-
-    // Planning over a day that already has recorded work asks twice.
-    if (form.dataset.plan) {
-      const existing = typeof repo.workDay === 'function' ? repo.workDay(date) : null;
-      if (existing && (existing.actual_report || existing.notes)) {
-        if (!window.confirm('This day already has actual work or notes. Overwrite?')) return;
-        if (!window.confirm('Really overwrite the recorded actual work and notes?')) return;
-      }
-    }
-
-    try {
-      clearError();
-      await repo.saveWorkDay(date, values);
-      store.set({ revision: store.get().revision + 1 });
-    } catch (error) {
-      showError(error);
-    }
-    return;
-  }
-
   if (form.dataset.form === 'task-save') {
     const data = new FormData(form);
     const area = String(data.get('area') || '').trim();
@@ -2027,66 +1872,6 @@ root.addEventListener('input', (event) => {
 
 root.addEventListener('change', async (event) => {
   const target = event.target;
-
-  if (target.dataset.action === 'plan-upload' && target.files && target.files[0]) {
-    const file = target.files[0];
-    try {
-      const rows = parseWorkCsv(await file.text());
-      if (!rows.length) {
-        showError(new Error('No filled rows found in that file'));
-        return;
-      }
-      if (!window.confirm(`Import ${rows.length} rows into your work plan?`)) {
-        target.value = '';
-        return;
-      }
-
-      const { repo } = store.get();
-      for (const row of rows) {
-        const { date, ...values } = row;
-        await repo.saveWorkDay(date, values);
-      }
-
-      target.value = '';
-      store.set({ revision: store.get().revision + 1 });
-      setNotice(`${rows.length} rows imported`);
-    } catch (error) {
-      showError(error);
-    }
-    return;
-  }
-
-  // Inline work-table edits save when the field loses focus, Excel style.
-  if (target.dataset && target.dataset.field) {
-    const row = target.closest('tr[data-date]');
-    if (!row) return;
-
-    const values = {};
-    for (const input of row.querySelectorAll('[data-field]')) {
-      values[input.dataset.field] = String(input.value || '').trim();
-    }
-
-    const { repo } = store.get();
-    try {
-      clearError();
-      await repo.saveWorkDay(row.dataset.date, values);
-
-      // Patch the status cell instead of re-rendering (keeps focus).
-      const badge = row.querySelector('.work-status');
-      if (badge) {
-        const status = values.actual_report
-          ? 'reported'
-          : row.dataset.date > todayISO()
-            ? 'upcoming'
-            : 'pending';
-        badge.className = `work-status work-status-${status}`;
-        badge.textContent = status;
-      }
-    } catch (error) {
-      showError(error);
-    }
-    return;
-  }
 
   if (target.dataset.action === 'voice-language') {
     store.set({ voiceLanguage: target.value });
@@ -2252,6 +2037,16 @@ document.addEventListener('visibilitychange', () => {
   if (cloud && cloud.accessToken) {
     uploadBackup(cloud.accessToken, content).catch(() => {});
   }
+});
+
+registerWorkActions({
+  root,
+  store,
+  showError,
+  clearError,
+  setNotice,
+  navigate,
+  confirmPastDate
 });
 
 boot().catch((error) => {
