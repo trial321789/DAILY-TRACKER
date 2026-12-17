@@ -7,8 +7,8 @@ android {
         applicationId "com.lifeos.tracker"
         minSdkVersion rootProject.ext.minSdkVersion
         targetSdkVersion rootProject.ext.targetSdkVersion
-        versionCode 66
-        versionName "2.55"
+        versionCode 67
+        versionName "2.56"
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
         aaptOptions {
              // Files and dirs to omit from the packaged assets dir, modified to accommodate modern web apps.
@@ -16,18 +16,29 @@ android {
             ignoreAssetsPattern = '!.svn:!.git:!.ds_store:!*.scc:.*:!CVS:!thumbs.db:!picasa.ini:!*~'
         }
     }
-    // One project keystore for every machine: installs always line up.
+    // The signing key is never committed. Keep the keystore in android/app/
+    // and its passwords in android/keystore.properties (both git-ignored);
+    // without them the build falls back to the machine's debug key.
+    def keystorePropertiesFile = rootProject.file('keystore.properties')
+    def keystoreProperties = new Properties()
+    if (keystorePropertiesFile.exists()) {
+        keystoreProperties.load(new FileInputStream(keystorePropertiesFile))
+    }
+    def hasSigningKey = keystoreProperties['storeFile'] != null
+
     signingConfigs {
-        debug {
-            storeFile file('daily-tracker.keystore')
-            storePassword 'DailyTracker2026'
-            keyAlias 'daily-tracker'
-            keyPassword 'DailyTracker2026'
+        if (hasSigningKey) {
+            debug {
+                storeFile file(keystoreProperties['storeFile'])
+                storePassword keystoreProperties['storePassword']
+                keyAlias keystoreProperties['keyAlias']
+                keyPassword keystoreProperties['keyPassword']
+            }
         }
     }
     buildTypes {
         release {
-            signingConfig signingConfigs.debug
+            if (hasSigningKey) signingConfig signingConfigs.debug
             minifyEnabled false
             proguardFiles getDefaultProguardFile('proguard-android.txt'), 'proguard-rules.pro'
         }
@@ -62,6 +73,7 @@ try {
 } catch(Exception e) {
     logger.info("google-services.json not found, google-services plugin not applied. Push Notifications won't work")
 }
+
 
 
 

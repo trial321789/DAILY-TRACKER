@@ -1,6 +1,6 @@
 {
-    "versionCode":  66,
-    "versionName":  "2.55",
+    "versionCode":  67,
+    "versionName":  "2.56",
     "apkUrl":  "https://github.com/trial321789/DAILY-TRACKER/releases/latest/download/lifeos.apk",
-    "notes":  "Housekeeping: current README, the old Apps Script app moved to legacy/, and short in-app notes (steps only count while the app is open, alarms are capped hourly, backups are not encrypted)."
+    "notes":  "The signing key is no longer committed (keystore + keystore.properties stay local); added JVM and instrumented smoke tests for the alarm and widget; render.js is split into drawer/components/screens modules. No UI changes."
 }

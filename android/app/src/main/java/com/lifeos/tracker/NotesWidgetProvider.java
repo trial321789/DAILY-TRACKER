@@ -70,7 +70,7 @@ public class NotesWidgetProvider extends AppWidgetProvider {
         if (ids.length > 0) manager.notifyAppWidgetViewDataChanged(ids, android.R.id.list);
     }
 
-    private static RemoteViews buildViews(Context context) {
+    static RemoteViews buildViews(Context context) {
         RemoteViews views = new RemoteViews(context.getPackageName(), R.layout.notes_widget);
 
         int flags = PendingIntent.FLAG_UPDATE_CURRENT;

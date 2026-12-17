@@ -260,9 +260,13 @@ Publishing a new version:
    (the user does not want old releases piling up).
 6. Commit and push.
 
-The debug keystore is per machine: updates only install over builds
-signed with the same key, so keep building on the same machine (or use
-a proper release keystore before distributing to other users).
+Android only installs an update over a build signed with the same key.
+The signing key is **not in the repo**: keep `android/app/daily-tracker.keystore`
+and `android/keystore.properties` (store/key passwords, alias) on each
+machine that builds, and copy both files to a new PC. Without them the
+build falls back to that machine's debug key and installs will conflict.
+The key was committed once in the past, so treat it as known and rotate
+it (with one reinstall) before distributing widely.
 
 ## 6. Testing without a device
 
