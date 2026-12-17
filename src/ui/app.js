@@ -1085,9 +1085,12 @@ root.addEventListener('click', async (event) => {
     if (target.dataset.custom === '1') {
       const custom = healthSetting(repo, 'health.custom', []);
       if (typeof repo.setSetting === 'function') {
+        // Items saved without an id are keyed by their index ("custom-3").
         repo.setSetting(
           'health.custom',
-          JSON.stringify(custom.filter((item) => String(item.id) !== String(key)))
+          JSON.stringify(
+            custom.filter((item, index) => String(item.id || `custom-${index}`) !== String(key))
+          )
         );
       }
     } else {
@@ -1438,10 +1441,12 @@ root.addEventListener('submit', async (event) => {
         repo.setSetting('health.windows', JSON.stringify(windows));
       }
     } else {
-      const custom = healthSetting(repo, 'health.custom', []).map((item) =>
-        String(item.id) === String(key)
+      const custom = healthSetting(repo, 'health.custom', []).map((item, index) =>
+        // Items saved without an id are keyed by their index ("custom-3").
+        String(item.id || `custom-${index}`) === String(key)
           ? {
               ...item,
+              id: item.id || `custom-${index}`,
               title: String(data.get('title') || item.title || 'Custom'),
               start: window.start,
               end: window.end,
