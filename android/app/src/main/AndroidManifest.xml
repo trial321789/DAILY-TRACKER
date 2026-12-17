@@ -93,6 +93,9 @@
     <!-- Ringing alarm: vibration and showing over the lock screen. -->
     <uses-permission android:name="android.permission.VIBRATE" />
     <uses-permission android:name="android.permission.USE_FULL_SCREEN_INTENT" />
+    <!-- Lets the alarm screen open while the phone is unlocked; without
+         this declaration the "display over other apps" setting is hidden. -->
+    <uses-permission android:name="android.permission.SYSTEM_ALERT_WINDOW" />
     <uses-permission android:name="android.permission.WAKE_LOCK" />
     <!-- Voice to text. -->
     <uses-permission android:name="android.permission.RECORD_AUDIO" />

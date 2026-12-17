@@ -340,6 +340,26 @@ export function renderPage(page, ui = {}) {
             </div>
           </details>
 
+          ${ui.permissions
+            ? `<div class="perm-list">
+                 ${[
+                   ['notifications', 'Notifications', ui.permissions.notifications],
+                   ['exactAlarm', 'Alarms & reminders', ui.permissions.exactAlarm],
+                   ['fullScreen', 'Full-screen alarms', ui.permissions.fullScreen],
+                   ['overlay', 'Display over other apps', ui.permissions.overlay]
+                 ]
+                   .map(
+                     ([which, label, ok]) => `
+                   <button class="perm-row" data-action="permission-open" data-which="${which}">
+                     <span class="perm-dot ${ok ? 'on' : 'off'}"></span>
+                     <span>${label}</span>
+                     <span class="muted">${ok ? 'allowed' : 'not allowed'}</span>
+                   </button>`
+                   )
+                   .join('')}
+               </div>`
+            : '<button class="drawer-btn" data-action="permission-check">Check permissions</button>'}
+
           ${pageRow({ page: 'notifications/style', icon: ICONS.clock, label: 'Notification style', value: 'Popup' })}
           ${pageRow({ action: 'test-notification', icon: ICONS.bell, label: 'Test notification' })}
         </div>`;

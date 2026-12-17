@@ -83,6 +83,73 @@ public class AlarmPlugin extends Plugin {
         call.resolve();
     }
 
+    /** Which permissions the alarm features need, and whether they are on. */
+    @PluginMethod
+    public void permissionStatus(PluginCall call) {
+        Context context = getContext();
+        JSObject result = new JSObject();
+
+        boolean notifications = true;
+        try {
+            notifications = androidx.core.app.NotificationManagerCompat.from(context)
+                    .areNotificationsEnabled();
+        } catch (Exception ignored) { }
+        result.put("notifications", notifications);
+
+        boolean exact = true;
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+            AlarmManager alarms = (AlarmManager) context.getSystemService(Context.ALARM_SERVICE);
+            exact = alarms.canScheduleExactAlarms();
+        }
+        result.put("exactAlarm", exact);
+
+        boolean fullScreen = true;
+        if (Build.VERSION.SDK_INT >= 34) {
+            android.app.NotificationManager manager =
+                    (android.app.NotificationManager) context.getSystemService(Context.NOTIFICATION_SERVICE);
+            fullScreen = manager.canUseFullScreenIntent();
+        }
+        result.put("fullScreen", fullScreen);
+
+        boolean overlay = true;
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
+            overlay = android.provider.Settings.canDrawOverlays(context);
+        }
+        result.put("overlay", overlay);
+
+        call.resolve(result);
+    }
+
+    /** Opens the system page where one permission is granted. */
+    @PluginMethod
+    public void openPermission(PluginCall call) {
+        Context context = getContext();
+        String which = call.getString("which", "");
+        Intent intent = null;
+
+        if ("notifications".equals(which)) {
+            intent = new Intent(android.provider.Settings.ACTION_APP_NOTIFICATION_SETTINGS)
+                    .putExtra(android.provider.Settings.EXTRA_APP_PACKAGE, context.getPackageName());
+        } else if ("exactAlarm".equals(which) && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+            intent = new Intent(android.provider.Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM,
+                    android.net.Uri.parse("package:" + context.getPackageName()));
+        } else if ("fullScreen".equals(which) && Build.VERSION.SDK_INT >= 34) {
+            intent = new Intent(android.provider.Settings.ACTION_MANAGE_APP_USE_FULL_SCREEN_INTENT,
+                    android.net.Uri.parse("package:" + context.getPackageName()));
+        } else if ("overlay".equals(which)) {
+            intent = new Intent(android.provider.Settings.ACTION_MANAGE_OVERLAY_PERMISSION,
+                    android.net.Uri.parse("package:" + context.getPackageName()));
+        }
+
+        if (intent == null) {
+            call.reject("Unknown permission: " + which);
+            return;
+        }
+        intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+        context.startActivity(intent);
+        call.resolve();
+    }
+
     private PendingIntent pendingIntent(Intent intent, int code, int behavior) {
         int flags = behavior;
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {

@@ -63,6 +63,7 @@ document.documentElement.dataset.theme = initialTheme;
 
 const store = createStore({
   theme: initialTheme,
+  permissions: null,
   workView: 'today',
   route: parseRoute(window.location.hash),
   repo: null,
@@ -286,6 +287,7 @@ async function boot() {
     }
   });
   scheduleNotificationSync(0);
+  loadPermissions();
   flushNotificationActions();
 
   // Every launch checks for a newer APK (native only); the popup asks
@@ -373,7 +375,8 @@ function render(state) {
     googleAvailable: isGoogleAuthAvailable(),
     theme: state.theme,
     workView: state.workView,
-    appVersion: APP_VERSION.name
+    appVersion: APP_VERSION.name,
+    permissions: state.permissions
   });
 
   for (const { selector, left } of carousels) {
@@ -424,6 +427,26 @@ function confirmPastDate(date) {
   if (!value || value >= todayISO()) return true;
   if (!window.confirm(`You are editing ${value}, a past day. Continue?`)) return false;
   return window.confirm('Change past entries? This cannot be undone.');
+}
+
+/** System permissions the alarm features need (native only). */
+async function loadPermissions() {
+  if (!isNativePlatform()) return null;
+  try {
+    const { registerPlugin } = await import('@capacitor/core');
+    const Alarm = registerPlugin('Alarm');
+    const status = await Alarm.permissionStatus();
+    store.set({ permissions: status });
+    return status;
+  } catch (_) {
+    return null;
+  }
+}
+
+async function openPermission(which) {
+  const { registerPlugin } = await import('@capacitor/core');
+  const Alarm = registerPlugin('Alarm');
+  await Alarm.openPermission({ which });
 }
 
 /** Transient notice: shown for 5 seconds, then cleared. */
@@ -814,6 +837,18 @@ root.addEventListener('click', async (event) => {
   if (action === 'work-edit') {
     navigate({ date: target.dataset.date });
     store.set({ workView: 'edit' });
+    return;
+  }
+
+  if (action === 'permission-check') {
+    loadPermissions();
+    return;
+  }
+
+  if (action === 'permission-open') {
+    openPermission(target.dataset.which)
+      .then(() => setTimeout(loadPermissions, 1200))
+      .catch(showError);
     return;
   }
 
