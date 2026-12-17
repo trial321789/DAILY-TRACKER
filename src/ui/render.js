@@ -308,12 +308,38 @@ export function renderPage(page, ui = {}) {
       return `
         ${pageHead('Notifications')}
         <div class="page-box">
-          ${pageStaticRow('Status', status ? status.message : 'not checked yet', status ? (status.ok ? 'ok' : 'bad') : 'muted')}
           ${status && status.counts
-            ? `${pageStaticRow('Alarm · reminders', String(status.counts.alarm), 'ok')}
-               ${pageStaticRow('On-screen · health', String(status.counts.onscreen), 'ok')}
-               ${pageStaticRow('Pop-up · To Do', String(status.counts.popup), 'ok')}`
-            : ''}
+            ? `<div class="count-chips">
+                 <span class="count-chip alarm">Alarm <b>${status.counts.alarm}</b></span>
+                 <span class="count-chip onscreen">On-screen <b>${status.counts.onscreen}</b></span>
+                 <span class="count-chip popup">Pop-up <b>${status.counts.popup}</b></span>
+               </div>`
+            : pageStaticRow('Status', status ? status.message : 'not checked yet', status ? (status.ok ? 'ok' : 'bad') : 'muted')}
+
+          <details class="alarm-types">
+            <summary>Alarm types</summary>
+            <div class="alarm-type-list">
+              <div class="alarm-type alarm">
+                <span class="alarm-dot"></span>
+                <div class="alarm-type-text"><strong>Alarm</strong>
+                  <span class="muted">Reminders · full-screen ringing alarm</span></div>
+                <b>${(status && status.counts && status.counts.alarm) || 0}</b>
+              </div>
+              <div class="alarm-type onscreen">
+                <span class="alarm-dot"></span>
+                <div class="alarm-type-text"><strong>On-screen</strong>
+                  <span class="muted">Health · water and break reminders</span></div>
+                <b>${(status && status.counts && status.counts.onscreen) || 0}</b>
+              </div>
+              <div class="alarm-type popup">
+                <span class="alarm-dot"></span>
+                <div class="alarm-type-text"><strong>Pop-up</strong>
+                  <span class="muted">To Do · tasks and events</span></div>
+                <b>${(status && status.counts && status.counts.popup) || 0}</b>
+              </div>
+            </div>
+          </details>
+
           ${pageRow({ page: 'notifications/style', icon: ICONS.clock, label: 'Notification style', value: 'Popup' })}
           ${pageRow({ action: 'test-notification', icon: ICONS.bell, label: 'Test notification' })}
         </div>`;

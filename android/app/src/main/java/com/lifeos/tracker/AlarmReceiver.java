@@ -91,6 +91,17 @@ public class AlarmReceiver extends BroadcastReceiver {
             builder.addAction(0, "Allow on-screen alarms", allowPending);
         }
 
+        // With "display over other apps" the activity opens even when the
+        // phone is unlocked (Android otherwise downgrades it to a pop-up).
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M && !Settings.canDrawOverlays(context)) {
+            Intent overlay = new Intent(
+                    Settings.ACTION_MANAGE_OVERLAY_PERMISSION,
+                    Uri.parse("package:" + context.getPackageName()));
+            overlay.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+            PendingIntent overlayPending = PendingIntent.getActivity(context, 998, overlay, flags);
+            builder.addAction(0, "Allow alarms over other apps", overlayPending);
+        }
+
         if (manager != null) manager.notify(code, builder.build());
 
         // When the app is allowed to, skip the notification step entirely.
