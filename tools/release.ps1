@@ -25,6 +25,7 @@ $jdk = $env:JAVA_HOME
 if (-not $jdk -or -not (Test-Path "$jdk\bin\java.exe")) {
     $jdk = @(
         'C:\Users\ADMIN\AppData\Local\Temp\opencode\jdk',
+        "$env:USERPROFILE\jdk-21\jdk-21.0.13.1+2",
         'C:\Program Files\Android\Android Studio\jbr'
     ) | Where-Object { Test-Path "$_\bin\java.exe" } | Select-Object -First 1
 }

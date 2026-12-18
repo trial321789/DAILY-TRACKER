@@ -25,6 +25,7 @@ public class MainActivity extends BridgeActivity {
         registerPlugin(VoicePlugin.class);
         registerPlugin(StepsPlugin.class);
         registerPlugin(FilesPlugin.class);
+        registerPlugin(GoogleAuthPlugin.class);
 
         minimizeAfterAction = isNotificationAction(getIntent());
         super.onCreate(savedInstanceState);
