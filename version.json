@@ -1,6 +1,6 @@
 {
-    "versionCode":  68,
-    "versionName":  "2.57",
+    "versionCode":  69,
+    "versionName":  "2.58",
     "apkUrl":  "https://github.com/trial321789/DAILY-TRACKER/releases/latest/download/lifeos.apk",
-    "notes":  "Hardening: optional AES-GCM password encryption for saved/shared backups; the Work screen events moved to their own controller module; one shared contract fixture keeps the JS and native note-id logic in sync; docs/DISTRIBUTION.md covers signing, Play and Google OAuth."
+    "notes":  "Native Google sign-in bridge with Drive backup access, and the JS plugin lookup fixed for Capacitor 8."
 }
