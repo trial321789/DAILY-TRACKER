@@ -747,6 +747,14 @@ test('onboarding renders name, theme and accent choices', () => {
   assert.match(html, /data-action="onboarding-theme" data-theme="light"/);
   assert.match(html, /data-action="onboarding-accent" data-accent="green"/);
   assert.match(html, /data-action="onboarding-finish"/);
+
+  const gated = renderOnboarding({ profile: { done: false } });
+  assert.match(gated, /google-signin"\s+disabled/);
+  assert.match(gated, /OAuth client is configured/);
+
+  const enabled = renderOnboarding({ profile: { done: false }, googleAvailable: true });
+  assert.doesNotMatch(enabled, /google-signin"\s+disabled/);
+  assert.doesNotMatch(enabled, /OAuth client is configured/);
 });
 
 test('the drawer title carries the user name', () => {
