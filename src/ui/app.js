@@ -415,7 +415,7 @@ function render(state) {
   if (!state.ready) return;
 
   if (!state.profile || !state.profile.done) {
-    root.innerHTML = renderOnboarding(state);
+    root.innerHTML = renderOnboarding({ ...state, googleAvailable: isGoogleAuthAvailable() });
     return;
   }
   // The page behind the drawer and the popups must not scroll.
@@ -776,6 +776,7 @@ root.addEventListener('click', async (event) => {
   if (action === 'google-signin') {
     (async () => {
       try {
+        clearError();
         const account = await signInWithGoogle();
         const state = store.get();
         if (account.email && state.repo && typeof state.repo.setSetting === 'function') {
