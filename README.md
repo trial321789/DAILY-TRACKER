@@ -30,6 +30,8 @@ The current version is in `version.json` (also compiled into the APK).
 - **Voice to text** (English / Tamil) that turns speech into a reminder.
 - **Profile, themes, accents**, onboarding, backup/restore (local, share,
   cloud seam), in-app self-update.
+- **Installable PWA** - the web build has a manifest and an offline
+  service worker (the native app never registers it).
 
 ## Layout
 
