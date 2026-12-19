@@ -359,7 +359,7 @@ export function createMemoryRepository(tables, options = {}) {
     const index = tables.work_days.findIndex((row) => row.date === iso);
     const existing = index >= 0 ? tables.work_days[index] : {};
     const row = {
-      id: workDayId(iso), date: iso, day_name: '',
+      id: workDayId(iso), day_name: '',
       planned_report: '', planned_occurrence: '',
       actual_report: '', actual_occurrence: '',
       additional_report: '', notes: '', skipped: 0,
@@ -414,7 +414,7 @@ export function createMemoryRepository(tables, options = {}) {
       id: item.id || makeId('cal', tables.calendar_items.length + 1),
       type: 'reminder', date: '', time: '', month: null, day: null,
       title: '', notes: '', remind_min: 15, status: '', last_year: 0,
-      event_id: '', updated_at: now(),
+      event_id: '',
       ...(index >= 0 ? tables.calendar_items[index] : {}),
       ...item,
       updated_at: now()
