@@ -78,6 +78,7 @@ const store = createStore({
   notifStatus: null,
   updateStatus: null,
   updateAvailable: null,
+  updateDismissed: false,
   updateProgress: null,
   voiceLanguage: 'en-IN',
   voiceStatus: '',
@@ -478,7 +479,11 @@ let updateRetries = 0;
 function checkUpdates({ retry = true } = {}) {
   runUpdateCheck({
     onStatus: (status) => store.set({ updateStatus: status }),
-    onUpdateAvailable: (remote) => store.set({ updateAvailable: remote })
+    // "Later" hides the popup for this session; a manual check or the
+    // next launch asks again.
+    onUpdateAvailable: (remote) => {
+      if (!store.get().updateDismissed) store.set({ updateAvailable: remote });
+    }
   }).then((result) => {
     if (result && !result.error) {
       updateRetries = 0;
@@ -959,7 +964,7 @@ root.addEventListener('click', async (event) => {
   }
 
   if (action === 'check-updates') {
-    store.set({ updateStatus: { ok: true, message: 'checking…' } });
+    store.set({ updateStatus: { ok: true, message: 'checking…' }, updateDismissed: false });
     checkUpdates({ retry: false });
     return;
   }
@@ -980,7 +985,7 @@ root.addEventListener('click', async (event) => {
   }
 
   if (action === 'update-later') {
-    store.set({ updateAvailable: null });
+    store.set({ updateAvailable: null, updateDismissed: true });
     return;
   }
 
@@ -2069,7 +2074,10 @@ function syncDeviceDate() {
 
 setInterval(syncDeviceDate, 60000);
 document.addEventListener('visibilitychange', () => {
-  if (!document.hidden) syncDeviceDate();
+  if (document.hidden) return;
+  syncDeviceDate();
+  // A release can appear while the app is open; ask on return to the app.
+  checkUpdates({ retry: false });
 });
 
 /* Offline shell in the browser build; the native app bundles its assets. */

@@ -4,6 +4,7 @@ import assert from 'node:assert/strict';
 import {
   buildNotificationPlan,
   buildReminderAlarmPlan,
+  buildHealthNudgePlan,
   syncNotifications,
   notificationActionPatch,
   cleanupAt,
@@ -83,7 +84,9 @@ test('water and break ring the popup two minutes early, with the time shown', ()
 
   const firstBreak = breaks[0];
   assert.match(firstBreak.title, /Break/);
-  assert.match(firstBreak.body, /^\d\d:00 · Take a 5 minute break/);
+  // The break that shares water's slot is pushed 5 minutes later so the
+  // two on-screen popups never replace each other.
+  assert.match(firstBreak.body, /^\d\d:05 · Take a 5 minute break/);
 
   // They are no longer posted as plain notifications.
   assert.equal(plan.filter((p) => p.extra.type === 'water').length, 0);
@@ -114,6 +117,32 @@ test('the popup style moves health nudges from the alarm into notifications', ()
   // The animation style keeps the old split (tested above).
   assert.equal(buildNotificationPlan(tables, NOW, { healthStyle: 'animation' })
     .filter((p) => p.extra.type === 'water').length, 0);
+});
+
+test('health nudges keep a 5 minute cushion between each other', () => {
+  const dense = {
+    ...tables,
+    settings: [{
+      key: 'health.windows',
+      value: JSON.stringify({
+        water: { start: 9, end: 12, interval: 5 },
+        break_count: { start: 9, end: 12, interval: 5 }
+      })
+    }]
+  };
+
+  const nudges = buildHealthNudgePlan(dense, NOW);
+  assert.ok(nudges.length > 4);
+
+  for (let i = 1; i < nudges.length; i++) {
+    assert.ok(
+      nudges[i].at - nudges[i - 1].at >= SHORT_CANCEL_MINUTES * 60000,
+      `nudge ${i} is too close to the previous one`
+    );
+  }
+
+  // A pushed nudge shows its real time, not the slot it came from.
+  assert.ok(nudges.some((n) => ![0, 5].includes(n.eventAt.getMinutes())));
 });
 
 test('visible tasks become notifications at their planned time', () => {

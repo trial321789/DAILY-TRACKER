@@ -173,7 +173,21 @@ export function buildHealthNudgePlan(tables, now = new Date()) {
     );
   });
 
-  return nudges.sort((a, b) => a.at - b.at);
+  // Keep 5 minutes between nudges: the on-screen popup stays up for
+  // SHORT_CANCEL_MINUTES, so two ringing at once would replace each other.
+  const MIN_GAP_MS = SHORT_CANCEL_MINUTES * 60000;
+  nudges.sort((a, b) => a.at - b.at);
+  for (let index = 1; index < nudges.length; index++) {
+    const previous = nudges[index - 1];
+    if (nudges[index].at.getTime() - previous.at.getTime() >= MIN_GAP_MS) continue;
+
+    const at = new Date(previous.at.getTime() + MIN_GAP_MS);
+    nudges[index].at = at;
+    nudges[index].eventAt = new Date(at.getTime() + LEAD_MINUTES * 60000);
+    nudges[index].body = nudges[index].body.replace(/^\d\d:\d\d/, hhmm(nudges[index].eventAt));
+  }
+
+  return nudges;
 }
 
 /* ── the plan ──────────────────────────────────────────────────── */
