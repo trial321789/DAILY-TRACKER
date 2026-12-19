@@ -9,6 +9,8 @@
  *     dynamic import, so it is included but only evaluated natively);
  *   - loads src/data/schema.sql as text;
  *   - copies the stylesheet and the demo fixture;
+ *   - copies the PWA shell (manifest, icons, and the service worker
+ *     with the app version injected as its cache name);
  *   - writes dist/index.html.
  *
  * Output: dist/  (git-ignored)
@@ -27,7 +29,16 @@ const DIST = path.join(ROOT, 'dist');
 
 // Clean only what this script writes: a stray locked entry in dist
 // (e.g. a folder held by another process) must not break the build.
-for (const entry of ['assets', 'tests', 'index.html']) {
+for (const entry of [
+  'assets',
+  'tests',
+  'index.html',
+  'manifest.webmanifest',
+  'sw.js',
+  'icon-192.png',
+  'icon-512.png',
+  'icon-180.png'
+]) {
   await rm(path.join(DIST, entry), { recursive: true, force: true });
 }
 await mkdir(path.join(DIST, 'assets'), { recursive: true });
@@ -77,5 +88,13 @@ const html = shell
   .replace('./app.js', './assets/app.js');
 
 await writeFile(path.join(DIST, 'index.html'), html, 'utf8');
+
+// PWA shell: manifest, icons and the service worker. The worker's cache
+// name carries the app version so a release never serves stale assets.
+for (const file of ['manifest.webmanifest', 'icon-192.png', 'icon-512.png', 'icon-180.png']) {
+  await cp(path.join(ROOT, 'src/ui', file), path.join(DIST, file));
+}
+const sw = await readFile(path.join(ROOT, 'src/ui/sw.js'), 'utf8');
+await writeFile(path.join(DIST, 'sw.js'), sw.replaceAll('__APP_VERSION__', versionName), 'utf8');
 
 console.log(`Built ${path.relative(ROOT, DIST)}/ for Capacitor`);

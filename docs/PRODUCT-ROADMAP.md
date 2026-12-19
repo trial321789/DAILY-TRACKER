@@ -123,9 +123,8 @@ models (Routine, Health, Food, Notes, Reminders, Countdown, Aims,
 Dashboard); in-memory preview adapter; live adapter over the existing
 Apps Script backend; Capacitor Android project with a SQLite
 hydrate/write-through bridge (`docs/UI-ARCHITECTURE.md`,
-`docs/CAPACITOR.md`). Remaining: build/install the APK on a machine with
-JDK 21 + Android SDK, finish parity gaps (time skips, work plan, food
-catalogue, settings), and the PWA shell.
+`docs/CAPACITOR.md`). Remaining: the time-skips screen and settings
+parity. The PWA shell (manifest + offline service worker) is in place.
 
 ### Phase 3 — Accounts + sync (optional per user)
 

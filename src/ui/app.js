@@ -2070,3 +2070,12 @@ setInterval(syncDeviceDate, 60000);
 document.addEventListener('visibilitychange', () => {
   if (!document.hidden) syncDeviceDate();
 });
+
+/* Offline shell in the browser build; the native app bundles its assets. */
+if (!isNativePlatform() && 'serviceWorker' in navigator) {
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('./sw.js').catch((error) => {
+      console.warn('Service worker registration failed', error);
+    });
+  });
+}

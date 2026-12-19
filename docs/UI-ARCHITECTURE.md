@@ -108,6 +108,11 @@ The server is zero-dependency and serves the repo root (so the UI can
 load modules and the fixture). It only allows GET/HEAD and refuses
 paths outside the root.
 
+The web build is also an installable PWA: `manifest.webmanifest` and
+`sw.js` (registered only in the browser, never in the native app) cache
+the shell so it opens offline. `tools/build-web.mjs` injects the app
+version into the worker's cache name on every build.
+
 The live adapter was checked against the real deployment: the `load`
 payload matches `docs/API-CONTRACT.md` §4.1 (47 tasks, 6 heads, health
 counts/targets, calendar items), task listing works with zero
