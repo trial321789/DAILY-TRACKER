@@ -301,7 +301,7 @@ export function renderPage(page, ui = {}) {
             <button class="drawer-btn" data-action="test-notification">Test popup</button>
             <button class="drawer-btn" data-action="test-alarm">Test animation</button>
           </div>
-          <p class="muted">Android limits how many alarms an app can hold, so reminders ring at most once an hour even if the Health interval is shorter.</p>
+          <p class="muted">Water and break reminders follow this style: the full-screen stick man or a popup notification. Android limits how many alarms an app can hold, so reminders ring at most once an hour even if the Health interval is shorter.</p>
         </div>
         </div>`;
     }
@@ -310,7 +310,7 @@ export function renderPage(page, ui = {}) {
       return `
         ${pageHead('Notification style')}
         <div class="page-box">
-          <p class="muted">Water and break reminders open the full-screen popup with a stick man and a single notification tone.</p>
+          <p class="muted">Water and break reminders use this style: the full-screen stick man with a single tone, or a popup notification.</p>
           ${ui.notifType === 'animation' ? alarmPreview() : notificationPreview()}
         </div>`;
     }
