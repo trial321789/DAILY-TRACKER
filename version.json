@@ -1,6 +1,6 @@
 {
-    "versionCode":  71,
-    "versionName":  "2.60",
+    "versionCode":  72,
+    "versionName":  "2.61",
     "apkUrl":  "https://github.com/trial321789/DAILY-TRACKER/releases/latest/download/lifeos.apk",
-    "notes":  "The notification style (Popup or Animation) now applies to scheduled water, break and custom health reminders, not just the preview. Calendar reminders still ring the full-screen alarm."
+    "notes":  "The update popup now appears whenever a newer version is found (also when returning to the app) with Update or Later. Health reminders keep a 5 minute cushion between each other so two on-screen popups never overlap."
 }
