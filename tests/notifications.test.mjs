@@ -90,6 +90,32 @@ test('water and break ring the popup two minutes early, with the time shown', ()
   assert.equal(plan.filter((p) => p.extra.type === 'break').length, 0);
 });
 
+test('the popup style moves health nudges from the alarm into notifications', () => {
+  const popupPlan = buildNotificationPlan(tables, NOW, { healthStyle: 'popup' });
+  const popupAlarms = buildReminderAlarmPlan(tables, NOW, { healthStyle: 'popup' });
+
+  // Calendar reminders still ring the full-screen alarm.
+  assert.ok(popupAlarms.find((p) => p.type === 'reminder'));
+  // Health nudges no longer do.
+  assert.equal(popupAlarms.filter((p) => p.type === 'water' || p.type === 'break').length, 0);
+
+  const water = popupPlan.filter((p) => p.extra.type === 'water');
+  const breaks = popupPlan.filter((p) => p.extra.type === 'break');
+  assert.ok(water.length > 0);
+  assert.equal(water.length, breaks.length);
+
+  // Numeric ids in the health popup range, with the day for the action patch.
+  const healthIds = [...water, ...breaks].map((p) => p.id);
+  assert.equal(new Set(healthIds).size, healthIds.length);
+  assert.ok(healthIds.every((id) => Number.isInteger(id) && id >= 5000 && id < 6000));
+  assert.ok(water.every((p) => /^\d{4}-\d{2}-\d{2}$/.test(p.extra.date)));
+  assert.match(water[0].body, /^\d\d:00 · Drink water/);
+
+  // The animation style keeps the old split (tested above).
+  assert.equal(buildNotificationPlan(tables, NOW, { healthStyle: 'animation' })
+    .filter((p) => p.extra.type === 'water').length, 0);
+});
+
 test('visible tasks become notifications at their planned time', () => {
   const iso = `${NOW.getFullYear()}-${String(NOW.getMonth() + 1).padStart(2, '0')}-${String(NOW.getDate()).padStart(2, '0')}`;
   const taskTables = {

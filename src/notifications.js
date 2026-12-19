@@ -53,6 +53,7 @@ const CALENDAR_BASE = 1000;
 const COUNTDOWN_BASE = 2000;
 const WORK_MORNING_BASE = 3000;
 const WORK_EVENING_BASE = 4000;
+const HEALTH_POPUP_BASE = 5000;
 const TASK_BASE = 6000;
 const TASK_SPAN = 1000;
 const TEST_ID = 9000;
@@ -106,13 +107,82 @@ function midnight(date) {
   return new Date(date.getFullYear(), date.getMonth(), date.getDate()).getTime();
 }
 
+/** A settings JSON value, or the fallback when it is absent or broken. */
+function settingJson(tables, key, fallback) {
+  try {
+    const row = (tables.settings || []).find((entry) => entry.key === key);
+    return row && row.value ? JSON.parse(row.value) : fallback;
+  } catch (_) {
+    return fallback;
+  }
+}
+
+/**
+ * Water, break and custom health nudges: one per slot of the Health
+ * window, today and tomorrow. Pure data - the caller decides whether
+ * they ring the full-screen alarm or a normal popup notification.
+ */
+export function buildHealthNudgePlan(tables, now = new Date()) {
+  const nudges = [];
+  const hhmm = (date) =>
+    `${String(date.getHours()).padStart(2, '0')}:${String(date.getMinutes()).padStart(2, '0')}`;
+
+  const pushHealth = (window, interval, key, type, title, icon) => {
+    const step = Math.max(5, Number(interval) || 60);
+
+    for (let offset = 0; offset < 2; offset++) {
+      const date = new Date(now);
+      date.setDate(date.getDate() + offset);
+      const iso =
+        `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
+
+      for (let minutes = window.start * 60; minutes < window.end * 60; minutes += step) {
+        const at = new Date(
+          date.getFullYear(), date.getMonth(), date.getDate(),
+          Math.floor(minutes / 60), minutes % 60, 0, 0);
+        const fireAt = new Date(at.getTime() - LEAD_MINUTES * 60000);
+        if (fireAt.getTime() <= now.getTime()) continue;
+
+        nudges.push({
+          id: `${key}-${iso}-${Math.floor(minutes / 60)}-${minutes % 60}`,
+          at: fireAt,
+          eventAt: at,
+          date: iso,
+          title: `${icon} ${title}`,
+          body: `${hhmm(at)} · ${type === 'water' ? 'Drink water.' : type === 'break' ? 'Take a 5 minute break.' : title}`,
+          type
+        });
+      }
+    }
+  };
+
+  const windows = settingJson(tables, 'health.windows', {});
+  pushHealth(healthWindow(tables, 'water'), (windows.water || {}).interval, 'water', 'water', 'Water', '💧');
+  pushHealth(healthWindow(tables, 'break_count'), (windows.break_count || {}).interval, 'break', 'break', 'Break', '🧘');
+
+  settingJson(tables, 'health.custom', []).forEach((item, index) => {
+    const start = Math.max(0, Math.min(23, Math.round(Number(item.start) || 9)));
+    const end = Math.max(start + 1, Math.min(24, Math.round(Number(item.end) || 18)));
+    pushHealth(
+      { start, end },
+      item.interval,
+      `custom-${item.id || index}`,
+      'break',
+      String(item.title || 'Health'),
+      '💧'
+    );
+  });
+
+  return nudges.sort((a, b) => a.at - b.at);
+}
+
 /* ── the plan ──────────────────────────────────────────────────── */
 
 /**
  * Everything that should be scheduled, sorted by time. Entries in the
  * past are dropped, so rescheduling is always safe.
  */
-export function buildNotificationPlan(tables, now = new Date()) {
+export function buildNotificationPlan(tables, now = new Date(), options = {}) {
   const plan = [];
   const add = (id, title, body, at, extra) => {
     if (!at) return;
@@ -153,8 +223,17 @@ export function buildNotificationPlan(tables, now = new Date()) {
     );
   }
 
-  // Water and break now ring the full-screen popup (see the alarm plan),
-  // so they are not posted as plain notifications.
+  // Health nudges are plain popups when the user picked the popup style;
+  // in animation style they ring the full-screen alarm (see below).
+  if (options.healthStyle === 'popup') {
+    buildHealthNudgePlan(tables, now).forEach((nudge, index) => {
+      add(HEALTH_POPUP_BASE + index, nudge.title, nudge.body, nudge.eventAt, {
+        type: nudge.type,
+        date: nudge.date,
+        autoCancelMin: SHORT_CANCEL_MINUTES
+      });
+    });
+  }
 
   // Today's and tomorrow's To Do tasks, at their planned time.
   for (let offset = 0; offset < 2; offset++) {
@@ -235,7 +314,7 @@ export function buildNotificationPlan(tables, now = new Date()) {
  * a static stick man). Calendar items fire at their time minus remind_min,
  * two minutes early like everything else.
  */
-export function buildReminderAlarmPlan(tables, now = new Date()) {
+export function buildReminderAlarmPlan(tables, now = new Date(), options = {}) {
   const alarms = [];
   const fallback = NOTIFICATION_TIMES.calendarFallback;
 
@@ -271,61 +350,20 @@ export function buildReminderAlarmPlan(tables, now = new Date()) {
   // the Health window, today and tomorrow. They use a single
   // notification tone, not a looping alarm. Android limits how many
   // alarms an app can keep, so the step is at least an hour.
-  const hhmm = (date) =>
-    `${String(date.getHours()).padStart(2, '0')}:${String(date.getMinutes()).padStart(2, '0')}`;
-
-  const pushHealth = (window, interval, key, type, title, icon) => {
-    const step = Math.max(5, Number(interval) || 60);
-
-    for (let offset = 0; offset < 2; offset++) {
-      const date = new Date(now);
-      date.setDate(date.getDate() + offset);
-      const iso =
-        `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
-
-      for (let minutes = window.start * 60; minutes < window.end * 60; minutes += step) {
-        const at = new Date(
-          date.getFullYear(), date.getMonth(), date.getDate(),
-          Math.floor(minutes / 60), minutes % 60, 0, 0);
-        const fireAt = new Date(at.getTime() - LEAD_MINUTES * 60000);
-        if (fireAt.getTime() <= now.getTime()) continue;
-
-        alarms.push({
-          id: `${key}-${iso}-${Math.floor(minutes / 60)}-${minutes % 60}`,
-          at: fireAt,
-          title: `${icon} ${title}`,
-          body: `${hhmm(at)} · ${type === 'water' ? 'Drink water.' : type === 'break' ? 'Take a 5 minute break.' : title}`,
-          type
-        });
-      }
+  //
+  // With the popup style they are posted as normal notifications
+  // instead (see buildNotificationPlan), so nothing is scheduled here.
+  if (options.healthStyle !== 'popup') {
+    for (const nudge of buildHealthNudgePlan(tables, now)) {
+      alarms.push({
+        id: nudge.id,
+        at: nudge.at,
+        title: nudge.title,
+        body: nudge.body,
+        type: nudge.type
+      });
     }
-  };
-
-  const settingsJson = (key, fallback) => {
-    try {
-      const row = (tables.settings || []).find((entry) => entry.key === key);
-      return row && row.value ? JSON.parse(row.value) : fallback;
-    } catch (_) {
-      return fallback;
-    }
-  };
-
-  const windows = settingsJson('health.windows', {});
-  pushHealth(healthWindow(tables, 'water'), (windows.water || {}).interval, 'water', 'water', 'Water', '💧');
-  pushHealth(healthWindow(tables, 'break_count'), (windows.break_count || {}).interval, 'break', 'break', 'Break', '🧘');
-
-  settingsJson('health.custom', []).forEach((item, index) => {
-    const start = Math.max(0, Math.min(23, Math.round(Number(item.start) || 9)));
-    const end = Math.max(start + 1, Math.min(24, Math.round(Number(item.end) || 18)));
-    pushHealth(
-      { start, end },
-      item.interval,
-      `custom-${item.id || index}`,
-      'break',
-      String(item.title || 'Health'),
-      '💧'
-    );
-  });
+  }
 
   return alarms.sort((a, b) => a.at - b.at).slice(0, 400);
 }
@@ -380,6 +418,7 @@ function owned(id) {
     (id >= NIGHTLY_ID && id < NIGHTLY_ID + NIGHTLY_DAYS) ||
     (id >= WATER_BASE && id < WATER_BASE + HEALTH_DAYS * HEALTH_HOURS) ||
     (id >= BREAK_BASE && id < BREAK_BASE + HEALTH_DAYS * HEALTH_HOURS) ||
+    (id >= HEALTH_POPUP_BASE && id < TASK_BASE) ||
     (id >= CALENDAR_BASE && id < ID_LIMIT)
   );
 }
@@ -574,7 +613,7 @@ async function syncReminderAlarms(alarms) {
  * Make the device match the plan. Safe to call on every boot and after
  * every write: it always replaces the previous set.
  */
-export async function syncNotifications(tables, now = new Date()) {
+export async function syncNotifications(tables, now = new Date(), options = {}) {
   if (!isNative()) return { skipped: 'not-native' };
 
   const { LocalNotifications } = await import('@capacitor/local-notifications');
@@ -591,8 +630,8 @@ export async function syncNotifications(tables, now = new Date()) {
     .map((notification) => ({ id: notification.id }));
   if (ours.length) await LocalNotifications.cancel({ notifications: ours });
 
-  const plan = buildNotificationPlan(tables || {}, now);
-  const alarmPlan = buildReminderAlarmPlan(tables || {}, now);
+  const plan = buildNotificationPlan(tables || {}, now, options);
+  const alarmPlan = buildReminderAlarmPlan(tables || {}, now, options);
   const log = rememberPlan(plan);
   await pruneDelivered(LocalNotifications, plan, log, now);
   await armCleanup(LocalNotifications, plan, log);

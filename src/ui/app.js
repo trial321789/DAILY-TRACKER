@@ -379,10 +379,10 @@ function scheduleNotificationSync(delay = 1500) {
   if (!isNativePlatform()) return;
   clearTimeout(notifTimer);
   notifTimer = setTimeout(async () => {
-    const { tables } = store.get();
+    const { tables, notifType } = store.get();
     if (!tables) return;
     try {
-      const result = await syncNotifications(tables);
+      const result = await syncNotifications(tables, new Date(), { healthStyle: notifType });
       if (result.skipped === 'not-native') return;
       if (result.skipped === 'permission') {
         store.set({
@@ -838,6 +838,7 @@ root.addEventListener('click', async (event) => {
     const type = target.dataset.type === 'animation' ? 'animation' : 'popup';
     try { window.localStorage.setItem('lifeos.notifType', type); } catch (_) { }
     store.set({ notifType: type });
+    scheduleNotificationSync(0);
     return;
   }
 
