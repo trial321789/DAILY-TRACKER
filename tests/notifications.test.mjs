@@ -5,6 +5,7 @@ import {
   buildNotificationPlan,
   buildReminderAlarmPlan,
   buildHealthNudgePlan,
+  syncReminderAlarms,
   syncNotifications,
   notificationActionPatch,
   cleanupAt,
@@ -236,6 +237,53 @@ test('work days get a morning plan and an evening report reminder', () => {
 
 test('sync is a no-op outside the native app', async () => {
   assert.deepEqual(await syncNotifications(tables, NOW), { skipped: 'not-native' });
+});
+
+test('a failed alarm schedule is not logged and is retried', async () => {
+  const storage = new Map();
+  const previousStorage = globalThis.localStorage;
+  globalThis.localStorage = {
+    getItem: (key) => (storage.has(key) ? storage.get(key) : null),
+    setItem: (key, value) => storage.set(key, String(value))
+  };
+
+  try {
+    let failing = true;
+    const calls = [];
+    const Alarm = {
+      schedule: async (entry) => {
+        calls.push(['schedule', entry.id]);
+        if (failing && entry.id === 'b') throw new Error('boom');
+      },
+      cancel: async (entry) => { calls.push(['cancel', entry.id]); }
+    };
+    const alarms = ['a', 'b', 'c'].map((id, index) => ({
+      id,
+      at: new Date(NOW.getTime() + (index + 1) * 60000),
+      title: id,
+      body: ''
+    }));
+
+    await syncReminderAlarms(alarms, Alarm);
+    assert.deepEqual(
+      Object.keys(JSON.parse(storage.get('lifeos.alarm.ids'))).sort(),
+      ['a', 'c'],
+      'the failed one is left out of the log'
+    );
+
+    failing = false;
+    await syncReminderAlarms(alarms, Alarm);
+    assert.deepEqual(
+      Object.keys(JSON.parse(storage.get('lifeos.alarm.ids'))).sort(),
+      ['a', 'b', 'c']
+    );
+    assert.equal(calls.filter(([kind, id]) => kind === 'schedule' && id === 'b').length, 2,
+      'only the failed alarm is scheduled again');
+    assert.equal(calls.filter(([kind, id]) => kind === 'schedule' && id === 'a').length, 1);
+  } finally {
+    if (previousStorage === undefined) delete globalThis.localStorage;
+    else globalThis.localStorage = previousStorage;
+  }
 });
 
 test('yes/no taps map to data updates without opening the app', () => {
