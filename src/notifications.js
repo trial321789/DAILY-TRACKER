@@ -586,38 +586,58 @@ function writeAlarmLog(entries) {
   }
 }
 
-async function syncReminderAlarms(alarms) {
+export async function syncReminderAlarms(alarms, alarmPlugin = null) {
   try {
-    const { registerPlugin } = await import('@capacitor/core');
-    const Alarm = registerPlugin('Alarm');
+    let Alarm = alarmPlugin;
+    if (!Alarm) {
+      const { registerPlugin } = await import('@capacitor/core');
+      Alarm = registerPlugin('Alarm');
+    }
 
     const nowMs = Date.now();
     const previous = readAlarmLog();
     const current = new Map(alarms.map((entry) => [entry.id, entry.at.getTime()]));
 
+    // Only alarms that are really armed end up in the log: a failed call
+    // must be retried on the next sync instead of looking armed forever.
+    const armed = new Map();
+
     for (const [id, at] of Object.entries(previous)) {
       // Gone from the plan while still in the future: the reminder was
       // deleted or moved. Past ones may be a snoozed alarm - leave them.
-      if (!current.has(id) && Number(at) > nowMs) await Alarm.cancel({ id });
+      if (current.has(id) || Number(at) <= nowMs) continue;
+      try {
+        await Alarm.cancel({ id });
+      } catch (_) {
+        armed.set(id, Number(at));
+      }
     }
 
     for (const entry of alarms) {
       const previousAt = previous[entry.id];
       // Already armed for the same time: scheduling again would stack a
       // second copy of the alarm on every boot and every edit.
-      if (previousAt !== undefined && Number(previousAt) === entry.at.getTime()) continue;
-      if (previousAt !== undefined) await Alarm.cancel({ id: entry.id });
+      if (previousAt !== undefined && Number(previousAt) === entry.at.getTime()) {
+        armed.set(entry.id, entry.at.getTime());
+        continue;
+      }
 
-      await Alarm.schedule({
-        id: entry.id,
-        at: entry.at.getTime(),
-        title: entry.title,
-        body: entry.body,
-        type: entry.type || ''
-      });
+      try {
+        if (previousAt !== undefined) await Alarm.cancel({ id: entry.id });
+        await Alarm.schedule({
+          id: entry.id,
+          at: entry.at.getTime(),
+          title: entry.title,
+          body: entry.body,
+          type: entry.type || ''
+        });
+        armed.set(entry.id, entry.at.getTime());
+      } catch (_) {
+        // Left out of the log so the next sync tries again.
+      }
     }
 
-    writeAlarmLog(Object.fromEntries(current));
+    writeAlarmLog(Object.fromEntries(armed));
   } catch (_) {
     // Older build without the Alarm plugin.
   }

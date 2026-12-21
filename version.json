@@ -1,6 +1,6 @@
 {
-    "versionCode":  72,
-    "versionName":  "2.61",
+    "versionCode":  73,
+    "versionName":  "2.62",
     "apkUrl":  "https://github.com/trial321789/DAILY-TRACKER/releases/latest/download/lifeos.apk",
-    "notes":  "The update popup now appears whenever a newer version is found (also when returning to the app) with Update or Later. Health reminders keep a 5 minute cushion between each other so two on-screen popups never overlap."
+    "notes":  "On-screen alarms (water, break and custom health) are retried when scheduling fails, instead of being silently dropped until the app data is reset."
 }

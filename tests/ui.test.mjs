@@ -18,6 +18,7 @@ import {
 import { renderApp, renderOnboarding } from '../src/ui/render.js';
 import { importBundle } from '../src/data/importers.js';
 import { createMemoryRepository } from '../src/data/memory-repository.js';
+import { todayISO } from '../src/core/datetime.js';
 
 const bundle = JSON.parse(
   readFileSync(new URL('./fixtures/export-sample.json', import.meta.url), 'utf8')
@@ -256,7 +257,11 @@ test('dashboard view is cumulative, not one empty day', () => {
   assert.equal(view.month.days.length, 31);
   assert.equal(view.month.days[9].date, '2026-12-10');
   assert.equal(view.month.days[9].pct, 75);
-  assert.equal(view.month.days[20].future, true);
+  const today = todayISO();
+  const upcoming = view.month.days.find((day) => day.date > today);
+  if (upcoming) assert.equal(upcoming.future, true);
+  const elapsedDay = view.month.days.find((day) => day.date < today);
+  if (elapsedDay) assert.equal(elapsedDay.future, false);
   assert.equal(view.month.stats.tracked, 3);
   assert.equal(view.month.stats.completion, 67);
   assert.equal(view.month.stats.peak.date, '2026-12-10');
