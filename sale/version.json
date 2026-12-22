@@ -1,6 +1,6 @@
 {
-    "versionCode":  80,
-    "versionName":  "2.69",
+    "versionCode":  81,
+    "versionName":  "2.70",
     "apkUrl":  "https://github.com/trial321789/DAILY-TRACKER/releases/latest/download/daily-tracker-sale.apk",
-    "notes":  "AM/PM times, and Settings ? Reload starter data puts the sale starter To Do, workout and food list back."
+    "notes":  "The Workout tab is now its own exercise list (push ups, plank, running, yoga...) with a done mark per day, separate from the To Do list."
 }

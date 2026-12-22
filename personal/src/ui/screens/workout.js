@@ -1,6 +1,6 @@
-/** Workout screen: activity counters, steps and today's exercises. */
+/** Workout screen: activity counters, steps and the exercise list. */
 
-import { escapeHtml as esc, prettyTimeRange } from '../format.js';
+import { escapeHtml as esc } from '../format.js';
 import { statusIcon } from '../icons.js';
 
 export function renderWorkout(view) {
@@ -16,34 +16,27 @@ export function renderWorkout(view) {
 
   const steps = view.steps || { phone: 0, watch: 0, total: 0 };
 
-  const item = (task) => `
-    <div class="workout-item ${task.status ? `workout-${task.status.toLowerCase()}` : ''}">
-      <button class="workout-status" data-action="cycle-status"
-              data-task="${esc(task.id)}" data-date="${esc(view.date)}"
-              data-status="${esc(task.status)}"
-              title="${esc(task.statusLabel)}">${statusIcon(task.status)}</button>
+  const item = (entry) => `
+    <div class="workout-item ${entry.status ? `workout-${entry.status.toLowerCase()}` : ''}">
+      <button class="workout-status" data-action="workout-toggle"
+              data-id="${esc(entry.id)}" data-status="${esc(entry.status)}"
+              title="${esc(entry.statusLabel)}">${statusIcon(entry.status)}</button>
       <div class="workout-main">
-        <strong>${esc(task.area)}</strong>
-        <span class="muted">${task.planned ? esc(prettyTimeRange(task.planned)) : 'any time'}</span>
+        <strong>${esc(entry.name)}</strong>
+        <span class="muted">${esc(entry.statusLabel)} · tap the circle</span>
       </div>
-      <span class="workout-burn">${task.burn ? `${task.burn} cal` : ''}</span>
+      <span class="workout-burn">${entry.burn ? `${entry.burn} cal` : ''}</span>
+      ${view.canEdit
+        ? `<button class="workout-remove" data-action="workout-remove" data-id="${esc(entry.id)}"
+                   title="Remove from the list" aria-label="Remove ${esc(entry.name)}">×</button>`
+        : ''}
     </div>`;
 
-  const groupCard = (group) => {
-    const list = (items) =>
-      items.length
-        ? items.map(item).join('')
-        : '<p class="muted">Nothing here.</p>';
-
-    return `
-      <section class="card">
-        <h2>${esc(group.label)}</h2>
-        <h3 class="sub-title">Morning · till 12 PM</h3>
-        ${list(group.morning)}
-        <h3 class="sub-title">Afternoon · 12 PM – 12 AM</h3>
-        ${list(group.afternoon)}
-      </section>`;
-  };
+  const groupCard = (group) => `
+    <section class="card">
+      <h2>${esc(group.label)} <span class="muted">${group.items.length}</span></h2>
+      ${group.items.length ? group.items.map(item).join('') : '<p class="muted">Nothing here yet.</p>'}
+    </section>`;
 
   return `
     <section class="card">
@@ -70,19 +63,24 @@ export function renderWorkout(view) {
         ${activity}
       </form>
     </section>
-    <section class="card">
-      <div class="card-head">
-        <h2>Quick add workout</h2>
-        <button type="submit" form="workout-add" class="head-btn">Add</button>
-      </div>
-      <form id="workout-add" class="workout-add" data-form="workout-add">
-        <label class="mini-field grow">Exercise
-          <input name="area" placeholder="Push ups" required maxlength="60"></label>
-        <label class="mini-field">Time
-          <input name="planned_time" type="time"></label>
-        <label class="mini-field">Calories
-          <input name="burn" type="number" min="0" step="1" value="50"></label>
-      </form>
-    </section>
-    ${view.groups.map(groupCard).join('')}`;
+    ${view.groups.map(groupCard).join('')}
+    ${view.canEdit
+      ? `<section class="card">
+           <div class="card-head">
+             <h2>Add workout</h2>
+             <button type="submit" form="workout-add" class="head-btn">Add</button>
+           </div>
+           <form id="workout-add" class="workout-add" data-form="workout-add">
+             <label class="mini-field grow">Exercise
+               <input name="name" placeholder="Jumping jacks" required maxlength="60"></label>
+             <label class="mini-field">Type
+               <select name="kind">
+                 <option value="physical">Physical</option>
+                 <option value="mind">Mind</option>
+               </select></label>
+             <label class="mini-field">Calories
+               <input name="burn" type="number" min="0" step="1" value="50"></label>
+           </form>
+         </section>`
+      : ''}`;
 }

@@ -199,6 +199,20 @@ test('health view builds slots from the hour window', () => {
   assert.equal(split.steps.watch, 1500);
   assert.equal(split.steps.phone, 3500);
 
+  // Real exercises by default, not the To Do tasks.
+  assert.equal(workout.items.length, 8);
+  assert.equal(workout.groups.find((g) => g.key === 'physical').items.length, 6);
+  assert.equal(workout.groups.find((g) => g.key === 'mind').items.length, 2);
+  assert.equal(workout.burned, 0);
+
+  // An edited catalogue plus the day's log drives the burn total.
+  repo.setSetting('workout.items', JSON.stringify([{ id: 'x', name: 'X', kind: 'physical', burn: 10 }]));
+  repo.setSetting('workout.log.2026-12-10', JSON.stringify({ x: 'YES' }));
+  const custom = buildWorkoutView(repo, '2026-12-10');
+  assert.equal(custom.items.length, 1);
+  assert.equal(custom.items[0].statusLabel, 'Done');
+  assert.equal(custom.burned, 10);
+
   // Timestamped drill-down buttons, toggled individually.
   assert.equal(water.grid.length, 27);
   assert.equal(water.grid.filter((cell) => cell.on).length, 3);
@@ -225,10 +239,12 @@ test('the workout tab renders exercise cards and a quick add form', () => {
   assert.match(html, /class="workout-item/);
   assert.match(html, /class="workout-status"/);
   assert.match(html, /class="workout-burn"/);
-  assert.match(html, /data-action="cycle-status"/);
+  assert.match(html, /data-action="workout-toggle"/);
   assert.match(html, /data-form="workout-add"/);
   assert.match(html, /data-form="activity-save"/);
-  // Not the To Do row markup.
+  // Real exercises, not the To Do rows.
+  assert.match(html, /Push ups/);
+  assert.match(html, /Plank/);
   assert.doesNotMatch(html, /class="task /);
 });
 

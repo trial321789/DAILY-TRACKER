@@ -290,50 +290,50 @@ export function buildHealthView(repo, iso) {
 
 /* ── workout ──────────────────────────────────────────────────── */
 
+/** The exercises shipped with the app, used until the list is edited. */
+export const DEFAULT_WORKOUTS = Object.freeze([
+  { id: 'push-ups', name: 'Push ups', kind: 'physical', burn: 30 },
+  { id: 'squats', name: 'Squats', kind: 'physical', burn: 40 },
+  { id: 'plank', name: 'Plank', kind: 'physical', burn: 20 },
+  { id: 'jumping-jacks', name: 'Jumping jacks', kind: 'physical', burn: 25 },
+  { id: 'running', name: 'Running', kind: 'physical', burn: 150 },
+  { id: 'dumbbell', name: 'Dumbbell', kind: 'physical', burn: 80 },
+  { id: 'yoga', name: 'Yoga', kind: 'mind', burn: 60 },
+  { id: 'meditation', name: 'Meditation', kind: 'mind', burn: 10 }
+]);
+
+export const WORKOUT_KINDS = Object.freeze([
+  { key: 'physical', label: 'Physical' },
+  { key: 'mind', label: 'Mind' }
+]);
+
 export function buildWorkoutView(repo, iso) {
   const h = repo.health(iso);
-  const entries = repo.entriesForDate(iso);
-  const byTask = new Map(entries.map((entry) => [entry.task_id, entry]));
-  const civil = parseISO(iso);
   // The watch/other split is display state; the database keeps the total.
   const watchSteps = Math.max(0, Number(readSettingJSON(repo, `activity.watch_steps.${iso}`, 0)) || 0);
 
-  // The same workout tasks the To Do list shows, so checking one here
-  // or there is the same data.
-  const tasks = (typeof repo.tasks === 'function' ? repo.tasks() : [])
-    .filter((task) => !task.archived && Number(task.burn_calories) > 0)
-    .filter((task) => !civil || isTaskVisible(task, civil))
-    .map((task) => {
-      const entry = byTask.get(task.id) || {};
-      return {
-        id: task.id,
-        area: task.area,
-        category: task.head || 'HEALTH',
-        burn: Number(task.burn_calories) || 0,
-        planned: entry.planned_time || task.planned_time || '',
-        status: entry.status || '',
-        statusLabel: statusLabel(entry.status),
-        glyph: statusGlyph(entry.status)
-      };
-    })
-    .sort((a, b) => (minutesOfTime(a.planned) ?? 9999) - (minutesOfTime(b.planned) ?? 9999));
+  // The exercise list is its own data: editing it never touches the To Do
+  // list, and each day keeps its own done marks.
+  const stored = readSettingJSON(repo, 'workout.items', DEFAULT_WORKOUTS);
+  const catalogue = Array.isArray(stored) && stored.length ? stored : DEFAULT_WORKOUTS;
+  const log = readSettingJSON(repo, `workout.log.${iso}`, {}) || {};
 
-  const burned = tasks
-    .filter((task) => task.status === 'YES')
-    .reduce((sum, task) => sum + task.burn, 0);
+  const items = catalogue.map((item) => {
+    const status = String(log[item.id] || '');
+    return {
+      id: String(item.id),
+      name: String(item.name || 'Workout'),
+      kind: item.kind === 'mind' ? 'mind' : 'physical',
+      burn: Number(item.burn) || 0,
+      status,
+      statusLabel: statusLabel(status),
+      glyph: statusGlyph(status)
+    };
+  });
 
-  // Two containers, each split at noon: morning (till 12 PM) and
-  // afternoon (12 PM – 12 AM).
-  const groups = [
-    { key: 'physical', label: 'Physical', morning: [], afternoon: [] },
-    { key: 'mind', label: 'Mind', morning: [], afternoon: [] }
-  ];
-  for (const task of tasks) {
-    const group = /MIND/i.test(task.category) ? groups[1] : groups[0];
-    const minutes = minutesOfTime(task.planned);
-    const bucket = minutes !== null && minutes >= 720 ? group.afternoon : group.morning;
-    bucket.push(task);
-  }
+  const burned = items
+    .filter((item) => item.status === 'YES')
+    .reduce((sum, item) => sum + item.burn, 0);
 
   return {
     date: iso,
@@ -346,9 +346,13 @@ export function buildWorkoutView(repo, iso) {
       watch: watchSteps,
       total: Math.max(0, Number(h.steps) || 0)
     },
-    groups,
-    tasks,
-    burned
+    groups: WORKOUT_KINDS.map((kind) => ({
+      ...kind,
+      items: items.filter((item) => item.kind === kind.key)
+    })),
+    items,
+    burned,
+    canEdit: typeof repo.setSetting === 'function'
   };
 }
 
