@@ -120,31 +120,6 @@ export function buildRoutineView(repo, iso) {
     rows.push(row({ id: entry.task_id, area: entry.area, head: entry.head }, entry));
   }
 
-  // Workout sessions with a time join the day's schedule. Their done mark
-  // is the same one the Workout tab uses; Health keeps its own list.
-  const workoutLog = readSettingJSON(repo, `workout.log.${iso}`, {}) || {};
-  for (const item of readWorkouts(repo)) {
-    const minutes = minutesOfTime(item.time);
-    if (minutes === null) continue;
-
-    const status = String(workoutLog[item.id] || '');
-    rows.push({
-      id: `workout-${item.id}`,
-      area: item.name,
-      category: 'WORKOUT',
-      status,
-      glyph: statusGlyph(status),
-      statusLabel: statusLabel(status),
-      planned: item.time,
-      actual: '',
-      reason: '',
-      minutes,
-      section: sectionOf(minutes),
-      workout: true,
-      workoutId: item.id
-    });
-  }
-
   // Linear by time, never grouped by category.
   rows.sort(
     (a, b) => (a.minutes ?? 9999) - (b.minutes ?? 9999) || a.area.localeCompare(b.area)
