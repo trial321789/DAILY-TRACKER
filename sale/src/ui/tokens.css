@@ -2434,6 +2434,37 @@ h2 { font-size: 0.95rem; color: var(--muted); text-transform: uppercase; letter-
 }
 .tutorial-step li b { color: var(--text); }
 
+/* ── guided tour ─────────────────────────────────────────── */
+.tour-target {
+  outline: 3px solid var(--accent);
+  outline-offset: 4px;
+  border-radius: var(--radius-sm);
+  animation: tour-pulse 1.6s ease-in-out infinite;
+}
+@keyframes tour-pulse {
+  0%, 100% { outline-color: var(--accent); }
+  50% { outline-color: transparent; }
+}
+.tour-card {
+  position: fixed;
+  left: 50%;
+  bottom: 16px;
+  transform: translateX(-50%);
+  z-index: 120;
+  width: min(430px, calc(100vw - 24px));
+  background: var(--card);
+  color: var(--text);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: var(--space-3);
+  box-shadow: 0 12px 40px rgba(0, 0, 0, 0.45);
+}
+.tour-step { font-size: 0.7rem; text-transform: uppercase; letter-spacing: 0.06em; }
+.tour-title { margin: 2px 0 var(--space-1); font-size: 1.05rem; }
+.tour-text { margin: 0 0 var(--space-2); font-size: 0.9rem; line-height: 1.45; color: var(--muted); }
+.tour-actions { display: flex; justify-content: flex-end; gap: var(--space-1); }
+.tour-actions .ghost { background: transparent; border: 0; color: var(--muted); }
+
 .drawer-pages { display: flex; flex-direction: column; gap: var(--space-1); }
 
 .drawer-page-row {

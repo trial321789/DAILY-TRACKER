@@ -22,6 +22,7 @@ import { buildRouteView, buildRoutineView, buildWorkView } from './view-model.js
 import { registerWorkActions } from './work-actions.js';
 import { settingJSON } from './action-utils.js';
 import { renderApp, renderOnboarding } from './render.js';
+import { TOUR_STEPS, tourStep } from './tour.js';
 import { importBundle } from '../data/importers.js';
 import { createMemoryRepository } from '../data/memory-repository.js';
 import { createLegacyApi } from '../data/legacy-api.js';
@@ -87,6 +88,7 @@ const store = createStore({
   masterFolder: '',
   planNotice: '',
   page: '',
+  tourIndex: null,
   restorePrompt: false,
   dashMonth: '',
   profile: null,
@@ -444,6 +446,7 @@ function render(state) {
     masterFolder: state.masterFolder,
     planNotice: state.planNotice,
     page: state.page,
+    tour: tourStep(state.tourIndex),
     accent: state.profile ? state.profile.accent : 'blue',
     restorePrompt: state.restorePrompt,
     userName: state.profile ? state.profile.name : '',
@@ -460,6 +463,43 @@ function render(state) {
     if (!left) continue;
     const element = root.querySelector(selector);
     if (element) element.scrollLeft = left;
+  }
+
+  paintTour(state);
+}
+
+/**
+ * Highlight the control the current tour step talks about. Steps that
+ * point at another tab switch to it first; a step whose control is not
+ * on this screen at all is skipped.
+ */
+function paintTour(state) {
+  for (const element of document.querySelectorAll('.tour-target')) {
+    element.classList.remove('tour-target');
+  }
+  if (state.tourIndex === null || state.tourIndex === undefined) return;
+
+  const step = tourStep(state.tourIndex);
+  if (!step) return;
+
+  const target = document.querySelector(step.target);
+  if (!target) {
+    if (step.tab && state.route.tab !== step.tab) {
+      navigate({ tab: step.tab });
+      return;
+    }
+    const next = state.tourIndex + 1;
+    setTimeout(() => {
+      if (store.get().tourIndex === state.tourIndex) {
+        store.set({ tourIndex: next < TOUR_STEPS.length ? next : null });
+      }
+    }, 0);
+    return;
+  }
+
+  target.classList.add('tour-target');
+  if (typeof target.scrollIntoView === 'function') {
+    target.scrollIntoView({ block: 'center', behavior: 'smooth' });
   }
 }
 
@@ -639,6 +679,29 @@ root.addEventListener('click', async (event) => {
   if (action === 'page-back') {
     const page = String(store.get().page || '');
     store.set({ page: page.includes('/') ? page.split('/')[0] : '' });
+    return;
+  }
+
+  if (action === 'tour-start') {
+    store.set({ page: '', tourIndex: 0 });
+    return;
+  }
+
+  if (action === 'tour-next') {
+    const index = store.get().tourIndex ?? 0;
+    const next = index + 1;
+    store.set({ tourIndex: next < TOUR_STEPS.length ? next : null });
+    return;
+  }
+
+  if (action === 'tour-back') {
+    const index = store.get().tourIndex ?? 0;
+    store.set({ tourIndex: Math.max(0, index - 1) });
+    return;
+  }
+
+  if (action === 'tour-skip') {
+    store.set({ tourIndex: null });
     return;
   }
 

@@ -250,6 +250,8 @@ export function renderPage(page, ui = {}) {
       ${pageHead('Help / Tutorial')}
       <div class="page-box">
         <p class="muted">Daily Tracker keeps your routine, health, food, notes, goals and office work in one place, fully on your phone. Open a section below to read how it works.</p>
+        <button class="drawer-btn" data-action="tour-start">▶ Start guided tour</button>
+        <p class="muted">The tour walks you through the app and tells you what each control does. You can stop at any time.</p>
         ${tutorialStep('Getting around', [
           'Every screen is for <b>one day</b>. Change the date at the top to move between days; future days are for planning.',
           'The <b>menu</b> holds all screens, plus Profile, Notifications, Help and Settings.',
