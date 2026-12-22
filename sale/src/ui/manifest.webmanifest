@@ -1,6 +1,6 @@
 {
-  "name": "Daily Tracker",
-  "short_name": "Tracker",
+  "name": "Daily Tracker Sale",
+  "short_name": "Tracker Sale",
   "description": "Routine, health, food, notes, reminders, countdowns, aims and work in one local-first tracker.",
   "id": "./",
   "start_url": "./",

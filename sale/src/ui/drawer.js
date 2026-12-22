@@ -83,7 +83,7 @@ export function renderTabs(
       <div class="drawer-head">
         <span class="drawer-logo">${ICONS.calendarGrid}</span>
         <div class="drawer-head-text">
-          <div class="drawer-title">${userName ? `${esc(userName.toUpperCase())}'S DAILY TRACKER` : 'DAILY TRACKER'}</div>
+          <div class="drawer-title">${userName ? `${esc(userName.toUpperCase())}'S DAILY TRACKER` : 'DAILY TRACKER'} <span class="sale-badge">SALE</span></div>
           <div class="muted">routine · health · work</div>
         </div>
       </div>

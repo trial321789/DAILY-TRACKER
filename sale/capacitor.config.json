@@ -1,6 +1,6 @@
 {
-  "appId": "com.lifeos.tracker",
-  "appName": "Daily Tracker",
+  "appId": "com.lifeos.tracker.sale",
+  "appName": "Daily Tracker Sale",
   "webDir": "dist",
   "server": {
     "androidScheme": "https"
