@@ -109,6 +109,10 @@ export const ICONS = Object.freeze({
   ),
   chevronLeft: wrap('<path d="M15 5l-7 7 7 7"/>'),
   chevronRight: wrap('<path d="M9 5l7 7-7 7"/>'),
+  bot: wrap(
+    '<rect x="4" y="8" width="16" height="12" rx="3"/><circle cx="9" cy="14" r="1.5"/><circle cx="15" cy="14" r="1.5"/>' +
+    '<path d="M12 8V4"/><circle cx="12" cy="3" r="1"/>'
+  ),
   user: wrap('<circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 3.5-7 8-7s8 3 8 7"/>'),
   bell: wrap(
     '<path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"/>' +

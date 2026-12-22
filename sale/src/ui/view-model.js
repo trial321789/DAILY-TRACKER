@@ -558,7 +558,8 @@ export function buildRemindersView(repo, iso) {
   return {
     date: iso,
     upcoming: items.filter((item) => item.days === null || item.days >= 0),
-    past: items.filter((item) => item.days !== null && item.days < 0)
+    past: items.filter((item) => item.days !== null && item.days < 0),
+    offsets: readSettingJSON(repo, 'reminder.offsets', [])
   };
 }
 

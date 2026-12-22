@@ -328,6 +328,29 @@ export function buildNotificationPlan(tables, now = new Date(), options = {}) {
  * a static stick man). Calendar items fire at their time minus remind_min,
  * two minutes early like everything else.
  */
+/** Ring offsets: the item's own lead plus the ones chosen in the UI. */
+function reminderOffsets(tables, fallback) {
+  let stored = null;
+  try {
+    const row = (tables.settings || []).find((entry) => entry.key === 'reminder.offsets');
+    stored = row && row.value ? JSON.parse(row.value) : null;
+  } catch (_) {
+    stored = null;
+  }
+
+  return [fallback, ...(Array.isArray(stored) ? stored : [])]
+    .map((value) => Math.max(0, Math.round(Number(value) || 0)))
+    .filter((value, index, all) => all.indexOf(value) === index)
+    .sort((a, b) => b - a)
+    .slice(0, 4);
+}
+
+function offsetLabel(minutes) {
+  const value = Number(minutes) || 0;
+  if (value >= 60 && value % 60 === 0) return `${value / 60} h before`;
+  return value ? `${value} min before` : '';
+}
+
 export function buildReminderAlarmPlan(tables, now = new Date(), options = {}) {
   const alarms = [];
   const fallback = NOTIFICATION_TIMES.calendarFallback;
@@ -338,26 +361,29 @@ export function buildReminderAlarmPlan(tables, now = new Date(), options = {}) {
     const clock = timeOf(item.time) || fallback;
     const remind = Math.max(0, Number(item.remind_min) || 0);
 
+    // The event time itself; every ring offset is subtracted below.
     let at = null;
     if (item.date) {
       at = dateAt(item.date, clock.hour, clock.minute);
-      if (at) at = new Date(at.getTime() - remind * 60000);
     } else if (item.month && item.day) {
       at = nextYearly(now, Number(item.month), Number(item.day), clock.hour, clock.minute);
-      if (at) at = new Date(at.getTime() - remind * 60000);
     }
     if (!at) return;
 
-    const fireAt = new Date(at.getTime() - LEAD_MINUTES * 60000);
-    if (fireAt.getTime() <= now.getTime()) return;
+    // Ring at the item lead plus any extra offsets from the UI.
+    for (const offset of reminderOffsets(tables, remind)) {
+      const ringAt = new Date(at.getTime() - offset * 60000);
+      const fireAt = new Date(ringAt.getTime() - LEAD_MINUTES * 60000);
+      if (fireAt.getTime() <= now.getTime()) continue;
 
-    alarms.push({
-      id: String(item.id || `cal-${index}`),
-      at: fireAt,
-      title,
-      body,
-      type: 'reminder'
-    });
+      alarms.push({
+        id: `${item.id || `cal-${index}`}-${offset}`,
+        at: fireAt,
+        title,
+        body: offset ? `${body} · ${offsetLabel(offset)}` : body,
+        type: 'reminder'
+      });
+    }
   });
 
   // Water, break and any custom health section: one popup per slot of

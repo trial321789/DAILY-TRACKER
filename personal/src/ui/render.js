@@ -179,6 +179,28 @@ function tourCard(tour) {
     </section>`;
 }
 
+/** Floating command bot: a voice/text command that acts for you. */
+function botWidget(ui = {}) {
+  return `
+    <div class="bot ${ui.botOpen ? 'open' : ''}">
+      ${ui.botOpen
+        ? `<div class="bot-panel">
+             <div class="bot-head">
+               <span>${ICONS.bot} Bot</span>
+               <button class="bot-close" data-action="bot-close" aria-label="Close">×</button>
+             </div>
+             <div class="bot-log">${esc(ui.botLog || 'Say or type a command in English or Tamil.')}</div>
+             <form class="bot-form" data-form="bot-send">
+               <input name="command" placeholder="water · wake up done · 6pm market" autocomplete="off">
+               <button type="submit" aria-label="Send">➤</button>
+             </form>
+             <button type="button" class="bot-voice" data-action="bot-voice">${ICONS.mic} Speak</button>
+           </div>`
+        : ''}
+      <button class="bot-fab" data-action="bot-toggle" aria-label="Command bot">${ICONS.bot}</button>
+    </div>`;
+}
+
 export function renderApp(routeView, route, ui = {}) {
   return `
     <div class="app">
@@ -187,6 +209,7 @@ export function renderApp(routeView, route, ui = {}) {
         ${ui.page ? renderPage(ui.page, ui) : renderView(routeView, route, ui)}
       </main>
     </div>
+    ${botWidget(ui)}
     ${ui.restorePrompt ? restoreDialog() : ''}
     ${ui.updateProgress
       ? updateProgressDialog(ui.updateProgress)

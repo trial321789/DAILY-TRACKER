@@ -1,6 +1,6 @@
 {
-    "versionCode":  92,
-    "versionName":  "2.81",
+    "versionCode":  93,
+    "versionName":  "2.82",
     "apkUrl":  "https://github.com/trial321789/DAILY-TRACKER/releases/latest/download/daily-tracker-sale.apk",
-    "notes":  "Google sign-in and cloud sync removed; guided tour covers Master, Notifications and Settings with a no-send preview; reminder times show AM/PM and the edit form wraps."
+    "notes":  "Command bot (bottom-right) runs your commands in English or Tamil; reminders can ring 1 hour / 30 min / at the time."
 }
