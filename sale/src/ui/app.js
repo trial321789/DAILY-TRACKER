@@ -320,6 +320,24 @@ async function mergeQuickNotes(repo) {
   }
 }
 
+/**
+ * Sale copy: burn belongs only to the workouts the user marked. Older
+ * starter data had burn values on chores; clear them once so To Do and
+ * Master stop showing a workout badge for Wake up, Bath, Deep work...
+ */
+function normalizeWorkoutBurn(repo) {
+  if (!repo || typeof repo.tasks !== 'function' || typeof repo.saveTask !== 'function') return 0;
+  const ids = new Set(workoutTaskIds(repo));
+  let cleaned = 0;
+  for (const task of repo.tasks()) {
+    if (ids.has(String(task.id))) continue;
+    if (!(Number(task.burn_calories) > 0)) continue;
+    repo.saveTask({ id: task.id, burn_calories: 0 });
+    cleaned++;
+  }
+  return cleaned;
+}
+
 async function boot() {
   const route = { ...store.get().route };
   let repo;
@@ -365,6 +383,9 @@ async function boot() {
     }
   });
   scheduleNotificationSync(0);
+  const cleanedBurn = normalizeWorkoutBurn(repo);
+  if (persistence) await persistence.flush();
+  if (cleanedBurn) store.set({ revision: store.get().revision + 1 });
   loadPermissions();
   flushNotificationActions();
 

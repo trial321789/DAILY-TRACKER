@@ -1,6 +1,6 @@
 {
-    "versionCode":  88,
-    "versionName":  "2.77",
+    "versionCode":  89,
+    "versionName":  "2.78",
     "apkUrl":  "https://github.com/trial321789/DAILY-TRACKER/releases/latest/download/daily-tracker-sale.apk",
-    "notes":  "Workout membership is now explicit: only tasks you mark as workouts appear, so old burn values on chores cannot flood the list."
+    "notes":  "Calorie burn is cleared from every task that is not a marked workout on launch, and the workout badge uses a fire icon."
 }
