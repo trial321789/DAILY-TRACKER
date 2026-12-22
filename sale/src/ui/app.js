@@ -22,7 +22,7 @@ import { buildRouteView, buildRoutineView, buildWorkView } from './view-model.js
 import { registerWorkActions } from './work-actions.js';
 import { settingJSON } from './action-utils.js';
 import { renderApp, renderOnboarding } from './render.js';
-import { TOUR_STEPS, tourStep } from './tour.js';
+import { TOUR_STEPS, tourStep, spotlightRect } from './tour.js';
 import { importBundle } from '../data/importers.js';
 import { createMemoryRepository } from '../data/memory-repository.js';
 import { createLegacyApi } from '../data/legacy-api.js';
@@ -499,9 +499,41 @@ function paintTour(state) {
 
   target.classList.add('tour-target');
   if (typeof target.scrollIntoView === 'function') {
-    target.scrollIntoView({ block: 'center', behavior: 'smooth' });
+    target.scrollIntoView({ block: 'center', behavior: 'auto' });
   }
+  placeSpotlight();
 }
+
+/**
+ * Put the spotlight cut-out over the highlighted control. Everything
+ * around it is dimmed with the theme accent; the control stays fully
+ * visible (and tappable).
+ */
+function placeSpotlight() {
+  const spot = document.querySelector('.tour-spotlight');
+  if (!spot) return;
+
+  const step = tourStep(store.get().tourIndex);
+  const target = step ? document.querySelector(step.target) : null;
+  if (!target) {
+    spot.hidden = true;
+    return;
+  }
+
+  const rect = spotlightRect(
+    target.getBoundingClientRect(),
+    8,
+    { width: window.innerWidth, height: window.innerHeight }
+  );
+  spot.hidden = false;
+  spot.style.left = `${rect.left}px`;
+  spot.style.top = `${rect.top}px`;
+  spot.style.width = `${rect.width}px`;
+  spot.style.height = `${rect.height}px`;
+}
+
+window.addEventListener('resize', placeSpotlight);
+window.addEventListener('scroll', placeSpotlight, true);
 
 function navigate(patch) {
   const route = { ...store.get().route, ...patch };

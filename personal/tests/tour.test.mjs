@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 
-import { TOUR_STEPS, clampStep, tourStep } from '../src/ui/tour.js';
+import { TOUR_STEPS, clampStep, tourStep, spotlightRect } from '../src/ui/tour.js';
 
 test('every tour step has a title, text and a data target', () => {
   assert.ok(TOUR_STEPS.length >= 8);
@@ -29,4 +29,23 @@ test('tour indexes clamp and carry their position', () => {
   assert.equal(first.total, TOUR_STEPS.length);
 
   assert.equal(tourStep(999).index, TOUR_STEPS.length - 1);
+});
+
+test('the spotlight is padded and clamped to the viewport', () => {
+  const rect = { left: 100, top: 200, right: 200, bottom: 260 };
+
+  assert.deepEqual(
+    spotlightRect(rect, 8, { width: 400, height: 800 }),
+    { left: 92, top: 192, width: 116, height: 76 }
+  );
+
+  // Near the edges the box never leaves the screen.
+  assert.deepEqual(
+    spotlightRect({ left: 2, top: 2, right: 30, bottom: 30 }, 8, { width: 400, height: 800 }),
+    { left: 0, top: 0, width: 38, height: 38 }
+  );
+  assert.deepEqual(
+    spotlightRect({ left: 380, top: 780, right: 400, bottom: 800 }, 8, { width: 400, height: 800 }),
+    { left: 372, top: 772, width: 28, height: 28 }
+  );
 });

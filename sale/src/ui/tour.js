@@ -79,3 +79,24 @@ export function tourStep(index) {
   const i = clampStep(index);
   return { ...TOUR_STEPS[i], index: i, total: TOUR_STEPS.length };
 }
+
+/**
+ * Target rect -> the spotlight box: padded and clamped to the viewport
+ * so the cut-out never extends past the screen.
+ */
+export function spotlightRect(rect, padding = 8, viewport = {}) {
+  const width = Number(viewport.width) || 0;
+  const height = Number(viewport.height) || 0;
+
+  const left = Math.max(0, rect.left - padding);
+  const top = Math.max(0, rect.top - padding);
+  const right = Math.min(width || rect.right + padding, rect.right + padding);
+  const bottom = Math.min(height || rect.bottom + padding, rect.bottom + padding);
+
+  return {
+    left,
+    top,
+    width: Math.max(0, right - left),
+    height: Math.max(0, bottom - top)
+  };
+}

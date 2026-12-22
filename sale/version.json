@@ -1,6 +1,6 @@
 {
-    "versionCode":  77,
-    "versionName":  "2.66",
+    "versionCode":  78,
+    "versionName":  "2.67",
     "apkUrl":  "https://github.com/trial321789/DAILY-TRACKER/releases/latest/download/daily-tracker-sale.apk",
-    "notes":  "The sale app now updates itself from its own version.json and APK asset. Includes the guided tour and the real workout tasks."
+    "notes":  "The guided tour now spotlights the control it explains: the rest of the screen is tinted with your accent colour and the step card floats in the middle, semi-transparent."
 }

@@ -1,6 +1,6 @@
 {
-    "versionCode":  77,
-    "versionName":  "2.66",
+    "versionCode":  78,
+    "versionName":  "2.67",
     "apkUrl":  "https://github.com/trial321789/DAILY-TRACKER/releases/latest/download/lifeos.apk",
-    "notes":  "Auto-update fixed after the folder split: the app reads its own version.json again, and the guided tour plus the workout list are included."
+    "notes":  "The guided tour now spotlights the control it explains: the rest of the screen is tinted with your accent colour and the step card floats in the middle, semi-transparent."
 }
