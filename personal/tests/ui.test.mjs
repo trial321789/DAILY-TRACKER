@@ -153,6 +153,11 @@ test('note status cycles through the legacy prefixes and back', () => {
 
 test('routine view groups tasks by head and reports the day', () => {
   const { repo } = demo();
+  // Keep this test about the task list: a workout with no time is not
+  // merged into the To Do schedule (that has its own test below).
+  repo.setSetting('workout.items', JSON.stringify([
+    { id: 'x', name: 'X', kind: 'physical', burn: 10, time: '' }
+  ]));
   const view = buildRoutineView(repo, '2026-12-10');
 
   assert.equal(view.header.date, '2026-12-10');
@@ -172,6 +177,24 @@ test('routine view groups tasks by head and reports the day', () => {
 
   const monday = buildRoutineView(repo, '2026-12-07');
   assert.ok(monday.sections.some((s) => s.tasks.some((t) => t.area === 'Walk')));
+});
+
+test('workout sessions join the To Do list at their time', () => {
+  const { repo } = demo();
+  repo.setSetting('workout.items', JSON.stringify([
+    { id: 'run', name: 'Running', kind: 'physical', burn: 100, time: '18:00' }
+  ]));
+  repo.setSetting('workout.log.2026-12-10', JSON.stringify({ run: 'YES' }));
+
+  const view = buildRoutineView(repo, '2026-12-10');
+  const tasks = view.sections.flatMap((section) => section.tasks);
+  const run = tasks.find((task) => task.workoutId === 'run');
+
+  assert.ok(run, 'the workout is in the day list');
+  assert.equal(run.workout, true);
+  assert.equal(run.area, 'Running');
+  assert.equal(run.status, 'YES');
+  assert.equal(run.section, 'evening');
 });
 
 test('health view builds slots from the hour window', () => {

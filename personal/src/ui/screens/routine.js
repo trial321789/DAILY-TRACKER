@@ -6,6 +6,24 @@ import { bar } from '../components.js';
 
 export function taskRow(task, date) {
   const status = task.status || '';
+
+  if (task.workout) {
+    return `
+      <div class="task task-workout ${status ? `task-${status.toLowerCase()}` : ''}">
+        <button class="task-status" data-action="workout-toggle"
+                data-id="${esc(task.workoutId)}" data-status="${esc(status)}"
+                title="${esc(task.statusLabel)}">${statusIcon(status)}</button>
+        <div class="task-main">
+          <div class="task-area">${esc(task.area)}</div>
+          <div class="task-category">WORKOUT</div>
+          <div class="task-times">
+            <span class="time-tag">TIME <b>${esc(prettyTimeRange(task.planned) || '—')}</b></span>
+          </div>
+        </div>
+        <span class="task-label">${esc(task.statusLabel)}</span>
+      </div>`;
+  }
+
   const actual = parseTimeRange(task.actual || task.planned);
 
   return `

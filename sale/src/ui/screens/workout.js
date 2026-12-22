@@ -23,7 +23,7 @@ export function renderWorkout(view) {
               title="${esc(entry.statusLabel)}">${statusIcon(entry.status)}</button>
       <div class="workout-main">
         <strong>${esc(entry.name)}</strong>
-        <span class="muted">${esc(entry.statusLabel)} · tap the circle</span>
+        <span class="muted">${entry.timeLabel ? `${esc(entry.timeLabel)} · ` : ''}${esc(entry.statusLabel)} · tap the circle</span>
       </div>
       <span class="workout-burn">${entry.burn ? `${entry.burn} cal` : ''}</span>
       ${view.canEdit
@@ -73,6 +73,8 @@ export function renderWorkout(view) {
            <form id="workout-add" class="workout-add" data-form="workout-add">
              <label class="mini-field grow">Exercise
                <input name="name" placeholder="Jumping jacks" required maxlength="60"></label>
+             <label class="mini-field">Time
+               <input name="time" type="time"></label>
              <label class="mini-field">Type
                <select name="kind">
                  <option value="physical">Physical</option>
