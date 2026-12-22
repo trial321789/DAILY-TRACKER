@@ -1,6 +1,6 @@
 {
-    "versionCode":  78,
-    "versionName":  "2.67",
+    "versionCode":  79,
+    "versionName":  "2.68",
     "apkUrl":  "https://github.com/trial321789/DAILY-TRACKER/releases/latest/download/lifeos.apk",
-    "notes":  "The guided tour now spotlights the control it explains: the rest of the screen is tinted with your accent colour and the step card floats in the middle, semi-transparent."
+    "notes":  "The Workout tab is its own screen now: exercise cards with burn calories and a quick add form, instead of the To Do row."
 }

@@ -2471,6 +2471,47 @@ h2 { font-size: 0.95rem; color: var(--muted); text-transform: uppercase; letter-
 .tour-actions { display: flex; justify-content: flex-end; gap: var(--space-1); }
 .tour-actions .ghost { background: transparent; border: 0; color: var(--muted); }
 
+/* ── workout list ────────────────────────────────────────── */
+.workout-item {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-2);
+  margin-bottom: var(--space-1);
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+}
+.workout-status {
+  width: 38px;
+  height: 38px;
+  flex: 0 0 38px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 50%;
+  border: 2px solid var(--border);
+  background: var(--card);
+  color: var(--muted);
+  font: inherit;
+  cursor: pointer;
+}
+.workout-item.workout-yes .workout-status { border-color: var(--yes); color: var(--yes); }
+.workout-item.workout-no .workout-status { border-color: var(--no); color: var(--no); }
+.workout-item.workout-partial .workout-status { border-color: var(--accent); color: var(--accent); }
+.workout-main { flex: 1; display: flex; flex-direction: column; min-width: 0; }
+.workout-main strong { font-size: 0.92rem; }
+.workout-main .muted { font-size: 0.72rem; }
+.workout-burn {
+  font-size: 0.72rem;
+  font-weight: 700;
+  color: var(--accent);
+  background: color-mix(in srgb, var(--accent) 14%, transparent);
+  border-radius: 999px;
+  padding: 2px 8px;
+}
+.workout-add { display: flex; flex-wrap: wrap; gap: var(--space-2); align-items: flex-end; }
+
 .drawer-pages { display: flex; flex-direction: column; gap: var(--space-1); }
 
 .drawer-page-row {
