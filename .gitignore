@@ -49,3 +49,6 @@ exports/
 **/src/ui/seed.json
 # ...except the sale copy's starter data, which is generic and shipped.
 !sale/src/ui/seed.json
+# Local secrets - never commit
+token.txt
+*.token
