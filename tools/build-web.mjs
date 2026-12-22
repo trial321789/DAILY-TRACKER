@@ -26,12 +26,16 @@ import { fileURLToPath } from 'node:url';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 
-// --flavor sale builds the sale copy (sale/seed.json, dist-sale/).
+// --flavor names the build (updater gate), --seed picks the first-launch
+// data and --out the output folder. Defaults: personal, src/ui/seed.json, dist.
 const args = process.argv.slice(2);
-const flavorIndex = args.indexOf('--flavor');
-const flavor = flavorIndex >= 0 ? String(args[flavorIndex + 1] || 'personal') : 'personal';
-const sale = flavor === 'sale';
-const DIST = path.join(ROOT, sale ? 'dist-sale' : 'dist');
+const option = (name, fallback = '') => {
+  const index = args.indexOf(`--${name}`);
+  return index >= 0 ? String(args[index + 1] ?? fallback) : fallback;
+};
+const flavor = option('flavor', 'personal');
+const DIST = path.resolve(ROOT, option('out', 'dist'));
+const seedPath = path.resolve(ROOT, option('seed', 'src/ui/seed.json'));
 
 // Clean only what this script writes: a stray locked entry in dist
 // (e.g. a folder held by another process) must not break the build.
@@ -73,11 +77,8 @@ await build({
 
 await cp(path.join(ROOT, 'src/ui/tokens.css'), path.join(DIST, 'assets/tokens.css'));
 
-// First-launch snapshot: the personal one may be absent (the app then
-// starts empty); the sale copy always ships its starter data.
-const seedPath = sale
-  ? path.join(ROOT, 'sale/seed.json')
-  : path.join(ROOT, 'src/ui/seed.json');
+// First-launch snapshot. The personal one may be absent (the app then
+// starts empty); the sale copy passes its own starter seed.
 try {
   await cp(seedPath, path.join(DIST, 'assets/seed.json'));
 } catch (_) {
