@@ -846,6 +846,7 @@ test('the guided tour renders one step with its controls', () => {
 
   const first = renderApp(view, route, { tour: tourStep(0) });
   assert.match(first, /class="tour-card"/);
+  assert.match(first, /class="tour-spotlight"/);
   assert.match(first, /Step 1 of/);
   assert.match(first, /data-action="tour-next"/);
   assert.match(first, /data-action="tour-skip"/);
