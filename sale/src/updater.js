@@ -14,12 +14,14 @@
  * truth for the APK version.
  */
 
-const MANIFEST_URL =
-  'https://raw.githubusercontent.com/trial321789/DAILY-TRACKER/main/version.json';
+const REPOSITORY = 'https://raw.githubusercontent.com/trial321789/DAILY-TRACKER/main';
 
 /** 'personal' or 'sale' - injected by tools/build-web.mjs. */
 export const APP_FLAVOR =
   typeof __APP_FLAVOR__ === 'string' ? __APP_FLAVOR__ : 'personal';
+
+// Each app reads its own manifest: they install different APKs.
+const MANIFEST_URL = `${REPOSITORY}/${APP_FLAVOR === 'sale' ? 'sale' : 'personal'}/version.json`;
 
 export const APP_VERSION = {
   code: typeof __APP_VERSION_CODE__ === 'number' ? __APP_VERSION_CODE__ : 0,
@@ -69,12 +71,8 @@ export async function runUpdateCheck({
     }
   };
 
-  // The sale copy will update from its own store listing later. It must
-  // never offer the personal APK: different package and signature.
-  if (APP_FLAVOR !== 'personal') {
-    report(true, 'sale build');
-    return { skipped: 'flavor' };
-  }
+  // The sale copy updates from the same GitHub releases as the personal
+  // app, but from its own manifest and APK asset.
 
   try {
     const { update, remote } = await checkForUpdate({ fetchImpl, manifestUrl });

@@ -1,0 +1,6 @@
+{
+    "versionCode":  77,
+    "versionName":  "2.66",
+    "apkUrl":  "https://github.com/trial321789/DAILY-TRACKER/releases/latest/download/lifeos.apk",
+    "notes":  "Auto-update fixed after the folder split: the app reads its own version.json again, and the guided tour plus the workout list are included."
+}

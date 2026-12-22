@@ -1,6 +1,6 @@
 {
-    "versionCode":  76,
-    "versionName":  "2.65",
+    "versionCode":  77,
+    "versionName":  "2.66",
     "apkUrl":  "https://github.com/trial321789/DAILY-TRACKER/releases/latest/download/lifeos.apk",
-    "notes":  "Guided tap-through tour (Help / Tutorial) and a 5 minute cushion between health reminders."
+    "notes":  "Auto-update fixed after the folder split: the app reads its own version.json again, and the guided tour plus the workout list are included."
 }
