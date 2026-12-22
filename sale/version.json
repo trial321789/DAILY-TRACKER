@@ -1,6 +1,6 @@
 {
-    "versionCode":  76,
-    "versionName":  "2.65",
-    "apkUrl":  "https://github.com/trial321789/DAILY-TRACKER/releases/latest/download/lifeos.apk",
-    "notes":  "Real workout tasks in the starter data, and the guided tap-through tour."
+    "versionCode":  77,
+    "versionName":  "2.66",
+    "apkUrl":  "https://github.com/trial321789/DAILY-TRACKER/releases/latest/download/daily-tracker-sale.apk",
+    "notes":  "The sale app now updates itself from its own version.json and APK asset. Includes the guided tour and the real workout tasks."
 }
