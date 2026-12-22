@@ -1,6 +1,6 @@
 {
-    "versionCode":  79,
-    "versionName":  "2.68",
+    "versionCode":  80,
+    "versionName":  "2.69",
     "apkUrl":  "https://github.com/trial321789/DAILY-TRACKER/releases/latest/download/lifeos.apk",
-    "notes":  "The Workout tab is its own screen now: exercise cards with burn calories and a quick add form, instead of the To Do row."
+    "notes":  "To Do and Workout times now show as AM/PM (5:30 AM – 6:00 AM) instead of 24-hour."
 }

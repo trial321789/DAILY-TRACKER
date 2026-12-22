@@ -414,6 +414,11 @@ export function renderPage(page, ui = {}) {
           ${pageRow({ action: 'pin-widget', icon: ICONS.notes, label: 'Add notes widget' })}
           ${pageRow({ page: 'settings/backup', icon: ICONS.work, label: 'Backup' })}
           ${pageStaticRow('Version', ui.appVersion || 'dev')}
+        </div>
+        <div class="page-box">
+          <h3 class="setting-head">Sale copy</h3>
+          <button class="drawer-btn" data-action="starter-reset">Reload starter data</button>
+          <p class="muted">Puts back the sale app's starter To Do, workout and food list. Your name, theme and Google account are kept; everything else in the sale app is replaced.</p>
         </div>`;
     }
 

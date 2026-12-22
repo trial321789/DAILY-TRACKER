@@ -7,7 +7,7 @@ import { parseRoute, toHash, sameRoute, TABS } from '../src/ui/router.js';
 import {
   dateLabel, statusGlyph, statusLabel, nextStatus, nextNoteStatus, pct,
   progressText, stripEmoji, calories, escapeHtml,
-  minutesOfTime, parseTimeRange, formatTimeRange
+  minutesOfTime, parseTimeRange, formatTimeRange, prettyTimeRange
 } from '../src/ui/format.js';
 import {
   buildRoutineView, buildHealthView, buildNotesView, buildFoodView,
@@ -119,6 +119,14 @@ test('legacy time ranges parse and format back', () => {
   assert.equal(formatTimeRange('04:40', '05:00'), '4:40 AM – 5:00 AM');
   assert.equal(formatTimeRange('19:30', ''), '7:30 PM');
   assert.equal(formatTimeRange('', '05:00'), '');
+});
+
+test('times display in 12-hour AM/PM', () => {
+  assert.equal(prettyTimeRange('05:30 – 06:00'), '5:30 AM – 6:00 AM');
+  assert.equal(prettyTimeRange('14:00 – 16:00'), '2:00 PM – 4:00 PM');
+  assert.equal(prettyTimeRange('9.15'), '9:15 AM');
+  assert.equal(prettyTimeRange(''), '');
+  assert.equal(prettyTimeRange('noon-ish'), 'noon-ish');
 });
 
 test('status cycles through every state and back', () => {

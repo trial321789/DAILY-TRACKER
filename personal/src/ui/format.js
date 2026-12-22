@@ -88,6 +88,15 @@ export function formatTimeRange(start, end) {
   return b ? `${a} – ${b}` : a;
 }
 
+/**
+ * Any stored time text ("05:30 – 06:00", "5.30 AM - 6.15 AM", "14:00")
+ * -> "5:30 AM – 6:00 AM". Falls back to the stored text when unparseable.
+ */
+export function prettyTimeRange(value) {
+  const { start, end } = parseTimeRange(value);
+  return formatTimeRange(start, end) || String(value || '');
+}
+
 export function statusGlyph(status) {
   const key = String(status || '').toUpperCase();
   return STATUS_GLYPH[key] ?? '·';

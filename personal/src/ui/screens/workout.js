@@ -1,6 +1,6 @@
 /** Workout screen: activity counters, steps and today's exercises. */
 
-import { escapeHtml as esc } from '../format.js';
+import { escapeHtml as esc, prettyTimeRange } from '../format.js';
 import { statusIcon } from '../icons.js';
 
 export function renderWorkout(view) {
@@ -24,7 +24,7 @@ export function renderWorkout(view) {
               title="${esc(task.statusLabel)}">${statusIcon(task.status)}</button>
       <div class="workout-main">
         <strong>${esc(task.area)}</strong>
-        <span class="muted">${task.planned ? esc(task.planned) : 'any time'}</span>
+        <span class="muted">${task.planned ? esc(prettyTimeRange(task.planned)) : 'any time'}</span>
       </div>
       <span class="workout-burn">${task.burn ? `${task.burn} cal` : ''}</span>
     </div>`;
