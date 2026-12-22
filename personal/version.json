@@ -1,6 +1,6 @@
 {
-    "versionCode":  87,
-    "versionName":  "2.76",
+    "versionCode":  88,
+    "versionName":  "2.77",
     "apkUrl":  "https://github.com/trial321789/DAILY-TRACKER/releases/latest/download/lifeos.apk",
-    "notes":  "Starter workout defaults trimmed: only Exercise and Walk carry calories burn."
+    "notes":  "Own Tracker: renamed app and a focused guided tour (only the highlighted control, card never covers it)."
 }

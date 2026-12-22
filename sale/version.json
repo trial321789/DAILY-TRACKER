@@ -1,6 +1,6 @@
 {
-    "versionCode":  90,
-    "versionName":  "2.79",
+    "versionCode":  91,
+    "versionName":  "2.80",
     "apkUrl":  "https://github.com/trial321789/DAILY-TRACKER/releases/latest/download/daily-tracker-sale.apk",
-    "notes":  "Adding an event now pushes the later To Do tasks and reminders forward instead of overlapping them."
+    "notes":  "Daily Tracker: new calendar icon, Sale badge removed, focused guided tour."
 }
