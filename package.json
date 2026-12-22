@@ -11,7 +11,7 @@
     "migrate": "node tools/migrate.mjs",
     "serve": "node tools/serve.mjs",
     "build:web": "node tools/build-web.mjs",
-    "build:sale": "node tools/build-web.mjs --flavor sale",
+    "build:sale": "node tools/build-web.mjs --flavor sale --seed sale/seed.json --out dist-sale",
     "build:apks": "powershell -ExecutionPolicy Bypass -File tools/build-apks.ps1",
     "cap:sync": "npm run build:web && cap sync android",
     "cap:open": "cap open android",
