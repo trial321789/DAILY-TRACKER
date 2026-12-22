@@ -4,11 +4,11 @@ android {
     namespace = "com.lifeos.tracker"
     compileSdk = rootProject.ext.compileSdkVersion
     defaultConfig {
-        applicationId "com.lifeos.tracker"
+        applicationId "com.lifeos.tracker" + (project.hasProperty("appIdSuffix") ? project.property("appIdSuffix") : "")
         minSdkVersion rootProject.ext.minSdkVersion
         targetSdkVersion rootProject.ext.targetSdkVersion
-        versionCode 74
-        versionName "2.63"
+        versionCode 75
+        versionName "2.64"
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
         aaptOptions {
              // Files and dirs to omit from the packaged assets dir, modified to accommodate modern web apps.

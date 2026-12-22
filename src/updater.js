@@ -17,6 +17,10 @@
 const MANIFEST_URL =
   'https://raw.githubusercontent.com/trial321789/DAILY-TRACKER/main/version.json';
 
+/** 'personal' or 'sale' - injected by tools/build-web.mjs. */
+export const APP_FLAVOR =
+  typeof __APP_FLAVOR__ === 'string' ? __APP_FLAVOR__ : 'personal';
+
 export const APP_VERSION = {
   code: typeof __APP_VERSION_CODE__ === 'number' ? __APP_VERSION_CODE__ : 0,
   name: typeof __APP_VERSION_NAME__ === 'string' ? __APP_VERSION_NAME__ : 'dev'
@@ -64,6 +68,13 @@ export async function runUpdateCheck({
       // status rendering must never break the check
     }
   };
+
+  // The sale copy will update from its own store listing later. It must
+  // never offer the personal APK: different package and signature.
+  if (APP_FLAVOR !== 'personal') {
+    report(true, 'sale build');
+    return { skipped: 'flavor' };
+  }
 
   try {
     const { update, remote } = await checkForUpdate({ fetchImpl, manifestUrl });
