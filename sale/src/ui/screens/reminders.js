@@ -109,6 +109,13 @@ export function renderReminders(view, ui = {}) {
       <p class="voice-preview ${ui.voiceStatus ? '' : 'muted'}">${voiceLine}</p>
       ${reminderFields(ui.voiceDraft || {}, '', 'reminder-add')}
     </section>
+      <form class="rem-offsets" data-form="reminder-offsets">
+        <span class="muted">Ring also:</span>
+        <label class="check"><input type="checkbox" name="offset" value="60" ${view.offsets.includes(60) ? 'checked' : ''}> 1 hour</label>
+        <label class="check"><input type="checkbox" name="offset" value="30" ${view.offsets.includes(30) ? 'checked' : ''}> 30 min</label>
+        <label class="check"><input type="checkbox" name="offset" value="0" ${view.offsets.includes(0) ? 'checked' : ''}> At time</label>
+        <button type="submit">Save</button>
+      </form>
     <section class="card">
       <h2>Upcoming</h2>
       ${view.upcoming.length ? view.upcoming.map(row).join('') : '<p class="muted">Nothing upcoming.</p>'}

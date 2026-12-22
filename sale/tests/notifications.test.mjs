@@ -175,7 +175,7 @@ test('visible tasks become notifications at their planned time', () => {
 });
 
 test('calendar reminders ring the alarm at time minus remind_min and skip the past', () => {
-  const meeting = findAlarm((p) => p.id === 'cal_1');
+  const meeting = findAlarm((p) => p.id.startsWith('cal_1-'));
   assert.ok(meeting);
   assert.match(meeting.title, /Meeting/);
   assert.equal(meeting.at.getFullYear(), 2026);
@@ -185,13 +185,13 @@ test('calendar reminders ring the alarm at time minus remind_min and skip the pa
   assert.equal(meeting.at.getHours(), meetingAt.hours);
   assert.equal(meeting.at.getMinutes(), meetingAt.minutes);
 
-  assert.equal(findAlarm((p) => p.id === 'cal_2'), undefined);
+  assert.equal(findAlarm((p) => p.id.startsWith('cal_2')), undefined);
   // Reminders are alarms now, not plain notifications.
   assert.equal(find((p) => p.extra.type === 'calendar'), undefined);
 });
 
 test('yearly items resolve to the next occurrence', () => {
-  const years = findAlarm((p) => p.id === 'cal_3');
+  const years = findAlarm((p) => p.id.startsWith('cal_3-'));
   assert.ok(years);
   assert.equal(years.at.getFullYear(), 2026);
   assert.equal(years.at.getMonth(), 11);

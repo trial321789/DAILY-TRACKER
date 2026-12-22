@@ -34,6 +34,7 @@ import { syncNotifications, sendTestNotification, sendTestAlarm, notificationAct
 import { runUpdateCheck, downloadAndInstallUpdate, APP_VERSION, APP_FLAVOR } from '../updater.js';
 import { startVoiceInput } from '../voice.js';
 import { parseVoiceReminder, describeVoiceReminder } from '../domain/voice-input.js';
+import { parseCommand } from '../domain/commands.js';
 import { stepsAvailable, startSteps, readSteps, resetSteps } from '../steps.js';
 import { buildWorkMonthCsv, parseWorkCsv } from '../domain/work-csv.js';
 import { buildWorkReportCsv, buildWorkReportPdf } from '../domain/work-report.js';
@@ -87,6 +88,8 @@ const store = createStore({
   masterFolder: '',
   planNotice: '',
   page: '',
+  botOpen: false,
+  botLog: '',
   tourIndex: null,
   restorePrompt: false,
   dashMonth: '',
@@ -461,6 +464,8 @@ function render(state) {
     masterFolder: state.masterFolder,
     planNotice: state.planNotice,
     page: state.page,
+    botOpen: state.botOpen,
+    botLog: state.botLog,
     tour: tourStep(state.tourIndex),
     accent: state.profile ? state.profile.accent : 'blue',
     restorePrompt: state.restorePrompt,
@@ -613,6 +618,70 @@ function placeSpotlight() {
 
 window.addEventListener('resize', placeSpotlight);
 window.addEventListener('scroll', placeSpotlight, true);
+
+/**
+ * Runs a bot command through the same repository calls the UI uses.
+ * Returns the reply shown in the bot panel.
+ */
+async function runBotCommand(text) {
+  const { repo, route } = store.get();
+  const date = route.date;
+  const command = parseCommand(text);
+
+  try {
+    if (command.type === 'open') {
+      navigate({ tab: command.tab });
+      return `Opening ${command.tab}.`;
+    }
+
+    if (command.type === 'water') {
+      const current = Number(repo.health(date).water) || 0;
+      await repo.saveHealth(date, { water: current + 1 });
+      store.set({ revision: store.get().revision + 1 });
+      return `Water: ${current + 1}.`;
+    }
+
+    if (command.type === 'task') {
+      const tasks = buildRoutineView(repo, date).sections.flatMap((section) => section.tasks);
+      const needle = command.name.toLowerCase();
+      const task =
+        tasks.find((entry) => String(entry.area || '').toLowerCase().includes(needle)) ||
+        tasks.find((entry) => needle.includes(String(entry.area || '').toLowerCase()));
+
+      if (!task) return `No task matching “${command.name}” today.`;
+      await repo.saveEntry(date, task.id, { status: command.status });
+      store.set({ revision: store.get().revision + 1 });
+      return `${task.area} → ${command.status || 'empty'}`;
+    }
+
+    if (command.type === 'note') {
+      const category = 'common';
+      const items = (repo.notes(date)[category] || []).slice();
+      items.push({ text: command.text, status: '' });
+      await repo.saveNotes(date, category, items);
+      store.set({ revision: store.get().revision + 1 });
+      return `Note saved: ${command.text}`;
+    }
+
+    const parsed = parseVoiceReminder(text);
+    if (parsed) {
+      await repo.saveCalendarItem({
+        type: 'reminder',
+        title: parsed.title,
+        date: parsed.date,
+        time: parsed.time,
+        notes: '',
+        remind_min: 0
+      });
+      store.set({ revision: store.get().revision + 1 });
+      return `Reminder: ${parsed.title} · ${describeVoiceReminder(parsed)}`;
+    }
+  } catch (error) {
+    return String(error.message || error);
+  }
+
+  return 'Try: “water”, “mark wake up done”, “note buy milk”, “remind me at 6pm market”, “open health”.';
+}
 
 function navigate(patch) {
   const route = { ...store.get().route, ...patch };
@@ -782,6 +851,30 @@ root.addEventListener('click', async (event) => {
     return;
   }
 
+  if (action === 'bot-toggle') {
+    store.set({ botOpen: !store.get().botOpen });
+    return;
+  }
+
+  if (action === 'bot-close') {
+    store.set({ botOpen: false });
+    return;
+  }
+
+  if (action === 'bot-voice') {
+    (async () => {
+      try {
+        const { text } = await startVoiceInput({ language: store.get().voiceLanguage });
+        if (!text) return;
+        const reply = await runBotCommand(text);
+        store.set({ botLog: `“${text}” → ${reply}` });
+      } catch (error) {
+        store.set({ botLog: `Voice failed: ${String(error.message || error)}` });
+      }
+    })();
+    return;
+  }
+
   if (action === 'open-page') {
     store.set({ page: target.dataset.page || '', menuOpen: false });
     return;
@@ -1592,6 +1685,25 @@ root.addEventListener('submit', async (event) => {
   event.preventDefault();
 
   const { repo, route } = store.get();
+
+  if (form.dataset.form === 'bot-send') {
+    const data = new FormData(form);
+    const text = String(data.get('command') || '').trim();
+    if (!text) return;
+    const reply = await runBotCommand(text);
+    store.set({ botLog: reply });
+    return;
+  }
+
+  if (form.dataset.form === 'reminder-offsets') {
+    const data = new FormData(form);
+    const offsets = data.getAll('offset').map(Number).filter((n) => Number.isFinite(n));
+    if (typeof repo.setSetting === 'function') {
+      repo.setSetting('reminder.offsets', JSON.stringify(offsets));
+    }
+    store.set({ revision: store.get().revision + 1 });
+    return;
+  }
 
   if (form.dataset.form === 'profile-save') {
     const data = new FormData(form);

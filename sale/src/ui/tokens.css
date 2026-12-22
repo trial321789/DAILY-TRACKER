@@ -2712,3 +2712,95 @@ h2 { font-size: 0.95rem; color: var(--muted); text-transform: uppercase; letter-
 }
 
 .custom-remind input { flex: 1 1 130px; min-width: 0; }
+
+
+/* -- command bot ------------------------------------------- */
+.bot {
+  position: fixed;
+  right: 16px;
+  bottom: calc(16px + var(--safe-bottom));
+  z-index: 60;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: var(--space-2);
+}
+
+.bot-fab {
+  width: 56px;
+  height: 56px;
+  border-radius: 50%;
+  border: 0;
+  background: var(--accent);
+  color: #fff;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: var(--shadow);
+  cursor: pointer;
+}
+
+.bot-fab .icon { width: 26px; height: 26px; }
+
+.bot-panel {
+  width: min(92vw, 360px);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  padding: var(--space-3);
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow);
+}
+
+.bot-head { display: flex; align-items: center; justify-content: space-between; font-weight: 700; }
+.bot-head span { display: inline-flex; align-items: center; gap: var(--space-1); }
+.bot-close { background: transparent; border: 0; color: var(--muted); font-size: 1.2rem; cursor: pointer; }
+
+.bot-log {
+  font-size: 0.82rem;
+  color: var(--muted);
+  min-height: 2.4em;
+  max-height: 30vh;
+  overflow-y: auto;
+}
+
+.bot-form { display: flex; gap: var(--space-1); }
+
+.bot-form input {
+  flex: 1;
+  min-width: 0;
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  color: var(--text);
+  padding: var(--space-2);
+  font: inherit;
+  font-size: 0.85rem;
+}
+
+.bot-form button {
+  background: var(--accent);
+  color: #fff;
+  border: 0;
+  border-radius: var(--radius-sm);
+  padding: 0 var(--space-3);
+  font-size: 1rem;
+  cursor: pointer;
+}
+
+.bot-voice {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-1);
+  background: var(--bg);
+  color: var(--text);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  padding: var(--space-2);
+  font: inherit;
+  font-size: 0.85rem;
+  cursor: pointer;
+}
