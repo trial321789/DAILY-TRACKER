@@ -50,38 +50,16 @@ For the Play Store:
 4. Fill the Data safety form: data stays on the device; optional backups
    go to the user's Downloads or their own Google Drive.
 
-## Google sign-in / Drive backup
+## Google sign-in / Drive backup (removed)
 
-The app talks to Google through its own small native bridge,
-`GoogleAuthPlugin.java` (registered in `MainActivity`). It signs in with
-Google and asks for a Drive **appDataFolder** access token, because the
-standard Capacitor Google plugins only return an ID token, which cannot
-write to Drive. The web client id is configured in
-`capacitor.config.json` (`plugins.GoogleAuth.serverClientId`) and
-`android/app/src/main/res/values/strings.xml` (`server_client_id`).
+Google sign-in and Drive backup were removed from the app. Backups stay
+local: they are written to Downloads, can be shared by the user (mail /
+Drive) and restored from a file. Nothing in the app talks to Google now.
 
-The OAuth clients still come from the Google Cloud console:
-
-1. Create an **Android OAuth client** with package name
-   `com.lifeos.tracker` and the SHA-1 of the key that signs the APK.
-   You can create several clients for the same package with different
-   fingerprints (personal key, debug key, Play App Signing).
-2. If the app comes from Play, add the **SHA-1 that Play App Signing
-   shows** as well - the installed APK is re-signed by Google, so the
-   upload key fingerprint alone will not match.
-3. Create a **Web OAuth client** and paste its id into the two config
-   places above.
-4. OAuth consent screen: add the scopes `openid`, `email`, `profile` and
-   `https://www.googleapis.com/auth/drive.appdata`, and add your Google
-   account as a test user while the app is in testing mode.
-5. Enable the **Google Drive API** for the project.
-
-Until that client exists, the Google buttons show the setup message;
-everything else works offline. A locally built debug APK is signed with
-the machine's debug key
-(`pinned locally`); add
-that SHA-1 to a client if you test with it.
-
+If it is ever added back, use the Google Cloud console (Android + Web
+OAuth clients with the app's package name and signing SHA-1, Drive
+appdata scope) and a native bridge - the previous implementation is in
+the git history.
 ## Privacy
 
 - Data lives in SQLite on the phone; nothing is sent anywhere by default.
