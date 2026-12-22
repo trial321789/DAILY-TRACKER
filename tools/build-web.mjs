@@ -63,7 +63,8 @@ await build({
   loader: { '.sql': 'text' },
   define: {
     __APP_VERSION_CODE__: JSON.stringify(versionCode),
-    __APP_VERSION_NAME__: JSON.stringify(versionName)
+    __APP_VERSION_NAME__: JSON.stringify(versionName),
+    __APP_FLAVOR__: JSON.stringify(flavor)
   },
   sourcemap: true,
   legalComments: 'none',

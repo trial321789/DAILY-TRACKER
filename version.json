@@ -1,6 +1,6 @@
 {
-    "versionCode":  74,
-    "versionName":  "2.63",
+    "versionCode":  75,
+    "versionName":  "2.64",
     "apkUrl":  "https://github.com/trial321789/DAILY-TRACKER/releases/latest/download/lifeos.apk",
-    "notes":  "New Help / Tutorial page in the menu, and a sale copy of the app (sale/ starter data, build with npm run build:sale)."
+    "notes":  "Two APKs per release: the personal app (lifeos.apk) and the sale copy (daily-tracker-sale.apk, its own package id so both install side by side). The sale build no longer offers the personal update."
 }

@@ -37,6 +37,7 @@ desktop.ini
 # Product tooling / build output (Phase 1+)
 dist/
 dist-sale/
+artifacts/
 build/
 coverage/
 *.tsbuildinfo

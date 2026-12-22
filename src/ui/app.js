@@ -30,7 +30,7 @@ import { TABLE_ORDER, TABLE_COLUMNS } from '../data/tables.js';
 import { slugifyArea, uniqueSlug } from '../data/ids.js';
 import { applySchema, loadTables, createPersistence, isEmptyDatabase } from '../data/capacitor-sqlite.js';
 import { syncNotifications, sendTestNotification, sendTestAlarm, notificationActionPatch } from '../notifications.js';
-import { runUpdateCheck, downloadAndInstallUpdate, APP_VERSION } from '../updater.js';
+import { runUpdateCheck, downloadAndInstallUpdate, APP_VERSION, APP_FLAVOR } from '../updater.js';
 import { startVoiceInput } from '../voice.js';
 import { parseVoiceReminder, describeVoiceReminder } from '../domain/voice-input.js';
 import { stepsAvailable, startSteps, readSteps, resetSteps } from '../steps.js';
@@ -451,7 +451,7 @@ function render(state) {
     googleAvailable: isGoogleAuthAvailable(),
     theme: state.theme,
     workView: state.workView,
-    appVersion: APP_VERSION.name,
+    appVersion: `${APP_VERSION.name}${APP_FLAVOR === 'sale' ? ' · sale' : ''}`,
     permissions: state.permissions,
     notifType: state.notifType
   });
