@@ -1,6 +1,6 @@
 {
-    "versionCode":  94,
-    "versionName":  "2.83",
+    "versionCode":  95,
+    "versionName":  "2.84",
     "apkUrl":  "https://github.com/trial321789/DAILY-TRACKER/releases/latest/download/daily-tracker-sale.apk",
-    "notes":  "Widget: bell for upcoming reminders, bot button; bot notes with a time become reminders. Jarvis listening while the app is on screen. Fixes the sale stylesheet."
+    "notes":  "New signing key (the old one was public). Install once after uninstalling; Keep data restores the backup."
 }
