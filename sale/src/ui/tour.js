@@ -1,0 +1,81 @@
+/**
+ * Guided tour steps.
+ * ═══════════════════════════════════════════════════════════════════
+ * Each step points at one control on the screen and explains what
+ * tapping it does. `tab` is switched to before the step is shown;
+ * `target` is the CSS selector of the element to highlight.
+ *
+ * Pure data + helpers: the app does the highlighting and the overlay.
+ */
+
+export const TOUR_STEPS = Object.freeze([
+  {
+    title: 'The menu',
+    text: 'Tap here to open every screen: Profile, Notifications, Help and Settings.',
+    target: '[data-action="toggle-menu"]'
+  },
+  {
+    title: 'Your screens',
+    text: 'Each tab is one part of the day: To Do, Health, Workout, Food, Notes, Reminders, Countdown, Aims, Work and Master.',
+    target: '[data-action="switch-tab"][data-tab="routine"]'
+  },
+  {
+    title: 'Pick the day',
+    text: 'Change this date to fill in yesterday or to plan a future day.',
+    target: '[data-action="change-date"]'
+  },
+  {
+    title: 'Tick a task',
+    text: 'Tap the circle to cycle a task: Yes → No → Partial → empty.',
+    target: '[data-action="cycle-status"]',
+    tab: 'routine'
+  },
+  {
+    title: 'Health',
+    text: 'Tap a slot to tick it, or drag across slots to tick a whole range.',
+    target: '[data-action="health-slot"]',
+    tab: 'health'
+  },
+  {
+    title: 'Workout',
+    text: 'Log your activity and steps here; a saved workout also counts its burn.',
+    target: '[data-form="activity-save"]',
+    tab: 'workout'
+  },
+  {
+    title: 'Food',
+    text: 'Pick a food, set the quantity and tap + to add it to that meal.',
+    target: '[data-form="food-add"]',
+    tab: 'food'
+  },
+  {
+    title: 'Notes',
+    text: 'Write a note under a category; tap the note afterwards to change its status.',
+    target: '[data-form="note-add"]',
+    tab: 'notes'
+  },
+  {
+    title: 'Reminders',
+    text: 'Add a reminder with its date and time - it will pop up when the time comes.',
+    target: '[data-form="calendar-save"]',
+    tab: 'rem'
+  },
+  {
+    title: 'Help is always here',
+    text: 'Open the menu → Help / Tutorial to read this tour again or start it over.',
+    target: '[data-action="toggle-menu"]'
+  }
+]);
+
+/** Clamp a tour index into the step list. */
+export function clampStep(index, total = TOUR_STEPS.length) {
+  const value = Math.trunc(Number(index) || 0);
+  return Math.max(0, Math.min(total - 1, value));
+}
+
+/** Step data for the overlay (with position), or null when not running. */
+export function tourStep(index) {
+  if (index === null || index === undefined) return null;
+  const i = clampStep(index);
+  return { ...TOUR_STEPS[i], index: i, total: TOUR_STEPS.length };
+}

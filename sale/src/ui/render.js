@@ -168,6 +168,23 @@ function restoreDialog() {
     </section>`;
 }
 
+/** Guided tour card: one step with Back / Next / Skip. */
+function tourCard(tour) {
+  if (!tour) return '';
+
+  return `
+    <section class="tour-card" role="dialog" aria-live="polite" aria-label="Guided tour">
+      <div class="tour-step muted">Step ${tour.index + 1} of ${tour.total}</div>
+      <h2 class="tour-title">${esc(tour.title)}</h2>
+      <p class="tour-text">${esc(tour.text)}</p>
+      <div class="tour-actions">
+        <button class="ghost" data-action="tour-skip">Skip</button>
+        ${tour.index > 0 ? '<button class="ghost" data-action="tour-back">Back</button>' : ''}
+        <button class="drawer-btn" data-action="tour-next">${tour.index + 1 === tour.total ? 'Done' : 'Next'}</button>
+      </div>
+    </section>`;
+}
+
 export function renderApp(routeView, route, ui = {}) {
   return `
     <div class="app">
@@ -179,5 +196,6 @@ export function renderApp(routeView, route, ui = {}) {
     ${ui.restorePrompt ? restoreDialog() : ''}
     ${ui.updateProgress
       ? updateProgressDialog(ui.updateProgress)
-      : updateDialog(ui.updateAvailable, ui.appVersion)}`;
+      : updateDialog(ui.updateAvailable, ui.appVersion)}
+    ${tourCard(ui.tour)}`;
 }

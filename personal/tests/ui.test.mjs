@@ -16,6 +16,7 @@ import {
   buildRouteView, relativeDays, foodSessionKeys
 } from '../src/ui/view-model.js';
 import { renderApp, renderOnboarding } from '../src/ui/render.js';
+import { tourStep } from '../src/ui/tour.js';
 import { importBundle } from '../src/data/importers.js';
 import { createMemoryRepository } from '../src/data/memory-repository.js';
 import { todayISO } from '../src/core/datetime.js';
@@ -826,6 +827,7 @@ test('the drawer offers the help tutorial and it covers every screen', () => {
   assert.match(help, /class="page-title">Help \/ Tutorial/);
   assert.match(help, /data-action="page-back"/);
   assert.match(help, /class="tutorial-step"/);
+  assert.match(help, /data-action="tour-start"/);
 
   for (const label of [
     'To Do', 'Health', 'Workout', 'Food', 'Notes', 'Reminders',
@@ -833,6 +835,24 @@ test('the drawer offers the help tutorial and it covers every screen', () => {
   ]) {
     assert.match(help, new RegExp(label), `${label} is covered`);
   }
+});
+
+test('the guided tour renders one step with its controls', () => {
+  const { repo } = demo();
+  const route = { tab: 'routine', date: '2026-12-10' };
+  const view = buildRouteView(repo, route);
+
+  assert.doesNotMatch(renderApp(view, route, {}), /tour-card/);
+
+  const first = renderApp(view, route, { tour: tourStep(0) });
+  assert.match(first, /class="tour-card"/);
+  assert.match(first, /Step 1 of/);
+  assert.match(first, /data-action="tour-next"/);
+  assert.match(first, /data-action="tour-skip"/);
+  assert.doesNotMatch(first, /data-action="tour-back"/);
+
+  const second = renderApp(view, route, { tour: tourStep(1) });
+  assert.match(second, /data-action="tour-back"/);
 });
 
 test('the animation overlay is gone', () => {
