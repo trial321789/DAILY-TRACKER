@@ -1,6 +1,6 @@
 {
-    "versionCode":  85,
-    "versionName":  "2.74",
+    "versionCode":  86,
+    "versionName":  "2.75",
     "apkUrl":  "https://github.com/trial321789/DAILY-TRACKER/releases/latest/download/daily-tracker-sale.apk",
-    "notes":  "The guided tour now opens the page it explains and blocks taps outside the highlighted control. Workout uses the To Do tasks again, so a tick in either place is the same tick."
+    "notes":  "Master ? To Do list has a Calories burn field and a Mark workout button; only tasks with burn appear on the Workout tab, and the To Do row shows the burn."
 }

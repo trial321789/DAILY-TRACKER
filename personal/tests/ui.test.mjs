@@ -169,6 +169,7 @@ test('routine view groups tasks by head and reports the day', () => {
   assert.deepEqual(filled[1].tasks.map((t) => t.area), ['Bath', 'Deep work']);
   assert.equal(filled[1].tasks[1].statusLabel, 'Missed');
   assert.equal(filled[0].tasks[0].category, 'Morning');
+  assert.equal(filled[0].tasks[0].burn, 20);
 
   const monday = buildRoutineView(repo, '2026-12-07');
   assert.ok(monday.sections.some((s) => s.tasks.some((t) => t.area === 'Walk')));
@@ -566,6 +567,8 @@ test('work and master screens render their editors', () => {
   assert.match(todo, /data-form="task-save"/);
   assert.doesNotMatch(todo, /data-form="calendar-save"/);
   assert.match(todo, /New task/);
+  assert.match(todo, /name="burn_calories"/);
+  assert.match(todo, /data-action="task-workout-toggle"/);
 
   const food = renderApp(masterView, masterRoute, { masterFolder: 'food' });
   assert.match(food, /data-form="food-save"/);

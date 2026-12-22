@@ -1141,6 +1141,21 @@ root.addEventListener('click', async (event) => {
     return;
   }
 
+  if (action === 'task-workout-toggle') {
+    const { repo } = store.get();
+    const current = Number(target.dataset.burn) || 0;
+    try {
+      clearError();
+      // Marking a workout gives it a burn value that can be edited after;
+      // removing it sets the burn back to 0 (the Workout tab follows this).
+      await repo.saveTask({ id: target.dataset.id, burn_calories: current > 0 ? 0 : 50 });
+      store.set({ revision: store.get().revision + 1 });
+    } catch (error) {
+      showError(error);
+    }
+    return;
+  }
+
   if (action === 'task-delete') {
     if (!window.confirm('Delete this task and its entries?')) return;
     try {
@@ -2005,7 +2020,8 @@ root.addEventListener('submit', async (event) => {
       id,
       area,
       planned_time: formatTimeRange(data.get('time_start'), data.get('time_end')),
-      alternate_days: alternate
+      alternate_days: alternate,
+      burn_calories: Math.max(0, Number(data.get('burn_calories')) || 0)
     };
 
     try {

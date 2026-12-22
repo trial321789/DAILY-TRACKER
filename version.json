@@ -1,6 +1,6 @@
 {
-    "versionCode":  85,
-    "versionName":  "2.74",
+    "versionCode":  86,
+    "versionName":  "2.75",
     "apkUrl":  "https://github.com/trial321789/DAILY-TRACKER/releases/latest/download/lifeos.apk",
-    "notes":  "The guided tour now opens the page it explains and blocks taps outside the highlighted control."
+    "notes":  "Master ? To Do list has a Calories burn field and a Mark workout button; the To Do row shows the burn."
 }

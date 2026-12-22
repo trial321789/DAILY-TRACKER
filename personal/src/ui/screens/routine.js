@@ -16,7 +16,9 @@ export function taskRow(task, date) {
               title="${esc(task.statusLabel)}">${statusIcon(status)}</button>
       <div class="task-main">
         <div class="task-area">${esc(task.area)}</div>
-        ${task.category ? `<div class="task-category">${esc(task.category)}</div>` : ''}
+        ${task.category || task.burn
+          ? `<div class="task-category">${task.category ? esc(task.category) : ''}${task.burn ? ` <span class="workout-burn">🏋 ${task.burn} cal</span>` : ''}</div>`
+          : ''}
         ${task.planned || task.actual
           ? `<div class="task-times">
                <span class="time-tag">PLAN <b>${esc(prettyTimeRange(task.planned) || '—')}</b></span>
