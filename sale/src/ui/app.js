@@ -18,7 +18,7 @@
 
 import { createStore } from './store.js';
 import { parseRoute, toHash, sameRoute } from './router.js';
-import { buildRouteView, buildRoutineView, buildWorkView } from './view-model.js';
+import { buildRouteView, buildRoutineView, buildWorkView, DEFAULT_WORKOUTS } from './view-model.js';
 import { registerWorkActions } from './work-actions.js';
 import { settingJSON } from './action-utils.js';
 import { renderApp, renderOnboarding } from './render.js';
@@ -1185,6 +1185,28 @@ root.addEventListener('click', async (event) => {
     return;
   }
 
+  if (action === 'workout-toggle') {
+    const { repo, route } = store.get();
+    const key = `workout.log.${route.date}`;
+    const log = settingJSON(repo, key, {});
+    const id = target.dataset.id;
+    const next = nextStatus(target.dataset.status);
+    if (next) log[id] = next;
+    else delete log[id];
+    repo.setSetting(key, JSON.stringify(log));
+    store.set({ revision: store.get().revision + 1 });
+    return;
+  }
+
+  if (action === 'workout-remove') {
+    const { repo } = store.get();
+    const items = settingJSON(repo, 'workout.items', DEFAULT_WORKOUTS)
+      .filter((item) => item.id !== target.dataset.id);
+    repo.setSetting('workout.items', JSON.stringify(items));
+    store.set({ revision: store.get().revision + 1 });
+    return;
+  }
+
   if (action === 'health-slot') {
     // Pointer taps and drags are committed by the pointer handlers
     // below; this path is only for keyboard activation.
@@ -1934,22 +1956,21 @@ root.addEventListener('submit', async (event) => {
 
   if (form.dataset.form === 'workout-add') {
     const data = new FormData(form);
-    const area = String(data.get('area') || '').trim();
-    if (!area) return;
+    const name = String(data.get('name') || '').trim();
+    if (!name) return;
 
-    const tables = store.get().tables;
-    const used = new Set(((tables && tables.tasks) || repo.tasks()).map((task) => task.id));
-    const task = {
-      id: uniqueSlug(slugifyArea(area), used),
-      area,
-      head: 'Health',
-      planned_time: String(data.get('planned_time') || ''),
-      burn_calories: Number(data.get('burn')) || 0
-    };
+    const items = settingJSON(repo, 'workout.items', DEFAULT_WORKOUTS).slice();
+    const used = new Set(items.map((item) => item.id));
+    items.push({
+      id: uniqueSlug(slugifyArea(name), used),
+      name,
+      kind: data.get('kind') === 'mind' ? 'mind' : 'physical',
+      burn: Number(data.get('burn')) || 0
+    });
 
     try {
       clearError();
-      await repo.saveTask(task);
+      repo.setSetting('workout.items', JSON.stringify(items));
       form.reset();
       store.set({ revision: store.get().revision + 1 });
     } catch (error) {

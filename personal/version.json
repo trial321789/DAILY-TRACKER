@@ -1,6 +1,6 @@
 {
-    "versionCode":  80,
-    "versionName":  "2.69",
+    "versionCode":  81,
+    "versionName":  "2.70",
     "apkUrl":  "https://github.com/trial321789/DAILY-TRACKER/releases/latest/download/lifeos.apk",
-    "notes":  "To Do and Workout times now show as AM/PM (5:30 AM – 6:00 AM) instead of 24-hour."
+    "notes":  "The Workout tab is now its own exercise list (push ups, plank, running, yoga...) with a done mark per day, separate from the To Do list. Add or remove exercises right there."
 }
