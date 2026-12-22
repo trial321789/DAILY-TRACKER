@@ -48,6 +48,7 @@ export function renderMaster(view, ui = {}) {
     <details class="master-task">
       <summary>
         <span class="master-task-name">${esc(task.area || 'New task')}</span>
+        ${Number(task.burn_calories) ? `<span class="workout-burn">${Number(task.burn_calories)} cal</span>` : ''}
         <span class="muted">${esc(task.planned_time || '')}</span>
       </summary>
       <form class="master-row task-row" data-form="task-save">
@@ -70,6 +71,9 @@ export function renderMaster(view, ui = {}) {
           ).join('')}
         </div>
         <div class="master-line">
+          <label class="mini-field">Calories burn
+            <input name="burn_calories" type="number" min="0" step="1" value="${Number(task.burn_calories) || 0}"
+                   placeholder="0 = not a workout"></label>
           <label class="mini-field">Week
             <select name="week_part">
               <option value="">Every week</option>
@@ -90,7 +94,11 @@ export function renderMaster(view, ui = {}) {
         <div class="master-line master-actions">
           <button type="submit">Save</button>
           ${task.id
-            ? `<button type="button" class="ghost-btn" data-action="task-copy" data-id="${esc(task.id)}">Copy</button>
+            ? `<button type="button" class="ghost-btn" data-action="task-workout-toggle"
+                       data-id="${esc(task.id)}" data-burn="${Number(task.burn_calories) || 0}">
+                 🏋 ${Number(task.burn_calories) ? 'Remove workout' : 'Mark workout'}
+               </button>
+               <button type="button" class="ghost-btn" data-action="task-copy" data-id="${esc(task.id)}">Copy</button>
                <button type="button" class="danger-btn" data-action="task-delete" data-id="${esc(task.id)}">Delete</button>`
             : ''}
         </div>

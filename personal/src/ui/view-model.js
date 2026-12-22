@@ -91,6 +91,7 @@ export function buildRoutineView(repo, iso) {
       id: task.id,
       area: task.area || entry.area || task.id,
       category: task.head || entry.head || 'OTHER',
+      burn: Number(task.burn_calories) || 0,
       status: entry.status || '',
       glyph: statusGlyph(entry.status),
       statusLabel: statusLabel(entry.status),
