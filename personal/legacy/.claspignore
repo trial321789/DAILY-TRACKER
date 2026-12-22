@@ -1,0 +1,7 @@
+# clasp only uploads Apps Script files.
+# Without this file, `clasp push` would also upload src/, tests/, tools/,
+# docs/ and package.json because .clasp.json has skipSubdirectories=false.
+**/**
+!appsscript.json
+!Code.js
+!index.html

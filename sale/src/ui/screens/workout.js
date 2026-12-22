@@ -1,0 +1,62 @@
+/** Workout screen: activity counters and workout tasks. */
+
+import { escapeHtml as esc } from '../format.js';
+import { ICONS, statusIcon } from '../icons.js';
+import { taskRow } from './routine.js';
+
+export function renderWorkout(view) {
+  const activity = view.activity
+    .map(
+      (item) => `
+      <label class="field">
+        <span>${esc(item.label)}</span>
+        <input name="${esc(item.key)}" type="number" min="0" step="1" value="${Number(item.value) || 0}">
+      </label>`
+    )
+    .join('');
+
+  const steps = view.steps || { phone: 0, watch: 0, total: 0 };
+
+  const groupCard = (group) => {
+    const list = (items) =>
+      items.length
+        ? items.map((task) => taskRow(task, view.date)).join('')
+        : '<p class="muted">Nothing.</p>';
+
+    return `
+      <section class="card">
+        <h2>${esc(group.label)}</h2>
+        <h3 class="sub-title">Morning · till 12 PM</h3>
+        ${list(group.morning)}
+        <h3 class="sub-title">Afternoon · 12 PM – 12 AM</h3>
+        ${list(group.afternoon)}
+      </section>`;
+  };
+
+  return `
+    <section class="card">
+      <div class="card-head">
+        <h2>Activity <span class="muted">· ${view.burned} cal done</span></h2>
+        <button type="submit" form="activity-form" class="head-btn">Save</button>
+      </div>
+      <form id="activity-form" class="activity-form" data-form="activity-save">
+        <div class="steps-row">
+          <div class="steps-field">
+            <span class="steps-label">Phone steps
+              <button type="button" class="steps-auto" data-action="steps-auto">Auto</button>
+            </span>
+            <input name="steps_phone" type="number" min="0" step="1" readonly value="${Number(steps.phone) || 0}">
+          </div>
+          <label class="field">Watch / other
+            <input name="steps_watch" type="number" min="0" step="1" value="${Number(steps.watch) || 0}">
+          </label>
+          <label class="field">Total
+            <input name="steps_total" type="number" readonly value="${Number(steps.total) || 0}">
+          </label>
+        </div>
+        <p class="muted small-note">Phone steps count only while this app is open - the sensor stops when it is closed. It works offline (no internet needed).</p>
+        ${activity}
+      </form>
+    </section>
+    ${view.groups.map(groupCard).join('')}`;
+}

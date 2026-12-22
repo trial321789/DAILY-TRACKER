@@ -46,4 +46,6 @@ coverage/
 migration/
 exports/
 *.private.json
-src/ui/seed.json
+**/src/ui/seed.json
+# ...except the sale copy's starter data, which is generic and shipped.
+!sale/src/ui/seed.json

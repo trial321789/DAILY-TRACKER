@@ -1,35 +1,22 @@
-# Sale Daily Tracker
+# Daily Tracker - sale copy
 
-The sale copy of **Daily Tracker**, kept in this repo for identification
-and development. It is the same app as the personal one (same name on the
-phone), built from the shared source in `src/` - not a duplicated
-codebase - with sale-only data and configuration:
+The sale version of Daily Tracker. Same app as `../personal`, with its
+own identity and clean starter data:
 
-```
-sale/
-  sale.config.json   sale identity, and the ads/premium placeholders
-  seed.json          starter data: a common To Do list + food catalogue
-```
-
-## What is different from the personal app
-
-- **Starter data** (`seed.json`) is generic - wake up, exercise, deep
-  work, walk, dinner - with no personal entries, history, notes,
-  reminders or aims. It is used on first launch only.
-- **Package id** is `com.lifeos.tracker.sale` so both copies can be
-  installed side by side.
-- **Ads and premium are placeholders** (`enabled: false`). Nothing is
-  shown or charged until the AdMob and billing ids exist. See
-  `docs/SALE-PLAN.md` for the full commercial plan.
-
-The tutorial (menu → Help / Tutorial) is shared with the personal app.
-
-## Build
+- **Package:** `com.lifeos.tracker.sale` (installs next to the personal app)
+- **Starter data:** `src/ui/seed.json` - a common To Do list and food
+  catalogue, no personal entries. Used on first launch only.
+- **Ads / premium:** placeholders, switched off (`sale.config.json`)
+- **Self-update:** disabled in this flavor; the updater only runs in the
+  personal build (`src/updater.js`)
 
 ```powershell
-npm run build:sale      # src/ + sale/seed.json -> dist-sale/
+node --test                 # tests
+node tools/serve.mjs        # preview
+npm run build:web           # -> dist/ (flavor sale)
+npx cap sync android
+.\android\gradlew.bat assembleDebug
 ```
 
-`dist-sale/` is a normal Capacitor web directory: point a sale Android
-project at it (or `android` with a different applicationId), then sign it
-with the sale keystore - never the personal one.
+Signing, store accounts and the commercial plan: `docs/SALE-PLAN.md`
+and `docs/DISTRIBUTION.md`.
