@@ -315,33 +315,48 @@ function readWorkouts(repo) {
 
 export function buildWorkoutView(repo, iso) {
   const h = repo.health(iso);
+  const entries = repo.entriesForDate(iso);
+  const byTask = new Map(entries.map((entry) => [entry.task_id, entry]));
+  const civil = parseISO(iso);
   // The watch/other split is display state; the database keeps the total.
   const watchSteps = Math.max(0, Number(readSettingJSON(repo, `activity.watch_steps.${iso}`, 0)) || 0);
 
-  // The exercise list is its own data: editing it never touches the To Do
-  // list, and each day keeps its own done marks.
-  const catalogue = readWorkouts(repo);
-  const log = readSettingJSON(repo, `workout.log.${iso}`, {}) || {};
+  // The same workout tasks the To Do list shows, so checking one here
+  // or there is the same data.
+  const tasks = (typeof repo.tasks === 'function' ? repo.tasks() : [])
+    .filter((task) => !task.archived && Number(task.burn_calories) > 0)
+    .filter((task) => !civil || isTaskVisible(task, civil))
+    .map((task) => {
+      const entry = byTask.get(task.id) || {};
+      return {
+        id: task.id,
+        area: task.area,
+        category: task.head || 'HEALTH',
+        burn: Number(task.burn_calories) || 0,
+        planned: entry.planned_time || task.planned_time || '',
+        status: entry.status || '',
+        statusLabel: statusLabel(entry.status),
+        glyph: statusGlyph(entry.status)
+      };
+    })
+    .sort((a, b) => (minutesOfTime(a.planned) ?? 9999) - (minutesOfTime(b.planned) ?? 9999));
 
-  const items = catalogue.map((item) => {
-    const status = String(log[item.id] || '');
-    const minutes = minutesOfTime(item.time);
-    return {
-      id: String(item.id),
-      name: String(item.name || 'Workout'),
-      kind: item.kind === 'mind' ? 'mind' : 'physical',
-      burn: Number(item.burn) || 0,
-      time: String(item.time || ''),
-      timeLabel: minutes === null ? '' : clockLabel(minutes),
-      status,
-      statusLabel: statusLabel(status),
-      glyph: statusGlyph(status)
-    };
-  });
+  const burned = tasks
+    .filter((task) => task.status === 'YES')
+    .reduce((sum, task) => sum + task.burn, 0);
 
-  const burned = items
-    .filter((item) => item.status === 'YES')
-    .reduce((sum, item) => sum + item.burn, 0);
+  // Two containers, each split at noon: morning (till 12 PM) and
+  // afternoon (12 PM – 12 AM).
+  const groups = [
+    { key: 'physical', label: 'Physical', morning: [], afternoon: [] },
+    { key: 'mind', label: 'Mind', morning: [], afternoon: [] }
+  ];
+  for (const task of tasks) {
+    const group = /MIND/i.test(task.category) ? groups[1] : groups[0];
+    const minutes = minutesOfTime(task.planned);
+    const bucket = minutes !== null && minutes >= 720 ? group.afternoon : group.morning;
+    bucket.push(task);
+  }
 
   return {
     date: iso,
@@ -354,13 +369,11 @@ export function buildWorkoutView(repo, iso) {
       watch: watchSteps,
       total: Math.max(0, Number(h.steps) || 0)
     },
-    groups: WORKOUT_KINDS.map((kind) => ({
-      ...kind,
-      items: items.filter((item) => item.kind === kind.key)
-    })),
-    items,
+    groups,
+    items: tasks,
+    tasks,
     burned,
-    canEdit: typeof repo.setSetting === 'function'
+    canEdit: false
   };
 }
 

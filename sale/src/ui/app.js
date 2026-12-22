@@ -18,7 +18,7 @@
 
 import { createStore } from './store.js';
 import { parseRoute, toHash, sameRoute } from './router.js';
-import { buildRouteView, buildRoutineView, buildWorkView, DEFAULT_WORKOUTS } from './view-model.js';
+import { buildRouteView, buildRoutineView, buildWorkView } from './view-model.js';
 import { registerWorkActions } from './work-actions.js';
 import { settingJSON } from './action-utils.js';
 import { renderApp, renderOnboarding } from './render.js';
@@ -482,12 +482,22 @@ function paintTour(state) {
   const step = tourStep(state.tourIndex);
   if (!step) return;
 
+  // Show the page (or tab) the step talks about before pointing at it.
+  if (step.page && state.page !== step.page) {
+    store.set({ page: step.page });
+    return;
+  }
+  if (!step.page && state.page) {
+    store.set({ page: '' });
+    return;
+  }
+  if (step.tab && state.route.tab !== step.tab) {
+    navigate({ tab: step.tab });
+    return;
+  }
+
   const target = document.querySelector(step.target);
   if (!target) {
-    if (step.tab && state.route.tab !== step.tab) {
-      navigate({ tab: step.tab });
-      return;
-    }
     const next = state.tourIndex + 1;
     setTimeout(() => {
       if (store.get().tourIndex === state.tourIndex) {
@@ -503,6 +513,27 @@ function paintTour(state) {
   }
   placeSpotlight();
 }
+
+/**
+ * While the tour runs, only the tour card and the highlighted control
+ * react to taps - everything behind them is locked.
+ */
+document.addEventListener(
+  'click',
+  (event) => {
+    const index = store.get().tourIndex;
+    if (index === null || index === undefined) return;
+    if (event.target.closest && event.target.closest('.tour-card')) return;
+
+    const step = tourStep(index);
+    const target = step ? document.querySelector(step.target) : null;
+    if (target && target.contains(event.target)) return;
+
+    event.preventDefault();
+    event.stopPropagation();
+  },
+  true
+);
 
 /**
  * Put the spotlight cut-out over the highlighted control. Everything
@@ -1182,28 +1213,6 @@ root.addEventListener('click', async (event) => {
   if (action === 'edit-actual') {
     const form = target.closest('.task')?.querySelector('.actual-form');
     if (form) form.hidden = !form.hidden;
-    return;
-  }
-
-  if (action === 'workout-toggle') {
-    const { repo, route } = store.get();
-    const key = `workout.log.${route.date}`;
-    const log = settingJSON(repo, key, {});
-    const id = target.dataset.id;
-    const next = nextStatus(target.dataset.status);
-    if (next) log[id] = next;
-    else delete log[id];
-    repo.setSetting(key, JSON.stringify(log));
-    store.set({ revision: store.get().revision + 1 });
-    return;
-  }
-
-  if (action === 'workout-remove') {
-    const { repo } = store.get();
-    const items = settingJSON(repo, 'workout.items', DEFAULT_WORKOUTS)
-      .filter((item) => item.id !== target.dataset.id);
-    repo.setSetting('workout.items', JSON.stringify(items));
-    store.set({ revision: store.get().revision + 1 });
     return;
   }
 
@@ -1947,32 +1956,6 @@ root.addEventListener('submit', async (event) => {
         repo.setSetting(`activity.watch_steps.${route.date}`, String(watch));
       }
       await repo.saveHealth(route.date, values);
-      store.set({ revision: store.get().revision + 1 });
-    } catch (error) {
-      showError(error);
-    }
-    return;
-  }
-
-  if (form.dataset.form === 'workout-add') {
-    const data = new FormData(form);
-    const name = String(data.get('name') || '').trim();
-    if (!name) return;
-
-    const items = settingJSON(repo, 'workout.items', DEFAULT_WORKOUTS).slice();
-    const used = new Set(items.map((item) => item.id));
-    items.push({
-      id: uniqueSlug(slugifyArea(name), used),
-      name,
-      kind: data.get('kind') === 'mind' ? 'mind' : 'physical',
-      time: String(data.get('time') || ''),
-      burn: Number(data.get('burn')) || 0
-    });
-
-    try {
-      clearError();
-      repo.setSetting('workout.items', JSON.stringify(items));
-      form.reset();
       store.set({ revision: store.get().revision + 1 });
     } catch (error) {
       showError(error);

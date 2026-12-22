@@ -12,7 +12,11 @@ test('every tour step has a title, text and a data target', () => {
     assert.ok(step.text);
     assert.match(step.target, /^\[data-/);
     if (step.tab) assert.match(step.tab, /^[a-z]+$/);
+    if (step.page) assert.match(step.page, /^[a-z/]+$/);
   }
+
+  // One step opens a page so the tour can show it, not just talk about it.
+  assert.ok(TOUR_STEPS.some((step) => step.page));
 });
 
 test('tour indexes clamp and carry their position', () => {

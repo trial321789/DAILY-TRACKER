@@ -1,6 +1,6 @@
 {
-    "versionCode":  84,
-    "versionName":  "2.73",
+    "versionCode":  85,
+    "versionName":  "2.74",
     "apkUrl":  "https://github.com/trial321789/DAILY-TRACKER/releases/latest/download/lifeos.apk",
-    "notes":  "Version bump only - no functional change in the personal app."
+    "notes":  "The guided tour now opens the page it explains and blocks taps outside the highlighted control."
 }
