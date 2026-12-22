@@ -1,6 +1,6 @@
 {
-    "versionCode":  86,
-    "versionName":  "2.75",
+    "versionCode":  87,
+    "versionName":  "2.76",
     "apkUrl":  "https://github.com/trial321789/DAILY-TRACKER/releases/latest/download/lifeos.apk",
-    "notes":  "Master ? To Do list has a Calories burn field and a Mark workout button; the To Do row shows the burn."
+    "notes":  "Starter workout defaults trimmed: only Exercise and Walk carry calories burn."
 }
