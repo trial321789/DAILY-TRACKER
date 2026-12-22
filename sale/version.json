@@ -1,6 +1,6 @@
 {
-    "versionCode":  91,
-    "versionName":  "2.80",
+    "versionCode":  92,
+    "versionName":  "2.81",
     "apkUrl":  "https://github.com/trial321789/DAILY-TRACKER/releases/latest/download/daily-tracker-sale.apk",
-    "notes":  "Daily Tracker: new calendar icon, Sale badge removed, focused guided tour."
+    "notes":  "Google sign-in and cloud sync removed; guided tour covers Master, Notifications and Settings with a no-send preview; reminder times show AM/PM and the edit form wraps."
 }

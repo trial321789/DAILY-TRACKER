@@ -115,14 +115,6 @@ export function renderOnboarding(ui = {}) {
         <h1 class="onboarding-title">Daily Tracker</h1>
         <p class="muted onboarding-sub">A few seconds to make it yours.</p>
 
-        <button class="google-btn" data-action="google-signin"
-                ${ui.googleAvailable ? '' : 'disabled'}>
-          ${ICONS.google}<span>Continue with Google</span>
-        </button>
-        ${ui.googleAvailable
-          ? ''
-          : '<p class="muted onboarding-note">Google sign-in activates once the OAuth client is configured.</p>'}
-        <div class="or-divider"><span>or set up manually</span></div>
 
         <label class="field">Your name
           <input id="onboarding-name" name="name" value="${esc(profile.name || '')}"

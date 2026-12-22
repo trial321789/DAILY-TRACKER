@@ -1,6 +1,6 @@
 {
-    "versionCode":  88,
-    "versionName":  "2.77",
+    "versionCode":  89,
+    "versionName":  "2.78",
     "apkUrl":  "https://github.com/trial321789/DAILY-TRACKER/releases/latest/download/lifeos.apk",
-    "notes":  "Own Tracker: renamed app and a focused guided tour (only the highlighted control, card never covers it)."
+    "notes":  "Google sign-in and cloud sync removed; guided tour covers Master, Notifications and Settings with a no-send preview; reminder times show AM/PM and the edit form wraps."
 }

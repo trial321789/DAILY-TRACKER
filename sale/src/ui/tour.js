@@ -61,6 +61,25 @@ export const TOUR_STEPS = Object.freeze([
     tab: 'rem'
   },
   {
+    title: 'Master data',
+    text: 'Everything you can edit lives in Master: open a folder to change your To Do list, the food list or the work report names.',
+    target: '[data-action="master-open"][data-folder="todo"]',
+    tab: 'master'
+  },
+  {
+    title: 'Reminder popups',
+    text: 'This is how a reminder appears. The stick man drinks water for a water reminder and walks out of the PC for a break. Nothing is sent while the tour runs - use the Test buttons to preview.',
+    target: '[data-tour="notif-preview"]',
+    page: 'notifications/style',
+    demo: 'animation'
+  },
+  {
+    title: 'Settings',
+    text: 'Updates, the alarm test, the home-screen widget and your backup live here.',
+    target: '[data-action="check-updates"]',
+    page: 'settings'
+  },
+  {
     title: 'Help is always here',
     text: 'This is Help / Tutorial, always in the menu. Tap Start guided tour to walk through the app again.',
     target: '[data-action="tour-start"]',

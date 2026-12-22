@@ -40,8 +40,6 @@ import { buildWorkReportCsv, buildWorkReportPdf } from '../domain/work-report.js
 import { saveTextFile } from '../files.js';
 import { buildBackup, parseBackup, encryptBackup, decryptBackup, isEncryptedBackup, BACKUP_FILE } from '../backup.js';
 import { normalizeProfile } from '../profile.js';
-import { signInWithGoogle, isGoogleAuthAvailable } from '../google-auth.js';
-import { uploadBackup, downloadBackup } from '../cloud.js';
 import {
   nextStatus, nextNoteStatus, formatTimeRange,
   minutesOfTime, parseTimeRange, statusLabel, progressText
@@ -92,8 +90,7 @@ const store = createStore({
   tourIndex: null,
   restorePrompt: false,
   dashMonth: '',
-  profile: null,
-  cloud: { email: '', accessToken: '' }
+  profile: null
 });
 
 /* ── configuration ───────────────────────────────────────────── */
@@ -377,11 +374,7 @@ async function boot() {
 
   store.set({
     repo, tables, persistence, ready: true, route, profile,
-    restorePrompt: firstLaunch,
-    cloud: {
-      email: typeof repo.setting === 'function' ? repo.setting('cloud.email', '') : '',
-      accessToken: ''
-    }
+    restorePrompt: firstLaunch
   });
   scheduleNotificationSync(0);
   const cleanedBurn = normalizeWorkoutBurn(repo);
@@ -440,7 +433,7 @@ function render(state) {
   if (!state.ready) return;
 
   if (!state.profile || !state.profile.done) {
-    root.innerHTML = renderOnboarding({ ...state, googleAvailable: isGoogleAuthAvailable() });
+    root.innerHTML = renderOnboarding({ ...state });
     return;
   }
   // The page behind the drawer and the popups must not scroll.
@@ -472,8 +465,6 @@ function render(state) {
     accent: state.profile ? state.profile.accent : 'blue',
     restorePrompt: state.restorePrompt,
     userName: state.profile ? state.profile.name : '',
-    cloudEmail: state.cloud ? state.cloud.email : '',
-    googleAvailable: isGoogleAuthAvailable(),
     theme: state.theme,
     workView: state.workView,
     appVersion: APP_VERSION.name,
@@ -503,6 +494,13 @@ function paintTour(state) {
 
   const step = tourStep(state.tourIndex);
   if (!step) return;
+
+  // A demo step just shows the preview it wants - it never sends
+  // a real notification.
+  if (step.demo && state.notifType !== step.demo) {
+    store.set({ notifType: step.demo });
+    return;
+  }
 
   // Show the page (or tab) the step talks about before pointing at it.
   if (step.page && state.page !== step.page) {
@@ -977,67 +975,6 @@ root.addEventListener('click', async (event) => {
       if (state.persistence) await state.persistence.flushAll();
       window.location.reload();
     })().catch(showError);
-    return;
-  }
-
-  if (action === 'google-signin') {
-    (async () => {
-      try {
-        clearError();
-        const account = await signInWithGoogle();
-        const state = store.get();
-        if (account.email && state.repo && typeof state.repo.setSetting === 'function') {
-          state.repo.setSetting('cloud.email', account.email);
-        }
-        store.set({ cloud: { email: account.email, accessToken: account.accessToken } });
-        window.alert(`Connected as ${account.email || 'Google'}`);
-      } catch (error) {
-        showError(error);
-      }
-    })();
-    return;
-  }
-
-  if (action === 'cloud-sync') {
-    (async () => {
-      try {
-        const { cloud, tables } = store.get();
-        if (!cloud.accessToken) throw new Error('Connect Google first');
-        const result = await uploadBackup(cloud.accessToken, buildBackup(tables));
-        window.alert(result.updated ? 'Cloud backup updated' : 'Cloud backup created');
-      } catch (error) {
-        showError(error);
-      }
-    })();
-    return;
-  }
-
-  if (action === 'cloud-restore') {
-    (async () => {
-      try {
-        const { cloud, tables } = store.get();
-        if (!cloud.accessToken) throw new Error('Connect Google first');
-
-        const remote = await downloadBackup(cloud.accessToken);
-        if (!remote) {
-          window.alert('No cloud backup yet');
-          return;
-        }
-
-        const { tables: restored, savedAt } = parseBackup(remote.text);
-        if (!window.confirm(`Restore the cloud backup from ${savedAt || remote.modifiedTime || 'the cloud'}? Current data will be replaced.`)) {
-          return;
-        }
-
-        for (const table of TABLE_ORDER) tables[table] = restored[table];
-        const state = store.get();
-        if (state.persistence) await state.persistence.flushAll();
-        store.set({ revision: state.revision + 1 });
-        window.alert('Restored from cloud');
-      } catch (error) {
-        showError(error);
-      }
-    })();
     return;
   }
 
@@ -2310,16 +2247,13 @@ document.addEventListener('visibilitychange', () => {
   if (document.visibilityState !== 'hidden') return;
   if (!isNativePlatform()) return;
 
-  const { tables, cloud } = store.get();
+  const { tables } = store.get();
   if (!tables) return;
 
   const content = buildBackup(tables);
   saveTextFile(BACKUP_FILE, content, 'application/json').catch(() => {
     // A failed background backup must never interrupt the app.
   });
-  if (cloud && cloud.accessToken) {
-    uploadBackup(cloud.accessToken, content).catch(() => {});
-  }
 });
 
 registerWorkActions({

@@ -22,7 +22,7 @@ function staticStickMan(mode = 'water') {
 
 function notificationPreview(type = 'popup') {
   return `
-    <div class="notif-preview panel">
+    <div class="notif-preview panel" data-tour="notif-preview">
       <div class="notif-preview-head">
         <span>Own Tracker</span>
         <span>now</span>
@@ -183,7 +183,6 @@ export function renderPage(page, ui = {}) {
         ${pageHead('Profile')}
         <div class="page-box">
           ${pageRow({ page: 'profile/name', icon: ICONS.user, label: 'Name', value: ui.userName || 'not set' })}
-          ${pageRow({ page: 'profile/google', icon: ICONS.google, label: 'Google account', value: ui.cloudEmail || 'not connected' })}
           ${pageRow({ page: 'profile/theme', icon: ICONS.smile, label: 'Theme', value: ui.theme === 'light' ? 'Light' : 'Dark' })}
           ${pageRow({ page: 'profile/accent', icon: ICONS.leaf, label: 'Accent colour', value: accent.label })}
         </div>`;
@@ -199,18 +198,6 @@ export function renderPage(page, ui = {}) {
             </label>
             <button type="submit" class="drawer-btn">Save name</button>
           </form>
-        </div>`;
-    }
-
-    if (screen === 'google') {
-      return `
-        ${pageHead('Google account')}
-        <div class="page-box">
-          ${pageStaticRow('Status', ui.cloudEmail || 'not connected', ui.cloudEmail ? 'ok' : 'muted')}
-          <button class="drawer-btn" data-action="google-signin">Connect Google</button>
-          <button class="drawer-btn" data-action="cloud-sync">Sync to cloud</button>
-          <button class="drawer-btn" data-action="cloud-restore">Restore from cloud</button>
-          <p class="muted">Sign in once with Google and the backup follows your account to any device.</p>
         </div>`;
     }
 
