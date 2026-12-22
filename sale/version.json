@@ -1,6 +1,6 @@
 {
-    "versionCode":  87,
-    "versionName":  "2.76",
+    "versionCode":  88,
+    "versionName":  "2.77",
     "apkUrl":  "https://github.com/trial321789/DAILY-TRACKER/releases/latest/download/daily-tracker-sale.apk",
-    "notes":  "Starter workout defaults trimmed: only Exercise and Walk carry calories burn, so only they appear on the Workout tab."
+    "notes":  "Workout membership is now explicit: only tasks you mark as workouts appear, so old burn values on chores cannot flood the list."
 }

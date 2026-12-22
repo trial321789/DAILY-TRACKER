@@ -96,7 +96,7 @@ export function renderMaster(view, ui = {}) {
           ${task.id
             ? `<button type="button" class="ghost-btn" data-action="task-workout-toggle"
                        data-id="${esc(task.id)}" data-burn="${Number(task.burn_calories) || 0}">
-                 🏋 ${Number(task.burn_calories) ? 'Remove workout' : 'Mark workout'}
+                 🏋 ${task.workout ? 'Remove workout' : 'Mark workout'}
                </button>
                <button type="button" class="ghost-btn" data-action="task-copy" data-id="${esc(task.id)}">Copy</button>
                <button type="button" class="danger-btn" data-action="task-delete" data-id="${esc(task.id)}">Delete</button>`

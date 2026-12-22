@@ -200,12 +200,15 @@ test('health view builds slots from the hour window', () => {
   assert.equal(split.steps.watch, 1500);
   assert.equal(split.steps.phone, 3500);
 
-  // Workout is the To Do tasks that carry burn calories, so a tick here
-  // is the same tick there.
-  assert.ok(workout.items.some((task) => task.area === 'Wake up'));
-  assert.ok(workout.items.every((task) => task.burn > 0));
+  // Workout membership is explicit: by default only Exercise/Walk count,
+  // and this fixture has no Exercise (and Walk is not visible on a Thursday).
+  assert.equal(workout.items.length, 0);
   assert.equal(workout.groups.length, 2);
-  assert.ok(workout.burned >= 20);
+
+  repo.setSetting('workout.taskIds', JSON.stringify(['wake-up', 'deep-work']));
+  const marked = buildWorkoutView(repo, '2026-12-10');
+  assert.deepEqual(marked.items.map((task) => task.area), ['Wake up', 'Deep work']);
+  assert.ok(marked.burned >= 20, 'the Yes marks carry over from To Do');
 
   // Timestamped drill-down buttons, toggled individually.
   assert.equal(water.grid.length, 27);
@@ -226,6 +229,7 @@ test('health view builds slots from the hour window', () => {
 
 test('the workout tab renders the day workout tasks', () => {
   const { repo } = demo();
+  repo.setSetting('workout.taskIds', JSON.stringify(['wake-up']));
   const route = { tab: 'workout', date: '2026-12-10' };
   const view = buildRouteView(repo, route);
   const html = renderApp(view, route, {});

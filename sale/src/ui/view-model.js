@@ -314,6 +314,22 @@ function readWorkouts(repo) {
   return Array.isArray(stored) && stored.length ? stored : DEFAULT_WORKOUTS;
 }
 
+export const WORKOUT_ID_SETTING = 'workout.taskIds';
+
+/**
+ * To Do task ids shown on the Workout tab. Until the list is saved,
+ * start from the plain exercise/walk tasks - an old database with burn
+ * values on chores must not flood the workout list.
+ */
+export function workoutTaskIds(repo) {
+  const stored = readSettingJSON(repo, WORKOUT_ID_SETTING, null);
+  if (Array.isArray(stored)) return stored.map(String);
+
+  return (typeof repo.tasks === 'function' ? repo.tasks() : [])
+    .filter((task) => /^(exercise|walk)$/i.test(String(task.area || '').trim()))
+    .map((task) => String(task.id));
+}
+
 export function buildWorkoutView(repo, iso) {
   const h = repo.health(iso);
   const entries = repo.entriesForDate(iso);
@@ -322,10 +338,12 @@ export function buildWorkoutView(repo, iso) {
   // The watch/other split is display state; the database keeps the total.
   const watchSteps = Math.max(0, Number(readSettingJSON(repo, `activity.watch_steps.${iso}`, 0)) || 0);
 
-  // The same workout tasks the To Do list shows, so checking one here
-  // or there is the same data.
+  // The To Do tasks the user marked as workouts (setting), so a stray
+  // burn value on a chore never counts as one.
+  const workoutIds = new Set(workoutTaskIds(repo));
+
   const tasks = (typeof repo.tasks === 'function' ? repo.tasks() : [])
-    .filter((task) => !task.archived && Number(task.burn_calories) > 0)
+    .filter((task) => !task.archived && workoutIds.has(String(task.id)))
     .filter((task) => !civil || isTaskVisible(task, civil))
     .map((task) => {
       const entry = byTask.get(task.id) || {};
@@ -830,6 +848,7 @@ export function buildMasterView(repo, iso = '') {
 
   const storedReports = readSettingJSON(repo, 'work.reports', null);
   const hiddenReports = readSettingJSON(repo, 'work.reports.hidden', []);
+  const workoutIds = new Set(workoutTaskIds(repo));
 
   const rows = tasks
     .map((task) => {
@@ -840,6 +859,7 @@ export function buildMasterView(repo, iso = '') {
       return {
         ...task,
         category: task.head || 'OTHER',
+        workout: workoutIds.has(String(task.id)),
         minutes: minutesOfTime(task.planned_time),
         range: parseTimeRange(task.planned_time),
         dayTokens: dayPart.split(',').map((day) => day.trim().toUpperCase()).filter(Boolean),
