@@ -54,7 +54,7 @@ function updateDialog(update, appVersion) {
     <div class="modal-backdrop" data-action="update-later"></div>
     <section class="modal" role="dialog" aria-modal="true" aria-labelledby="update-title">
       <h2 class="modal-title" id="update-title">Update available</h2>
-      <p class="modal-text">Daily Tracker ${esc(update.versionName || '')} is ready to install.</p>
+      <p class="modal-text">Own Tracker ${esc(update.versionName || '')} is ready to install.</p>
       <p class="modal-text muted">You are on version ${esc(appVersion || 'dev')}. Install the newer version to get the latest fixes.</p>
       <div class="modal-actions">
         <button class="ghost" data-action="update-later">Later</button>
@@ -112,7 +112,7 @@ export function renderOnboarding(ui = {}) {
     <div class="onboarding">
       <div class="card onboarding-card">
         <div class="onboarding-logo">${ICONS.calendarGrid}</div>
-        <h1 class="onboarding-title">Daily Tracker</h1>
+        <h1 class="onboarding-title">Own Tracker</h1>
         <p class="muted onboarding-sub">A few seconds to make it yours.</p>
 
         <button class="google-btn" data-action="google-signin"
@@ -173,6 +173,7 @@ function tourCard(tour) {
   if (!tour) return '';
 
   return `
+    <div class="tour-blocker" aria-hidden="true"></div>
     <div class="tour-spotlight" aria-hidden="true"></div>
     <section class="tour-card" role="dialog" aria-live="polite" aria-label="Guided tour">
       <div class="tour-step muted">Step ${tour.index + 1} of ${tour.total}</div>

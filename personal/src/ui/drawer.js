@@ -24,7 +24,7 @@ function notificationPreview(type = 'popup') {
   return `
     <div class="notif-preview panel">
       <div class="notif-preview-head">
-        <span>Daily Tracker</span>
+        <span>Own Tracker</span>
         <span>now</span>
       </div>
       <div class="notif-preview-row">
@@ -71,7 +71,7 @@ export function renderTabs(
               aria-label="${menuOpen ? 'Close menu' : 'Open menu'}"
               aria-expanded="${menuOpen ? 'true' : 'false'}"
               aria-controls="drawer">${ICONS.menu}</button>
-      <span class="appbar-title">${active ? `${active.icon}<span>${esc(active.label)}</span>` : 'Daily Tracker'}</span>
+      <span class="appbar-title">${active ? `${active.icon}<span>${esc(active.label)}</span>` : 'Own Tracker'}</span>
       <input type="date" class="date-picker appbar-date" value="${esc(date)}"
              max="${esc(todayISO())}"
              data-action="change-date" aria-label="Date">
@@ -83,7 +83,7 @@ export function renderTabs(
       <div class="drawer-head">
         <span class="drawer-logo">${ICONS.calendarGrid}</span>
         <div class="drawer-head-text">
-          <div class="drawer-title">${userName ? `${esc(userName.toUpperCase())}'S DAILY TRACKER` : 'DAILY TRACKER'}</div>
+          <div class="drawer-title">${userName ? `${esc(userName.toUpperCase())}'S OWN TRACKER` : 'OWN TRACKER'}</div>
           <div class="muted">routine · health · work</div>
         </div>
       </div>
@@ -249,7 +249,7 @@ export function renderPage(page, ui = {}) {
     return `
       ${pageHead('Help / Tutorial')}
       <div class="page-box">
-        <p class="muted">Daily Tracker keeps your routine, health, food, notes, goals and office work in one place, fully on your phone. Open a section below to read how it works.</p>
+        <p class="muted">Own Tracker keeps your routine, health, food, notes, goals and office work in one place, fully on your phone. Open a section below to read how it works.</p>
         <button class="drawer-btn" data-action="tour-start">▶ Start guided tour</button>
         <p class="muted">The tour walks you through the app and tells you what each control does. You can stop at any time.</p>
         ${tutorialStep('Getting around', [

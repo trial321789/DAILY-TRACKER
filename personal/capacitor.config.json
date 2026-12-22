@@ -1,6 +1,6 @@
 {
   "appId": "com.lifeos.tracker",
-  "appName": "Daily Tracker",
+  "appName": "Own Tracker",
   "webDir": "dist",
   "server": {
     "androidScheme": "https"
