@@ -792,14 +792,7 @@ test('onboarding renders name, theme and accent choices', () => {
   assert.match(html, /data-action="onboarding-theme" data-theme="light"/);
   assert.match(html, /data-action="onboarding-accent" data-accent="green"/);
   assert.match(html, /data-action="onboarding-finish"/);
-
-  const gated = renderOnboarding({ profile: { done: false } });
-  assert.match(gated, /google-signin"\s+disabled/);
-  assert.match(gated, /OAuth client is configured/);
-
-  const enabled = renderOnboarding({ profile: { done: false }, googleAvailable: true });
-  assert.doesNotMatch(enabled, /google-signin"\s+disabled/);
-  assert.doesNotMatch(enabled, /OAuth client is configured/);
+  assert.doesNotMatch(html, /google/i, 'Google sign-in is gone');
 });
 
 test('the drawer title carries the user name', () => {
@@ -837,7 +830,7 @@ test('the drawer has profile, notifications and settings sections', () => {
   const profile = renderApp(view, route, { page: 'profile', userName: 'Madhan' });
   assert.match(profile, /class="page-title">Profile/);
   assert.match(profile, /data-page="profile\/name"/);
-  assert.match(profile, /data-page="profile\/google"/);
+  assert.doesNotMatch(profile, /profile\/google/, 'Google account is gone');
   assert.match(profile, /data-page="profile\/theme"/);
   assert.match(profile, /data-page="profile\/accent"/);
 

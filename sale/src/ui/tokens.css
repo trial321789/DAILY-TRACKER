@@ -2682,3 +2682,33 @@ h2 { font-size: 0.95rem; color: var(--muted); text-transform: uppercase; letter-
 
 /* Small explanatory note under a form. */
 .small-note { margin: 0; font-size: 0.68rem; }
+
+
+/* -- reminder form: everything wraps inside the card --------- */
+.rem-form .form-grid,
+.rem-form .rem-options { min-width: 0; }
+
+.rem-form .field input,
+.rem-form .field select { min-width: 0; max-width: 100%; }
+
+.rem-form .field-pair { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+
+.rem-options .check {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 6px;
+  max-width: 100%;
+}
+
+.rem-options .inline-num { width: 3.6rem; min-width: 0; }
+
+.custom-remind {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1);
+  margin-left: 0;
+  width: 100%;
+}
+
+.custom-remind input { flex: 1 1 130px; min-width: 0; }

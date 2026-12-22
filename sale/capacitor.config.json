@@ -12,9 +12,6 @@
     "LocalNotifications": {
       "smallIcon": "ic_stat_lifeos",
       "iconColor": "#4ade80"
-    },
-    "GoogleAuth": {
-      "serverClientId": "646001479819-l9p7j63fuc367trr9cvacq21vvkkcaoq.apps.googleusercontent.com"
     }
   }
 }

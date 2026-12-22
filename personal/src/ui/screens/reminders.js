@@ -3,6 +3,17 @@
 import { escapeHtml as esc, parseTimeRange } from '../format.js';
 import { ICONS } from '../icons.js';
 
+/** "18:30" -> "6:30 PM" (the stored value stays 24-hour). */
+function timeLabel(value) {
+  const match = String(value || '').match(/^(\d{1,2})[:.](\d{2})/);
+  if (!match) return value || '';
+  const hour = Number(match[1]);
+  const minute = Number(match[2]);
+  if (hour > 23 || minute > 59) return value;
+  const suffix = hour >= 12 ? 'PM' : 'AM';
+  return `${hour % 12 || 12}:${String(minute).padStart(2, '0')} ${suffix}`;
+}
+
 function reminderFields(item = {}, id = '', formId = '') {
   return `
     <form class="rem-form" ${formId ? `id="${formId}"` : ''} data-form="calendar-save"
@@ -69,7 +80,7 @@ export function renderReminders(view, ui = {}) {
       <span class="reminder-icon">${item.icon}</span>
       <div class="reminder-main">
         <div><strong>${esc(item.title)}</strong></div>
-        <div class="muted">${esc(item.label)}${item.time ? ` · ${esc(item.time)}` : ''}${item.month && item.day ? ` · every ${item.day}/${item.month}` : ''}</div>
+        <div class="muted">${esc(item.label)}${item.time ? ` · ${esc(timeLabel(item.time))}` : ''}${item.month && item.day ? ` · every ${item.day}/${item.month}` : ''}</div>
         ${item.notes ? `<div class="muted">${esc(item.notes)}</div>` : ''}
         <div class="row-actions">
           <span class="reminder-distance ${item.days !== null && item.days < 0 ? 'past' : ''}">${esc(item.distance)}</span>
