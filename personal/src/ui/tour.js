@@ -62,8 +62,9 @@ export const TOUR_STEPS = Object.freeze([
   },
   {
     title: 'Help is always here',
-    text: 'Open the menu → Help / Tutorial to read this tour again or start it over.',
-    target: '[data-action="toggle-menu"]'
+    text: 'This is Help / Tutorial, always in the menu. Tap Start guided tour to walk through the app again.',
+    target: '[data-action="tour-start"]',
+    page: 'help'
   }
 ]);
 

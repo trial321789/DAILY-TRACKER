@@ -1,6 +1,6 @@
 {
-    "versionCode":  84,
-    "versionName":  "2.73",
+    "versionCode":  85,
+    "versionName":  "2.74",
     "apkUrl":  "https://github.com/trial321789/DAILY-TRACKER/releases/latest/download/daily-tracker-sale.apk",
-    "notes":  "The sale copy is now unmistakable: green icon, \"Daily Tracker Sale\" name and a SALE badge in the drawer."
+    "notes":  "The guided tour now opens the page it explains and blocks taps outside the highlighted control. Workout uses the To Do tasks again, so a tick in either place is the same tick."
 }

@@ -482,12 +482,22 @@ function paintTour(state) {
   const step = tourStep(state.tourIndex);
   if (!step) return;
 
+  // Show the page (or tab) the step talks about before pointing at it.
+  if (step.page && state.page !== step.page) {
+    store.set({ page: step.page });
+    return;
+  }
+  if (!step.page && state.page) {
+    store.set({ page: '' });
+    return;
+  }
+  if (step.tab && state.route.tab !== step.tab) {
+    navigate({ tab: step.tab });
+    return;
+  }
+
   const target = document.querySelector(step.target);
   if (!target) {
-    if (step.tab && state.route.tab !== step.tab) {
-      navigate({ tab: step.tab });
-      return;
-    }
     const next = state.tourIndex + 1;
     setTimeout(() => {
       if (store.get().tourIndex === state.tourIndex) {
@@ -503,6 +513,27 @@ function paintTour(state) {
   }
   placeSpotlight();
 }
+
+/**
+ * While the tour runs, only the tour card and the highlighted control
+ * react to taps - everything behind them is locked.
+ */
+document.addEventListener(
+  'click',
+  (event) => {
+    const index = store.get().tourIndex;
+    if (index === null || index === undefined) return;
+    if (event.target.closest && event.target.closest('.tour-card')) return;
+
+    const step = tourStep(index);
+    const target = step ? document.querySelector(step.target) : null;
+    if (target && target.contains(event.target)) return;
+
+    event.preventDefault();
+    event.stopPropagation();
+  },
+  true
+);
 
 /**
  * Put the spotlight cut-out over the highlighted control. Everything

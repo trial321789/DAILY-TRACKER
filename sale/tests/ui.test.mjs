@@ -199,19 +199,12 @@ test('health view builds slots from the hour window', () => {
   assert.equal(split.steps.watch, 1500);
   assert.equal(split.steps.phone, 3500);
 
-  // Real exercises by default, not the To Do tasks.
-  assert.equal(workout.items.length, 8);
-  assert.equal(workout.groups.find((g) => g.key === 'physical').items.length, 6);
-  assert.equal(workout.groups.find((g) => g.key === 'mind').items.length, 2);
-  assert.equal(workout.burned, 0);
-
-  // An edited catalogue plus the day's log drives the burn total.
-  repo.setSetting('workout.items', JSON.stringify([{ id: 'x', name: 'X', kind: 'physical', burn: 10 }]));
-  repo.setSetting('workout.log.2026-12-10', JSON.stringify({ x: 'YES' }));
-  const custom = buildWorkoutView(repo, '2026-12-10');
-  assert.equal(custom.items.length, 1);
-  assert.equal(custom.items[0].statusLabel, 'Done');
-  assert.equal(custom.burned, 10);
+  // Workout is the To Do tasks that carry burn calories, so a tick here
+  // is the same tick there.
+  assert.ok(workout.items.some((task) => task.area === 'Wake up'));
+  assert.ok(workout.items.every((task) => task.burn > 0));
+  assert.equal(workout.groups.length, 2);
+  assert.ok(workout.burned >= 20);
 
   // Timestamped drill-down buttons, toggled individually.
   assert.equal(water.grid.length, 27);
@@ -230,7 +223,7 @@ test('health view builds slots from the hour window', () => {
   assert.equal(breaks.hint, '9 am – 6 pm · 5 min break every 1 hour');
 });
 
-test('the workout tab renders exercise cards and a quick add form', () => {
+test('the workout tab renders the day workout tasks', () => {
   const { repo } = demo();
   const route = { tab: 'workout', date: '2026-12-10' };
   const view = buildRouteView(repo, route);
@@ -239,12 +232,11 @@ test('the workout tab renders exercise cards and a quick add form', () => {
   assert.match(html, /class="workout-item/);
   assert.match(html, /class="workout-status"/);
   assert.match(html, /class="workout-burn"/);
-  assert.match(html, /data-action="workout-toggle"/);
-  assert.match(html, /data-form="workout-add"/);
+  assert.match(html, /data-action="cycle-status"/);
   assert.match(html, /data-form="activity-save"/);
-  // Real exercises, not the To Do rows.
-  assert.match(html, /Push ups/);
-  assert.match(html, /Plank/);
+  assert.match(html, /Wake up/);
+  // No separate catalogue editor: exercises are To Do tasks.
+  assert.doesNotMatch(html, /data-form="workout-add"/);
   assert.doesNotMatch(html, /class="task /);
 });
 
