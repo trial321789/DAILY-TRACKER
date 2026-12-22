@@ -116,6 +116,11 @@ export function renderTabs(
           <span class="muted drawer-summary-note">${notifState}</span>
           ${ICONS.chevronRight}
         </button>
+        <button class="drawer-page-row" data-action="open-page" data-page="help">
+          ${ICONS.help}<span>Help / Tutorial</span>
+          <span class="muted drawer-summary-note">how it works</span>
+          ${ICONS.chevronRight}
+        </button>
         <button class="drawer-page-row" data-action="open-page" data-page="settings">
           ${ICONS.gear}<span>Settings</span>
           <span class="muted drawer-summary-note">${esc(appVersion || '')}</span>
@@ -153,6 +158,18 @@ function pageStaticRow(label, value = '', valueClass = 'muted') {
       <span class="page-row-label">${esc(label)}</span>
       <span class="page-row-value ${valueClass}">${esc(value)}</span>
     </div>`;
+}
+
+/**
+ * One collapsible tutorial section. `items` are authored HTML strings
+ * (only constant markup from this file, never user data).
+ */
+function tutorialStep(title, items, open = false) {
+  return `
+    <details class="tutorial-step" ${open ? 'open' : ''}>
+      <summary>${esc(title)}</summary>
+      <ul>${items.map((item) => `<li>${item}</li>`).join('')}</ul>
+    </details>`;
 }
 
 export function renderPage(page, ui = {}) {
@@ -226,6 +243,70 @@ export function renderPage(page, ui = {}) {
           </div>
         </div>`;
     }
+  }
+
+  if (section === 'help') {
+    return `
+      ${pageHead('Help / Tutorial')}
+      <div class="page-box">
+        <p class="muted">Daily Tracker keeps your routine, health, food, notes, goals and office work in one place, fully on your phone. Open a section below to read how it works.</p>
+        ${tutorialStep('Getting around', [
+          'Every screen is for <b>one day</b>. Change the date at the top to move between days; future days are for planning.',
+          'The <b>menu</b> holds all screens, plus Profile, Notifications, Help and Settings.',
+          'Your data stays on the phone. Settings → Backup saves a copy to Downloads or shares it anywhere.'
+        ], true)}
+        ${tutorialStep('To Do', [
+          'Tap the circle to cycle a task: <b>Yes → No → Partial → empty</b>.',
+          'Each task shows its <b>plan</b> time and the <b>actual</b> time; the pencil edits the actual time.',
+          'When one task runs late, the tasks after it <b>shift</b> so the rest of the day stays realistic.',
+          '<b>Abandon</b> marks the whole day as not done with a reason; undo it from the banner.'
+        ])}
+        ${tutorialStep('Health', [
+          'Water, break and your own custom habits each have their own card and hour window.',
+          'Tap a slot to tick it, or drag across several slots to tick a whole range.',
+          'Edit the window and the interval in the card; the reminder alarms follow them.'
+        ])}
+        ${tutorialStep('Workout', [
+          'Log activity in minutes and keep an eye on the burn it adds to your day.',
+          'The step counter reads the phone sensor - tap Auto to pull the steps you walked.'
+        ])}
+        ${tutorialStep('Food', [
+          'Every meal has its own card: pick a food from the catalogue, set the quantity and add it.',
+          'The day total and the nutrition card update as you add or delete entries.',
+          'The food catalogue itself is edited in <b>Master → Food</b>.'
+        ])}
+        ${tutorialStep('Notes', [
+          'Five categories: positive, improve, common, learned and office.',
+          'Tap a note to cycle its status, or edit and delete it from the card controls.',
+          'The bottom section reviews the last seven days so you can see patterns.'
+        ])}
+        ${tutorialStep('Reminders, Countdown and Aims', [
+          'Reminders are calendar items: add one with date and time, then edit or delete it from the list.',
+          'Countdown shows deadlines with the days left; done ones can be closed.',
+          'Aims are goals; each can link to a countdown and collect step or note entries.'
+        ])}
+        ${tutorialStep('Work', [
+          'Fill the daily report (planned and actual), then browse it by week or month.',
+          'Edit corrects a day; Plan fills the month ahead, with a CSV template you can download, fill and upload back.',
+          'The tables can be exported to CSV, Excel or PDF from the screen.'
+        ])}
+        ${tutorialStep('Master data', [
+          'To Do list: every routine task - name, category, planned time, alternate days and more.',
+          'Food: the food catalogue used by the Food screen.',
+          'Work: the report names offered in the Work screens.'
+        ])}
+        ${tutorialStep('Notifications', [
+          '<b>Alarm</b> rings full-screen for reminders; <b>On-screen</b> is the gentle water/break popup; <b>Pop-up</b> is a normal notification for tasks and events.',
+          'The style setting (Popup or Animation) decides how water and break nudges appear.',
+          'Allow notifications, alarms and full-screen alarms in Android settings - the page shows each one and opens the right setting.',
+          'Use the test buttons to check that everything is allowed before relying on it.'
+        ])}
+        ${tutorialStep('Backup, Google and updates', [
+          'A backup is written to Downloads when the app closes; restore it from Settings → Backup after a reinstall.',
+          'Optionally connect Google to keep a copy in your own Drive - it is the same backup file, synced by hand.',
+          'Settings → Check updates looks for a new version and offers to install it.'
+        ])}
+      </div>`;
   }
 
   if (section === 'notifications') {

@@ -814,6 +814,27 @@ test('the drawer has profile, notifications and settings sections', () => {
   assert.match(backup, /data-action="backup-save"/);
 });
 
+test('the drawer offers the help tutorial and it covers every screen', () => {
+  const { repo } = demo();
+  const route = { tab: 'dashboard', date: '2026-12-16' };
+  const view = buildRouteView(repo, route);
+
+  const drawer = renderApp(view, route, {});
+  assert.match(drawer, /data-action="open-page" data-page="help"/);
+
+  const help = renderApp(view, route, { page: 'help' });
+  assert.match(help, /class="page-title">Help \/ Tutorial/);
+  assert.match(help, /data-action="page-back"/);
+  assert.match(help, /class="tutorial-step"/);
+
+  for (const label of [
+    'To Do', 'Health', 'Workout', 'Food', 'Notes', 'Reminders',
+    'Countdown', 'Aims', 'Work', 'Master data', 'Notifications', 'Backup'
+  ]) {
+    assert.match(help, new RegExp(label), `${label} is covered`);
+  }
+});
+
 test('the animation overlay is gone', () => {
   const { repo } = demo();
   const route = { tab: 'notifications', date: '2026-12-16' };
