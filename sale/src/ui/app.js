@@ -873,6 +873,32 @@ root.addEventListener('click', async (event) => {
     return;
   }
 
+  // Sale copy only: put the bundled starter data back (see sale/README.md).
+  if (action === 'starter-reset') {
+    if (!window.confirm('Reload the starter data? Everything in the sale app is replaced except your name, theme and Google account.')) {
+      return;
+    }
+    (async () => {
+      const seed = await loadSeedBundle();
+      if (!seed) throw new Error('No starter data is bundled in this build');
+
+      const state = store.get();
+      const isAccountSetting = (row) => /^(profile|cloud)\./.test(String(row.key || ''));
+      const keptSettings = (state.tables.settings || []).filter(isAccountSetting);
+
+      const imported = importBundle(seed, { now: new Date().toISOString() });
+      for (const table of TABLE_ORDER) state.tables[table] = imported.tables[table] || [];
+      state.tables.settings = [
+        ...keptSettings,
+        ...(state.tables.settings || []).filter((row) => !isAccountSetting(row))
+      ];
+
+      if (state.persistence) await state.persistence.flushAll();
+      window.location.reload();
+    })().catch(showError);
+    return;
+  }
+
   if (action === 'google-signin') {
     (async () => {
       try {

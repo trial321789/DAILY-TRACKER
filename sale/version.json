@@ -1,6 +1,6 @@
 {
-    "versionCode":  79,
-    "versionName":  "2.68",
+    "versionCode":  80,
+    "versionName":  "2.69",
     "apkUrl":  "https://github.com/trial321789/DAILY-TRACKER/releases/latest/download/daily-tracker-sale.apk",
-    "notes":  "The Workout tab is its own screen now: exercise cards with burn calories and a quick add form. Reinstall once to load the new starter workout list."
+    "notes":  "AM/PM times, and Settings ? Reload starter data puts the sale starter To Do, workout and food list back."
 }

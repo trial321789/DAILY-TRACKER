@@ -1,6 +1,6 @@
 /** To Do screen: the day split into time sections. */
 
-import { escapeHtml as esc, parseTimeRange } from '../format.js';
+import { escapeHtml as esc, parseTimeRange, prettyTimeRange } from '../format.js';
 import { ICONS, statusIcon } from '../icons.js';
 import { bar } from '../components.js';
 
@@ -19,8 +19,8 @@ export function taskRow(task, date) {
         ${task.category ? `<div class="task-category">${esc(task.category)}</div>` : ''}
         ${task.planned || task.actual
           ? `<div class="task-times">
-               <span class="time-tag">PLAN <b>${esc(task.planned || '—')}</b></span>
-               <span class="time-tag actual">ACTUAL <b>${esc(task.actual || task.planned || '—')}</b></span>
+               <span class="time-tag">PLAN <b>${esc(prettyTimeRange(task.planned) || '—')}</b></span>
+               <span class="time-tag actual">ACTUAL <b>${esc(prettyTimeRange(task.actual || task.planned) || '—')}</b></span>
                <button class="time-edit" data-action="edit-actual"
                        title="Edit actual time">${ICONS.pencil}</button>
              </div>
