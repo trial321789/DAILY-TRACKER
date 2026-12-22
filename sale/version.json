@@ -1,6 +1,6 @@
 {
-    "versionCode":  81,
-    "versionName":  "2.70",
+    "versionCode":  82,
+    "versionName":  "2.71",
     "apkUrl":  "https://github.com/trial321789/DAILY-TRACKER/releases/latest/download/daily-tracker-sale.apk",
-    "notes":  "The Workout tab is now its own exercise list (push ups, plank, running, yoga...) with a done mark per day, separate from the To Do list."
+    "notes":  "Workouts have a time session and appear in the To Do list at that time, with the same done mark as the Workout tab. Health keeps its own list."
 }

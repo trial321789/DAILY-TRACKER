@@ -120,6 +120,31 @@ export function buildRoutineView(repo, iso) {
     rows.push(row({ id: entry.task_id, area: entry.area, head: entry.head }, entry));
   }
 
+  // Workout sessions with a time join the day's schedule. Their done mark
+  // is the same one the Workout tab uses; Health keeps its own list.
+  const workoutLog = readSettingJSON(repo, `workout.log.${iso}`, {}) || {};
+  for (const item of readWorkouts(repo)) {
+    const minutes = minutesOfTime(item.time);
+    if (minutes === null) continue;
+
+    const status = String(workoutLog[item.id] || '');
+    rows.push({
+      id: `workout-${item.id}`,
+      area: item.name,
+      category: 'WORKOUT',
+      status,
+      glyph: statusGlyph(status),
+      statusLabel: statusLabel(status),
+      planned: item.time,
+      actual: '',
+      reason: '',
+      minutes,
+      section: sectionOf(minutes),
+      workout: true,
+      workoutId: item.id
+    });
+  }
+
   // Linear by time, never grouped by category.
   rows.sort(
     (a, b) => (a.minutes ?? 9999) - (b.minutes ?? 9999) || a.area.localeCompare(b.area)
@@ -292,20 +317,26 @@ export function buildHealthView(repo, iso) {
 
 /** The exercises shipped with the app, used until the list is edited. */
 export const DEFAULT_WORKOUTS = Object.freeze([
-  { id: 'push-ups', name: 'Push ups', kind: 'physical', burn: 30 },
-  { id: 'squats', name: 'Squats', kind: 'physical', burn: 40 },
-  { id: 'plank', name: 'Plank', kind: 'physical', burn: 20 },
-  { id: 'jumping-jacks', name: 'Jumping jacks', kind: 'physical', burn: 25 },
-  { id: 'running', name: 'Running', kind: 'physical', burn: 150 },
-  { id: 'dumbbell', name: 'Dumbbell', kind: 'physical', burn: 80 },
-  { id: 'yoga', name: 'Yoga', kind: 'mind', burn: 60 },
-  { id: 'meditation', name: 'Meditation', kind: 'mind', burn: 10 }
+  { id: 'push-ups', name: 'Push ups', kind: 'physical', burn: 30, time: '06:15' },
+  { id: 'squats', name: 'Squats', kind: 'physical', burn: 40, time: '06:25' },
+  { id: 'plank', name: 'Plank', kind: 'physical', burn: 20, time: '06:35' },
+  { id: 'running', name: 'Running', kind: 'physical', burn: 150, time: '17:30' },
+  { id: 'jumping-jacks', name: 'Jumping jacks', kind: 'physical', burn: 25, time: '17:45' },
+  { id: 'dumbbell', name: 'Dumbbell', kind: 'physical', burn: 80, time: '18:30' },
+  { id: 'yoga', name: 'Yoga', kind: 'mind', burn: 60, time: '18:00' },
+  { id: 'meditation', name: 'Meditation', kind: 'mind', burn: 10, time: '18:20' }
 ]);
 
 export const WORKOUT_KINDS = Object.freeze([
   { key: 'physical', label: 'Physical' },
   { key: 'mind', label: 'Mind' }
 ]);
+
+/** The exercise catalogue (setting), falling back to the shipped list. */
+function readWorkouts(repo) {
+  const stored = readSettingJSON(repo, 'workout.items', DEFAULT_WORKOUTS);
+  return Array.isArray(stored) && stored.length ? stored : DEFAULT_WORKOUTS;
+}
 
 export function buildWorkoutView(repo, iso) {
   const h = repo.health(iso);
@@ -314,17 +345,19 @@ export function buildWorkoutView(repo, iso) {
 
   // The exercise list is its own data: editing it never touches the To Do
   // list, and each day keeps its own done marks.
-  const stored = readSettingJSON(repo, 'workout.items', DEFAULT_WORKOUTS);
-  const catalogue = Array.isArray(stored) && stored.length ? stored : DEFAULT_WORKOUTS;
+  const catalogue = readWorkouts(repo);
   const log = readSettingJSON(repo, `workout.log.${iso}`, {}) || {};
 
   const items = catalogue.map((item) => {
     const status = String(log[item.id] || '');
+    const minutes = minutesOfTime(item.time);
     return {
       id: String(item.id),
       name: String(item.name || 'Workout'),
       kind: item.kind === 'mind' ? 'mind' : 'physical',
       burn: Number(item.burn) || 0,
+      time: String(item.time || ''),
+      timeLabel: minutes === null ? '' : clockLabel(minutes),
       status,
       statusLabel: statusLabel(status),
       glyph: statusGlyph(status)

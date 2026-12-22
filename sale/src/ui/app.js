@@ -1965,6 +1965,7 @@ root.addEventListener('submit', async (event) => {
       id: uniqueSlug(slugifyArea(name), used),
       name,
       kind: data.get('kind') === 'mind' ? 'mind' : 'physical',
+      time: String(data.get('time') || ''),
       burn: Number(data.get('burn')) || 0
     });
 
