@@ -208,6 +208,22 @@ test('health view builds slots from the hour window', () => {
   assert.equal(breaks.hint, '9 am – 6 pm · 5 min break every 1 hour');
 });
 
+test('the workout tab renders exercise cards and a quick add form', () => {
+  const { repo } = demo();
+  const route = { tab: 'workout', date: '2026-12-10' };
+  const view = buildRouteView(repo, route);
+  const html = renderApp(view, route, {});
+
+  assert.match(html, /class="workout-item/);
+  assert.match(html, /class="workout-status"/);
+  assert.match(html, /class="workout-burn"/);
+  assert.match(html, /data-action="cycle-status"/);
+  assert.match(html, /data-form="workout-add"/);
+  assert.match(html, /data-form="activity-save"/);
+  // Not the To Do row markup.
+  assert.doesNotMatch(html, /class="task /);
+});
+
 test('a section window can be narrowed and custom sections are added', () => {
   const { repo } = demo();
   repo.setSetting('health.windows', JSON.stringify({ water: { start: 10, end: 12 } }));

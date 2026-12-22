@@ -1906,6 +1906,32 @@ root.addEventListener('submit', async (event) => {
     return;
   }
 
+  if (form.dataset.form === 'workout-add') {
+    const data = new FormData(form);
+    const area = String(data.get('area') || '').trim();
+    if (!area) return;
+
+    const tables = store.get().tables;
+    const used = new Set(((tables && tables.tasks) || repo.tasks()).map((task) => task.id));
+    const task = {
+      id: uniqueSlug(slugifyArea(area), used),
+      area,
+      head: 'Health',
+      planned_time: String(data.get('planned_time') || ''),
+      burn_calories: Number(data.get('burn')) || 0
+    };
+
+    try {
+      clearError();
+      await repo.saveTask(task);
+      form.reset();
+      store.set({ revision: store.get().revision + 1 });
+    } catch (error) {
+      showError(error);
+    }
+    return;
+  }
+
   if (form.dataset.form === 'task-save') {
     const data = new FormData(form);
     const area = String(data.get('area') || '').trim();

@@ -1,8 +1,7 @@
-/** Workout screen: activity counters and workout tasks. */
+/** Workout screen: activity counters, steps and today's exercises. */
 
 import { escapeHtml as esc } from '../format.js';
-import { ICONS, statusIcon } from '../icons.js';
-import { taskRow } from './routine.js';
+import { statusIcon } from '../icons.js';
 
 export function renderWorkout(view) {
   const activity = view.activity
@@ -17,11 +16,24 @@ export function renderWorkout(view) {
 
   const steps = view.steps || { phone: 0, watch: 0, total: 0 };
 
+  const item = (task) => `
+    <div class="workout-item ${task.status ? `workout-${task.status.toLowerCase()}` : ''}">
+      <button class="workout-status" data-action="cycle-status"
+              data-task="${esc(task.id)}" data-date="${esc(view.date)}"
+              data-status="${esc(task.status)}"
+              title="${esc(task.statusLabel)}">${statusIcon(task.status)}</button>
+      <div class="workout-main">
+        <strong>${esc(task.area)}</strong>
+        <span class="muted">${task.planned ? esc(task.planned) : 'any time'}</span>
+      </div>
+      <span class="workout-burn">${task.burn ? `${task.burn} cal` : ''}</span>
+    </div>`;
+
   const groupCard = (group) => {
     const list = (items) =>
       items.length
-        ? items.map((task) => taskRow(task, view.date)).join('')
-        : '<p class="muted">Nothing.</p>';
+        ? items.map(item).join('')
+        : '<p class="muted">Nothing here.</p>';
 
     return `
       <section class="card">
@@ -56,6 +68,20 @@ export function renderWorkout(view) {
         </div>
         <p class="muted small-note">Phone steps count only while this app is open - the sensor stops when it is closed. It works offline (no internet needed).</p>
         ${activity}
+      </form>
+    </section>
+    <section class="card">
+      <div class="card-head">
+        <h2>Quick add workout</h2>
+        <button type="submit" form="workout-add" class="head-btn">Add</button>
+      </div>
+      <form id="workout-add" class="workout-add" data-form="workout-add">
+        <label class="mini-field grow">Exercise
+          <input name="area" placeholder="Push ups" required maxlength="60"></label>
+        <label class="mini-field">Time
+          <input name="planned_time" type="time"></label>
+        <label class="mini-field">Calories
+          <input name="burn" type="number" min="0" step="1" value="50"></label>
       </form>
     </section>
     ${view.groups.map(groupCard).join('')}`;
