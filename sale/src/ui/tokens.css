@@ -2434,6 +2434,20 @@ h2 { font-size: 0.95rem; color: var(--muted); text-transform: uppercase; letter-
 }
 .tutorial-step li b { color: var(--text); }
 
+/* Sale identification: the copy is visibly not the personal app. */
+.sale-badge {
+  display: inline-block;
+  margin-left: 4px;
+  padding: 1px 6px;
+  border-radius: 999px;
+  background: #22c55e;
+  color: #052e16;
+  font-size: 0.6rem;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  vertical-align: middle;
+}
+
 /* ── guided tour ─────────────────────────────────────────── */
 /* The focused control stays fully visible; the accent-tinted shadow
    covers everything else. It never blocks taps. */

@@ -1,6 +1,6 @@
 {
-    "versionCode":  83,
-    "versionName":  "2.72",
+    "versionCode":  84,
+    "versionName":  "2.73",
     "apkUrl":  "https://github.com/trial321789/DAILY-TRACKER/releases/latest/download/lifeos.apk",
-    "notes":  "Workout is its own list again, like Health: the To Do merge is removed. Workouts keep their time session on the Workout tab."
+    "notes":  "Version bump only - no functional change in the personal app."
 }
