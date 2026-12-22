@@ -1,6 +1,6 @@
 {
-    "versionCode":  89,
-    "versionName":  "2.78",
+    "versionCode":  90,
+    "versionName":  "2.79",
     "apkUrl":  "https://github.com/trial321789/DAILY-TRACKER/releases/latest/download/daily-tracker-sale.apk",
-    "notes":  "Calorie burn is cleared from every task that is not a marked workout on launch, and the workout badge uses a fire icon."
+    "notes":  "Adding an event now pushes the later To Do tasks and reminders forward instead of overlapping them."
 }

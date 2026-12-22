@@ -48,6 +48,7 @@ import {
 } from './format.js';
 import { statusIcon } from './icons.js';
 import { slotForFood } from '../domain/food.js';
+import { cascadeAfter } from '../domain/cascade.js';
 import { todayISO, parseISO, toISO } from '../core/datetime.js';
 
 const root = document.getElementById('app');
@@ -1874,7 +1875,27 @@ root.addEventListener('submit', async (event) => {
 
     try {
       clearError();
-      await repo.saveCalendarItem(item);
+      const saved = await repo.saveCalendarItem(item);
+
+      // Same day: push the later reminders instead of stacking at one time.
+      // A reminder has no end, so a 30 minute block is assumed.
+      if (saved && saved.id && saved.date) {
+        const day = repo.calendarItems()
+          .filter((entry) => entry.date === saved.date)
+          .map((entry) => {
+            const start = minutesOfTime(entry.time);
+            return start === null
+              ? null
+              : { id: entry.id, start, end: start + 30, item: entry };
+          })
+          .filter(Boolean);
+
+        for (const [eventId, delta] of cascadeAfter(day, saved.id)) {
+          const entry = day.find((row) => row.id === eventId);
+          await repo.saveCalendarItem({ ...entry.item, time: hhmm(entry.start + delta) });
+        }
+      }
+
       store.set({
         revision: store.get().revision + 1,
         voiceDraft: null,
@@ -2038,6 +2059,30 @@ root.addEventListener('submit', async (event) => {
         repo.setSetting(WORKOUT_ID_SETTING, JSON.stringify([...ids, id]));
       } else if (task.burn_calories === 0 && marked) {
         repo.setSetting(WORKOUT_ID_SETTING, JSON.stringify(ids.filter((entry) => entry !== id)));
+      }
+
+      // The new time pushes the later tasks instead of overlapping them.
+      const timed = repo.tasks()
+        .map((entry) => {
+          const range = parseTimeRange(entry.planned_time);
+          const start = minutesOfTime(range.start);
+          const end = minutesOfTime(range.end);
+          return start === null
+            ? null
+            : { id: entry.id, start, end: end !== null ? end : start + 30 };
+        })
+        .filter(Boolean);
+
+      for (const [taskId, delta] of cascadeAfter(timed, id)) {
+        const item = timed.find((entry) => entry.id === taskId);
+        const range = parseTimeRange(repo.task(taskId).planned_time);
+        await repo.saveTask({
+          id: taskId,
+          planned_time: formatTimeRange(
+            hhmm(item.start + delta),
+            range.end ? hhmm(item.end + delta) : ''
+          )
+        });
       }
 
       store.set({ revision: store.get().revision + 1 });
