@@ -18,7 +18,7 @@
 
 import { createStore } from './store.js';
 import { parseRoute, toHash, sameRoute } from './router.js';
-import { buildRouteView, buildRoutineView, buildWorkView } from './view-model.js';
+import { buildRouteView, buildRoutineView, buildWorkView, workoutTaskIds, WORKOUT_ID_SETTING } from './view-model.js';
 import { registerWorkActions } from './work-actions.js';
 import { settingJSON } from './action-utils.js';
 import { renderApp, renderOnboarding } from './render.js';
@@ -1169,12 +1169,16 @@ root.addEventListener('click', async (event) => {
 
   if (action === 'task-workout-toggle') {
     const { repo } = store.get();
-    const current = Number(target.dataset.burn) || 0;
+    const id = String(target.dataset.id || '');
+    const ids = workoutTaskIds(repo);
+    const marked = ids.includes(id);
+    const next = marked ? ids.filter((entry) => entry !== id) : [...ids, id];
+
     try {
       clearError();
-      // Marking a workout gives it a burn value that can be edited after;
-      // removing it sets the burn back to 0 (the Workout tab follows this).
-      await repo.saveTask({ id: target.dataset.id, burn_calories: current > 0 ? 0 : 50 });
+      if (marked) await repo.saveTask({ id, burn_calories: 0 });
+      else if (!(Number(target.dataset.burn) > 0)) await repo.saveTask({ id, burn_calories: 50 });
+      repo.setSetting(WORKOUT_ID_SETTING, JSON.stringify(next));
       store.set({ revision: store.get().revision + 1 });
     } catch (error) {
       showError(error);
@@ -2005,6 +2009,16 @@ root.addEventListener('submit', async (event) => {
     try {
       clearError();
       await repo.saveTask(task);
+
+      // A burn value adds the task to the workout list; 0 removes it.
+      const ids = workoutTaskIds(repo);
+      const marked = ids.includes(id);
+      if (task.burn_calories > 0 && !marked) {
+        repo.setSetting(WORKOUT_ID_SETTING, JSON.stringify([...ids, id]));
+      } else if (task.burn_calories === 0 && marked) {
+        repo.setSetting(WORKOUT_ID_SETTING, JSON.stringify(ids.filter((entry) => entry !== id)));
+      }
+
       store.set({ revision: store.get().revision + 1 });
     } catch (error) {
       showError(error);
