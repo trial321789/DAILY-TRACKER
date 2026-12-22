@@ -1,6 +1,6 @@
 {
-    "versionCode":  82,
-    "versionName":  "2.71",
+    "versionCode":  83,
+    "versionName":  "2.72",
     "apkUrl":  "https://github.com/trial321789/DAILY-TRACKER/releases/latest/download/daily-tracker-sale.apk",
-    "notes":  "Workouts have a time session and appear in the To Do list at that time, with the same done mark as the Workout tab. Health keeps its own list."
+    "notes":  "Workout is its own list again, like Health: the To Do merge is removed. Workouts keep their time session on the Workout tab."
 }
