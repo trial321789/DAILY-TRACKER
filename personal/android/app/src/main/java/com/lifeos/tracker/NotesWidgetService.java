@@ -11,7 +11,8 @@ import java.util.List;
 
 /**
  * Fills the notes widget list: every note saved today for the category
- * chosen in the widget chips, newest first.
+ * chosen in the widget chips (newest first), or the upcoming reminders
+ * when the bell is selected.
  */
 public class NotesWidgetService extends RemoteViewsService {
 
@@ -24,6 +25,7 @@ public class NotesWidgetService extends RemoteViewsService {
 
         private final Context context;
         private final List<NoteStore.Note> notes = new ArrayList<>();
+        private final List<String> reminders = new ArrayList<>();
         private String category = "positive";
 
         NotesFactory(Context context) {
@@ -36,32 +38,45 @@ public class NotesWidgetService extends RemoteViewsService {
         @Override
         public void onDataSetChanged() {
             category = NotesWidgetProvider.selected(context);
-            List<NoteStore.Note> today = NoteStore.todayNotes(context, category);
-            Collections.reverse(today); // newest first
             notes.clear();
-            notes.addAll(today);
+            reminders.clear();
+
+            if (NotesWidgetProvider.REMINDERS.equals(category)) {
+                reminders.addAll(NoteStore.upcomingReminders(context));
+            } else {
+                List<NoteStore.Note> today = NoteStore.todayNotes(context, category);
+                Collections.reverse(today); // newest first
+                notes.addAll(today);
+            }
         }
 
         @Override
         public void onDestroy() {
             notes.clear();
+            reminders.clear();
         }
 
         @Override
         public int getCount() {
-            return notes.size();
+            return NotesWidgetProvider.REMINDERS.equals(category) ? reminders.size() : notes.size();
         }
 
         @Override
         public RemoteViews getViewAt(int position) {
-            if (position < 0 || position >= notes.size()) return null;
+            boolean reminderMode = NotesWidgetProvider.REMINDERS.equals(category);
+            int count = reminderMode ? reminders.size() : notes.size();
+            if (position < 0 || position >= count) return null;
 
             RemoteViews views = new RemoteViews(context.getPackageName(), R.layout.notes_widget_item);
-            views.setTextViewText(R.id.widget_note_item, notes.get(position).text);
+            views.setTextViewText(
+                    R.id.widget_note_item,
+                    reminderMode ? reminders.get(position) : notes.get(position).text);
 
-            Intent fillIn = new Intent();
-            fillIn.putExtra(NotesListActivity.EXTRA_CATEGORY, category);
-            views.setOnClickFillInIntent(R.id.widget_note_item, fillIn);
+            if (!reminderMode) {
+                Intent fillIn = new Intent();
+                fillIn.putExtra(NotesListActivity.EXTRA_CATEGORY, category);
+                views.setOnClickFillInIntent(R.id.widget_note_item, fillIn);
+            }
             return views;
         }
 

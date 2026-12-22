@@ -195,6 +195,8 @@ function botWidget(ui = {}) {
                <button type="submit" aria-label="Send">➤</button>
              </form>
              <button type="button" class="bot-voice" data-action="bot-voice">${ICONS.mic} Speak</button>
+      <button type="button" class="bot-voice ${ui.jarvisOn ? 'on' : ''}" data-action="jarvis-toggle">${ui.jarvisOn ? '🎧 Jarvis on' : '🎧 Jarvis off'}</button>
+
            </div>`
         : ''}
       <button class="bot-fab" data-action="bot-toggle" aria-label="Command bot">${ICONS.bot}</button>

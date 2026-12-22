@@ -18,6 +18,7 @@ import android.widget.RemoteViews;
 public class NotesWidgetProvider extends AppWidgetProvider {
 
     static final String[] CATEGORIES = { "positive", "improve", "common", "learned", "office" };
+    static final String REMINDERS = "reminders";
     static final String ACTION_SELECT = "com.lifeos.tracker.widget.SELECT_CATEGORY";
     static final String EXTRA_CATEGORY = "category";
 
@@ -32,6 +33,7 @@ public class NotesWidgetProvider extends AppWidgetProvider {
     static String selected(Context context) {
         String value = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
                 .getString(KEY_CATEGORY, "positive");
+        if (REMINDERS.equals(value)) return REMINDERS;
         for (String category : CATEGORIES) {
             if (category.equals(value)) return category;
         }
@@ -91,6 +93,24 @@ public class NotesWidgetProvider extends AppWidgetProvider {
         views.setOnClickPendingIntent(
                 R.id.widget_mic, PendingIntent.getActivity(context, 2, mic, flags));
 
+        // The bell switches the list to upcoming reminders.
+        Intent bell = new Intent(context, NotesWidgetProvider.class);
+        bell.setAction(ACTION_SELECT);
+        bell.putExtra(EXTRA_CATEGORY, REMINDERS);
+        views.setOnClickPendingIntent(
+                R.id.widget_reminders, PendingIntent.getBroadcast(context, 40, bell, flags));
+        views.setInt(R.id.widget_reminders, "setBackgroundColor",
+                REMINDERS.equals(selected) ? 0xFF334155 : 0x00000000);
+
+        // The bot: speak a command; the app acts on it when it opens next.
+        Intent bot = new Intent(context, QuickNoteActivity.class);
+        bot.putExtra(QuickNoteActivity.EXTRA_CATEGORY, "common");
+        bot.putExtra(QuickNoteActivity.EXTRA_VOICE, true);
+        bot.putExtra(QuickNoteActivity.EXTRA_COMMAND, true);
+        bot.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+        views.setOnClickPendingIntent(
+                R.id.widget_bot, PendingIntent.getActivity(context, 6, bot, flags));
+
         for (int i = 0; i < CATEGORIES.length; i++) {
             Intent choose = new Intent(context, NotesWidgetProvider.class);
             choose.setAction(ACTION_SELECT);
@@ -102,7 +122,7 @@ public class NotesWidgetProvider extends AppWidgetProvider {
         }
 
         Intent add = new Intent(context, QuickNoteActivity.class);
-        add.putExtra(QuickNoteActivity.EXTRA_CATEGORY, selected);
+        add.putExtra(QuickNoteActivity.EXTRA_CATEGORY, REMINDERS.equals(selected) ? "positive" : selected);
         add.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
         views.setOnClickPendingIntent(
                 R.id.widget_add, PendingIntent.getActivity(context, 3, add, flags));
@@ -116,7 +136,9 @@ public class NotesWidgetProvider extends AppWidgetProvider {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
             templateFlags |= PendingIntent.FLAG_MUTABLE;
         }
-        Intent template = new Intent(context, NotesListActivity.class);
+        Intent template = REMINDERS.equals(selected)
+                ? new Intent(context, MainActivity.class)
+                : new Intent(context, NotesListActivity.class);
         views.setPendingIntentTemplate(
                 android.R.id.list, PendingIntent.getActivity(context, 4, template, templateFlags));
         views.setEmptyView(android.R.id.list, android.R.id.empty);

@@ -2790,3 +2790,7 @@ h2 { font-size: 0.95rem; color: var(--muted); text-transform: uppercase; letter-
   font-size: 0.85rem;
   cursor: pointer;
 }
+
+/* Jarvis listening toggle */
+.bot-panel .bot-voice { width: 100%; }
+.bot-voice.on { border-color: var(--accent); color: var(--accent); font-weight: 700; }

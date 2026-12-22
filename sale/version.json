@@ -1,6 +1,6 @@
 {
-    "versionCode":  93,
-    "versionName":  "2.82",
+    "versionCode":  94,
+    "versionName":  "2.83",
     "apkUrl":  "https://github.com/trial321789/DAILY-TRACKER/releases/latest/download/daily-tracker-sale.apk",
-    "notes":  "Command bot (bottom-right) runs your commands in English or Tamil; reminders can ring 1 hour / 30 min / at the time."
+    "notes":  "Widget: bell for upcoming reminders, bot button; bot notes with a time become reminders. Jarvis listening while the app is on screen. Fixes the sale stylesheet."
 }
