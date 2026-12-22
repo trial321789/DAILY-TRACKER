@@ -173,6 +173,7 @@ function tourCard(tour) {
   if (!tour) return '';
 
   return `
+    <div class="tour-blocker" aria-hidden="true"></div>
     <div class="tour-spotlight" aria-hidden="true"></div>
     <section class="tour-card" role="dialog" aria-live="polite" aria-label="Guided tour">
       <div class="tour-step muted">Step ${tour.index + 1} of ${tour.total}</div>

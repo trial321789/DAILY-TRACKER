@@ -603,7 +603,7 @@ test('an available update renders a popup with update and later actions', () => 
   });
   assert.match(html, /class="modal"/);
   assert.match(html, /Update available/);
-  assert.match(html, /Daily Tracker 1\.7 is ready to install/);
+  assert.match(html, /Own Tracker 1\.7 is ready to install/);
   assert.match(html, /You are on version 1\.6/);
   assert.match(html, /data-action="update-now"/);
   assert.match(html, /data-action="update-later"/);
@@ -812,10 +812,10 @@ test('the drawer title carries the user name', () => {
   const view = buildRouteView(repo, route);
 
   const named = renderApp(view, route, { userName: 'Suresh' });
-  assert.match(named, /SURESH'S DAILY TRACKER/);
+  assert.match(named, /SURESH'S OWN TRACKER/);
 
   const anonymous = renderApp(view, route, {});
-  assert.match(anonymous, /DAILY TRACKER/);
+  assert.match(anonymous, /OWN TRACKER/);
 });
 
 test('the heat map does not follow the selected date', () => {

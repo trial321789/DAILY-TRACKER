@@ -476,7 +476,7 @@ function render(state) {
     googleAvailable: isGoogleAuthAvailable(),
     theme: state.theme,
     workView: state.workView,
-    appVersion: `${APP_VERSION.name}${APP_FLAVOR === 'sale' ? ' · sale' : ''}`,
+    appVersion: APP_VERSION.name,
     permissions: state.permissions,
     notifType: state.notifType
   });
@@ -547,9 +547,6 @@ document.addEventListener(
     if (index === null || index === undefined) return;
     if (event.target.closest && event.target.closest('.tour-card')) return;
 
-    const step = tourStep(index);
-    const target = step ? document.querySelector(step.target) : null;
-    if (target && target.contains(event.target)) return;
 
     event.preventDefault();
     event.stopPropagation();
@@ -564,6 +561,7 @@ document.addEventListener(
  */
 function placeSpotlight() {
   const spot = document.querySelector('.tour-spotlight');
+  const card = document.querySelector('.tour-card');
   if (!spot) return;
 
   const step = tourStep(store.get().tourIndex);
@@ -573,16 +571,46 @@ function placeSpotlight() {
     return;
   }
 
-  const rect = spotlightRect(
-    target.getBoundingClientRect(),
-    8,
-    { width: window.innerWidth, height: window.innerHeight }
-  );
+  const viewport = { width: window.innerWidth, height: window.innerHeight };
+  const raw = target.getBoundingClientRect();
+  const rect = spotlightRect(raw, 8, viewport);
+
   spot.hidden = false;
   spot.style.left = `${rect.left}px`;
   spot.style.top = `${rect.top}px`;
   spot.style.width = `${rect.width}px`;
   spot.style.height = `${rect.height}px`;
+
+  if (!card) return;
+
+  // The card never covers the highlighted control: it sits above or
+  // below it (whichever has room) with an arrow pointing at it.
+  const cardWidth = Math.min(430, viewport.width - 32);
+  const cardHeight = card.offsetHeight || 190;
+  const spaceBelow = viewport.height - (rect.top + rect.height);
+  const placeBelow = spaceBelow >= cardHeight + 28 || rect.top < cardHeight + 40;
+
+  const left = Math.max(
+    16,
+    Math.min(viewport.width - cardWidth - 16, raw.left + raw.width / 2 - cardWidth / 2)
+  );
+  card.style.left = `${left}px`;
+  card.style.width = `${cardWidth}px`;
+
+  if (placeBelow) {
+    card.style.top = `${rect.top + rect.height + 20}px`;
+    card.style.bottom = 'auto';
+  } else {
+    card.style.top = 'auto';
+    card.style.bottom = `${viewport.height - rect.top + 20}px`;
+  }
+
+  card.classList.toggle('arrow-up', placeBelow);
+  card.classList.toggle('arrow-down', !placeBelow);
+  card.style.setProperty(
+    '--arrow-x',
+    `${Math.max(18, Math.min(cardWidth - 18, raw.left + raw.width / 2 - left))}px`
+  );
 }
 
 window.addEventListener('resize', placeSpotlight);

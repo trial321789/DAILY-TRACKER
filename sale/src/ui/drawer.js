@@ -83,7 +83,7 @@ export function renderTabs(
       <div class="drawer-head">
         <span class="drawer-logo">${ICONS.calendarGrid}</span>
         <div class="drawer-head-text">
-          <div class="drawer-title">${userName ? `${esc(userName.toUpperCase())}'S DAILY TRACKER` : 'DAILY TRACKER'} <span class="sale-badge">SALE</span></div>
+          <div class="drawer-title">${userName ? `${esc(userName.toUpperCase())}'S DAILY TRACKER` : 'DAILY TRACKER'}</div>
           <div class="muted">routine · health · work</div>
         </div>
       </div>
@@ -416,9 +416,9 @@ export function renderPage(page, ui = {}) {
           ${pageStaticRow('Version', ui.appVersion || 'dev')}
         </div>
         <div class="page-box">
-          <h3 class="setting-head">Sale copy</h3>
+          <h3 class="setting-head">Starter data</h3>
           <button class="drawer-btn" data-action="starter-reset">Reload starter data</button>
-          <p class="muted">Puts back the sale app's starter To Do, workout and food list. Your name, theme and Google account are kept; everything else in the sale app is replaced.</p>
+          <p class="muted">Puts back the starter To Do, workout and food list. Your name, theme and Google account are kept; everything else in the sale app is replaced.</p>
         </div>`;
     }
 
