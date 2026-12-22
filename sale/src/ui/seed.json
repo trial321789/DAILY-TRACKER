@@ -1,0 +1,460 @@
+{
+  "meta": {
+    "app": "lifeos",
+    "formatVersion": 1,
+    "exportedAt": "2026-12-22T00:00:00.000Z",
+    "timeZone": "Asia/Kolkata",
+    "spreadsheetId": "",
+    "spreadsheetName": "Daily Tracker Starter"
+  },
+  "sheets": {
+    "MASTER DATA": {
+      "headers": [
+        "Head",
+        "Sub Category",
+        "Area",
+        "Planned Time",
+        "Alternate Days",
+        "Calories Burn",
+        "Reference"
+      ],
+      "rows": [
+        [
+          "Morning",
+          "",
+          "Wake up",
+          "05:30 – 06:00",
+          "",
+          20,
+          ""
+        ],
+        [
+          "Morning",
+          "",
+          "Brush teeth",
+          "06:00 – 06:10",
+          "",
+          5,
+          ""
+        ],
+        [
+          "Morning",
+          "",
+          "Bath",
+          "06:10 – 06:35",
+          "",
+          10,
+          ""
+        ],
+        [
+          "Morning",
+          "",
+          "Exercise",
+          "06:40 – 07:10",
+          "",
+          80,
+          ""
+        ],
+        [
+          "Morning",
+          "",
+          "Breakfast",
+          "07:30 – 08:00",
+          "",
+          0,
+          ""
+        ],
+        [
+          "Work",
+          "",
+          "Plan the day",
+          "09:00 – 09:15",
+          "",
+          0,
+          ""
+        ],
+        [
+          "Work",
+          "",
+          "Deep work",
+          "09:15 – 11:00",
+          "",
+          60,
+          ""
+        ],
+        [
+          "Work",
+          "",
+          "Email and calls",
+          "11:00 – 11:30",
+          "",
+          10,
+          ""
+        ],
+        [
+          "Work",
+          "",
+          "Lunch",
+          "13:00 – 13:30",
+          "",
+          0,
+          ""
+        ],
+        [
+          "Work",
+          "",
+          "Focus block",
+          "14:00 – 16:00",
+          "",
+          60,
+          ""
+        ],
+        [
+          "Evening",
+          "",
+          "Walk",
+          "18:00 – 18:30",
+          "",
+          80,
+          ""
+        ],
+        [
+          "Evening",
+          "",
+          "Dinner",
+          "19:30 – 20:00",
+          "",
+          0,
+          ""
+        ],
+        [
+          "Evening",
+          "",
+          "Read",
+          "20:30 – 21:00",
+          "",
+          0,
+          ""
+        ],
+        [
+          "Evening",
+          "",
+          "Plan tomorrow",
+          "21:00 – 21:15",
+          "",
+          0,
+          ""
+        ],
+        [
+          "Night",
+          "",
+          "Sleep by 22:30",
+          "22:30 – 05:30",
+          "",
+          0,
+          ""
+        ]
+      ]
+    },
+    "MASTER TRACKER": {
+      "headers": [
+        "Head",
+        "Sub Category",
+        "Area",
+        "Type",
+        "Alternate Days",
+        "10-Dec-2026",
+        "09-Dec-2026",
+        "08-Dec-2026"
+      ],
+      "rows": []
+    },
+    "WORK PLAN VS ACTUAL": {
+      "headers": [
+        "Date",
+        "DAY",
+        "Planned Report",
+        "Planned Occurrence",
+        "Actual Report",
+        "Actual Occurrence",
+        "ADDITIONAL REPORT",
+        "NOTES",
+        "Skip"
+      ],
+      "rows": []
+    },
+    "FOOD_CALORIES_DB": {
+      "headers": [
+        "mealType",
+        "name",
+        "category",
+        "subCategory",
+        "",
+        "calories",
+        "protein",
+        "defaultQty",
+        "isDefault"
+      ],
+      "rows": [
+        [
+          "Breakfast",
+          "Idli",
+          "Main",
+          "",
+          "",
+          150,
+          4,
+          2,
+          "YES"
+        ],
+        [
+          "Breakfast",
+          "Dosa",
+          "Main",
+          "",
+          "",
+          200,
+          5,
+          1,
+          "YES"
+        ],
+        [
+          "Breakfast,Evening Snack",
+          "Banana",
+          "Fruit",
+          "",
+          "",
+          90,
+          1,
+          1,
+          "YES"
+        ],
+        [
+          "Breakfast,Evening Snack",
+          "Tea",
+          "Drink",
+          "",
+          "",
+          60,
+          1,
+          1,
+          "YES"
+        ],
+        [
+          "Lunch,Dinner",
+          "Rice",
+          "Main",
+          "",
+          "",
+          300,
+          6,
+          1,
+          "YES"
+        ],
+        [
+          "Lunch,Dinner",
+          "Sambar",
+          "Gravy",
+          "Kolambu",
+          "",
+          120,
+          5,
+          1,
+          "YES"
+        ],
+        [
+          "Lunch,Dinner",
+          "Roti",
+          "Main",
+          "",
+          "",
+          120,
+          3,
+          2,
+          "YES"
+        ],
+        [
+          "Lunch,Dinner",
+          "Dal",
+          "Gravy",
+          "Kolambu",
+          "",
+          150,
+          7,
+          1,
+          "YES"
+        ],
+        [
+          "Lunch",
+          "Curd Rice",
+          "Main",
+          "",
+          "",
+          250,
+          5,
+          1,
+          ""
+        ],
+        [
+          "Dinner",
+          "Vegetables",
+          "Side",
+          "Side1",
+          "",
+          100,
+          4,
+          1,
+          "YES"
+        ]
+      ]
+    },
+    "FOOD_LOG": {
+      "headers": [
+        "Date",
+        "Meal",
+        "Slot",
+        "Main Food",
+        "Main Qty",
+        "Kolambu",
+        "Kolambu Qty",
+        "Side 1",
+        "Side 1 Qty",
+        "Side 2",
+        "Side 2 Qty",
+        "Time",
+        "Calories",
+        "Protein"
+      ],
+      "rows": []
+    },
+    "NUTRITION_SUMMARY": {
+      "headers": [
+        "Date",
+        "Target",
+        "Food Consumed",
+        "Food Deficit",
+        "Workout Burn",
+        "Total Deficit",
+        "Status",
+        "Watch Burn"
+      ],
+      "rows": []
+    },
+    "HEALTH_HABITS": {
+      "headers": [
+        "Date",
+        "WaterCount",
+        "BreakCount",
+        "HairCount",
+        "FaceCount",
+        "TeethCount",
+        "WaterTarget",
+        "BreakTarget",
+        "HairTarget",
+        "FaceTarget",
+        "TeethTarget",
+        "SavedAt",
+        "CyclingM",
+        "CyclingE",
+        "Skipping",
+        "Steps"
+      ],
+      "rows": []
+    },
+    "HEALTH_LOG": {
+      "headers": [
+        "Timestamp",
+        "Date",
+        "Type",
+        "Value",
+        "Source"
+      ],
+      "rows": []
+    },
+    "EVERYDAY_NOTES": {
+      "headers": [
+        "Date",
+        "Positive",
+        "Improve",
+        "Common",
+        "Learned",
+        "Office",
+        "SavedAt"
+      ],
+      "rows": []
+    },
+    "CALENDAR_ITEMS": {
+      "headers": [
+        "ID",
+        "Type",
+        "Date",
+        "Time",
+        "Month",
+        "Day",
+        "Title",
+        "Notes",
+        "RemindMin",
+        "Status",
+        "LastYear",
+        "EventId",
+        "UpdatedAt"
+      ],
+      "rows": []
+    },
+    "COUNTDOWNS": {
+      "headers": [
+        "ID",
+        "Emoji",
+        "Title",
+        "Deadline",
+        "Notes",
+        "Status",
+        "CreatedAt",
+        "UpdatedAt"
+      ],
+      "rows": []
+    },
+    "AIMS": {
+      "headers": [
+        "ID",
+        "Emoji",
+        "Title",
+        "Notes",
+        "StartDate",
+        "CreatedAt"
+      ],
+      "rows": []
+    },
+    "AIM_ENTRIES": {
+      "headers": [
+        "ID",
+        "AimID",
+        "Date",
+        "Type",
+        "Text",
+        "CreatedAt"
+      ],
+      "rows": []
+    },
+    "STREAK_LOG": {
+      "headers": [
+        "Date",
+        "Manual",
+        "At"
+      ],
+      "rows": []
+    },
+    "TIME_SKIPS": {
+      "headers": [
+        "ID",
+        "Date",
+        "FromTime",
+        "ToTime",
+        "Title",
+        "Notes",
+        "CreatedAt"
+      ],
+      "rows": []
+    }
+  }
+}

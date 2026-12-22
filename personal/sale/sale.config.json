@@ -1,0 +1,16 @@
+{
+  "flavor": "sale",
+  "appName": "Daily Tracker",
+  "package": "com.lifeos.tracker.sale",
+  "seed": "seed.json",
+  "ads": {
+    "enabled": false,
+    "provider": "admob",
+    "note": "Placeholder. The free tier will get one banner ad once the AdMob ids exist; ads must never cover Save or Dismiss."
+  },
+  "premium": {
+    "enabled": false,
+    "products": ["premium", "premium_monthly"],
+    "note": "Placeholder for the Play Billing products (or Stripe/Razorpay outside Play)."
+  }
+}
