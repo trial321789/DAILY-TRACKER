@@ -32,6 +32,14 @@ public final class NoteStore {
 
     /** Append a note to today's list for a category. */
     public static void append(Context context, String category, String text) {
+        append(context, category, text, false);
+    }
+
+    /**
+     * Append a note; `command` marks one spoken to the widget bot so the
+     * app can also act on it (e.g. create a reminder) on its next launch.
+     */
+    public static void append(Context context, String category, String text, boolean command) {
         String date = today();
         String now = isoNow();
 
@@ -48,6 +56,7 @@ public final class NoteStore {
             note.put("category", category);
             note.put("text", text);
             note.put("status", "");
+            note.put("command", command);
             note.put("created_at", now);
             note.put("updated_at", now);
             pending.put(note);
@@ -135,6 +144,38 @@ public final class NoteStore {
 
     public static int countToday(Context context, String category) {
         return todayNotes(context, category).size();
+    }
+
+    /** Upcoming reminders ("title · date time") for the widget's bell view. */
+    public static java.util.List<String> upcomingReminders(Context context) {
+        java.util.List<String> rows = new java.util.ArrayList<>();
+        File file = databaseFile(context);
+        if (!file.exists()) return rows;
+
+        SQLiteDatabase db = null;
+        Cursor cursor = null;
+        try {
+            db = SQLiteDatabase.openDatabase(file.getPath(), null, SQLiteDatabase.OPEN_READONLY);
+            busyTimeout(db, 500);
+            cursor = db.rawQuery(
+                    "SELECT title, date, time FROM calendar_items " +
+                    "WHERE date >= ? ORDER BY date, time LIMIT 50",
+                    new String[] { today() });
+            while (cursor.moveToNext()) {
+                String title = cursor.getString(0);
+                String date = cursor.getString(1);
+                String time = cursor.getString(2);
+                rows.add((title == null || title.isEmpty() ? "Reminder" : title)
+                        + (date == null || date.isEmpty() ? "" : " · " + date)
+                        + (time == null || time.isEmpty() ? "" : " " + time));
+            }
+        } catch (Exception locked) {
+            android.util.Log.w("NoteStore", "upcomingReminders failed", locked);
+        } finally {
+            if (cursor != null) cursor.close();
+            if (db != null) db.close();
+        }
+        return rows;
     }
 
     /** Latest note text for a category today, or "" when there is none. */

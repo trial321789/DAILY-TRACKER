@@ -22,6 +22,7 @@ public class QuickNoteActivity extends Activity {
 
     public static final String EXTRA_CATEGORY = "category";
     public static final String EXTRA_VOICE = "voice";
+    public static final String EXTRA_COMMAND = "command";
     private static final int MIC_REQUEST = 42;
 
     private EditText input;
@@ -86,10 +87,11 @@ public class QuickNoteActivity extends Activity {
         Button save = new Button(this);
         save.setText("Save");
         String finalCategory = category;
+        boolean command = getIntent().getBooleanExtra(EXTRA_COMMAND, false);
         save.setOnClickListener((view) -> {
             String text = input.getText().toString().trim();
             if (!text.isEmpty()) {
-                NoteStore.append(this, finalCategory, text);
+                NoteStore.append(this, finalCategory, text, command);
                 NotesWidgetProvider.updateAll(this);
             }
             finish();

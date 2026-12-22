@@ -308,6 +308,24 @@ async function mergeQuickNotes(repo) {
       if (!text) continue;
       const date = note.date || todayISO();
       const category = note.category || 'common';
+
+      // Spoken to the widget bot: a time becomes a reminder instead
+      // of a plain note.
+      if (note.command) {
+        const parsed = parseVoiceReminder(text);
+        if (parsed) {
+          await repo.saveCalendarItem({
+            type: 'reminder',
+            title: parsed.title,
+            date: parsed.date,
+            time: parsed.time,
+            notes: '',
+            remind_min: 0
+          });
+          continue;
+        }
+      }
+
       const items = (repo.notes(date)[category] || []).slice();
       if (items.some((item) => String(item.text || '').trim() === text)) continue;
       items.push({ text, status: '' });
@@ -443,6 +461,7 @@ function render(state) {
     planNotice: state.planNotice,
     page: state.page,
     botOpen: state.botOpen,
+    jarvisOn: state.jarvisOn,
     botLog: state.botLog,
     tour: tourStep(state.tourIndex),
     accent: state.profile ? state.profile.accent : 'blue',
@@ -661,6 +680,57 @@ async function runBotCommand(text) {
   return 'Try: “water”, “mark wake up done”, “note buy milk”, “remind me at 6pm market”, “open health”.';
 }
 
+/* ── Jarvis mode: listen while the app is on screen ─────────── */
+/*
+ * No background service: the microphone runs only while the app is
+ * visible (screen on), which keeps the battery cost low. Each heard
+ * phrase starting with "Jarvis" is run as a bot command.
+ */
+
+let jarvisBusy = false;
+let jarvisTimer = null;
+
+function scheduleJarvis(delay = 600) {
+  clearTimeout(jarvisTimer);
+  if (!store.get().jarvisOn) return;
+  jarvisTimer = setTimeout(jarvisLoop, delay);
+}
+
+async function jarvisLoop() {
+  if (!store.get().jarvisOn || jarvisBusy) return;
+
+  // Pause while the app is not on screen.
+  if (typeof document !== 'undefined' && document.hidden) {
+    scheduleJarvis(3000);
+    return;
+  }
+
+  jarvisBusy = true;
+  try {
+    const { text, skipped } = await startVoiceInput({ language: store.get().voiceLanguage });
+    if (skipped) {
+      store.set({ jarvisOn: false, botLog: 'Voice is not available here.' });
+      return;
+    }
+
+    const spoken = String(text || '').trim();
+    const match = spoken.match(/^(?:hey\s+|ok\s+|okay\s+)?(?:jarvis|ஜார்விஸ்)[\s,.:]*(.*)$/i);
+    if (match && match[1]) {
+      const reply = await runBotCommand(match[1]);
+      store.set({ botOpen: true, botLog: `“${spoken}” → ${reply}` });
+    }
+  } catch (_) {
+    // Recognition errors must not stop the loop.
+  } finally {
+    jarvisBusy = false;
+    scheduleJarvis();
+  }
+}
+
+document.addEventListener('visibilitychange', () => {
+  if (!document.hidden && store.get().jarvisOn) scheduleJarvis(300);
+});
+
 function navigate(patch) {
   const route = { ...store.get().route, ...patch };
   if (sameRoute(route, store.get().route)) return;
@@ -834,6 +904,17 @@ root.addEventListener('click', async (event) => {
     return;
   }
 
+  if (action === 'jarvis-toggle') {
+    const on = !store.get().jarvisOn;
+    store.set({
+      jarvisOn: on,
+      botLog: on ? 'Jarvis listening… say “Jarvis <command>”.' : (store.get().botLog || '')
+    });
+    if (on) scheduleJarvis(200);
+    else clearTimeout(jarvisTimer);
+    return;
+  }
+
   if (action === 'bot-close') {
     store.set({ botOpen: false });
     return;
