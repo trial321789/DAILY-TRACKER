@@ -1,6 +1,6 @@
 {
-    "versionCode":  73,
-    "versionName":  "2.62",
+    "versionCode":  74,
+    "versionName":  "2.63",
     "apkUrl":  "https://github.com/trial321789/DAILY-TRACKER/releases/latest/download/lifeos.apk",
-    "notes":  "On-screen alarms (water, break and custom health) are retried when scheduling fails, instead of being silently dropped until the app data is reset."
+    "notes":  "New Help / Tutorial page in the menu, and a sale copy of the app (sale/ starter data, build with npm run build:sale)."
 }

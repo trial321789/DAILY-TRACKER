@@ -25,7 +25,13 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
-const DIST = path.join(ROOT, 'dist');
+
+// --flavor sale builds the sale copy (sale/seed.json, dist-sale/).
+const args = process.argv.slice(2);
+const flavorIndex = args.indexOf('--flavor');
+const flavor = flavorIndex >= 0 ? String(args[flavorIndex + 1] || 'personal') : 'personal';
+const sale = flavor === 'sale';
+const DIST = path.join(ROOT, sale ? 'dist-sale' : 'dist');
 
 // Clean only what this script writes: a stray locked entry in dist
 // (e.g. a folder held by another process) must not break the build.
@@ -66,10 +72,13 @@ await build({
 
 await cp(path.join(ROOT, 'src/ui/tokens.css'), path.join(DIST, 'assets/tokens.css'));
 
-// Personal first-launch snapshot (git-ignored data may be absent);
-// the app simply starts empty without one.
+// First-launch snapshot: the personal one may be absent (the app then
+// starts empty); the sale copy always ships its starter data.
+const seedPath = sale
+  ? path.join(ROOT, 'sale/seed.json')
+  : path.join(ROOT, 'src/ui/seed.json');
 try {
-  await cp(path.join(ROOT, 'src/ui/seed.json'), path.join(DIST, 'assets/seed.json'));
+  await cp(seedPath, path.join(DIST, 'assets/seed.json'));
 } catch (_) {
   // no seed bundled
 }
@@ -97,4 +106,4 @@ for (const file of ['manifest.webmanifest', 'icon-192.png', 'icon-512.png', 'ico
 const sw = await readFile(path.join(ROOT, 'src/ui/sw.js'), 'utf8');
 await writeFile(path.join(DIST, 'sw.js'), sw.replaceAll('__APP_VERSION__', versionName), 'utf8');
 
-console.log(`Built ${path.relative(ROOT, DIST)}/ for Capacitor`);
+console.log(`Built ${path.relative(ROOT, DIST)}/ for Capacitor (${flavor})`);
