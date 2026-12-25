@@ -2705,6 +2705,37 @@ h2 { font-size: 0.95rem; color: var(--muted); text-transform: uppercase; letter-
   box-shadow: var(--shadow);
 }
 
+/* Open bot: full screen, background hidden behind it. */
+.bot.open {
+  inset: 0;
+  right: 0;
+  bottom: 0;
+  align-items: stretch;
+}
+.bot.open .bot-panel {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  border: 0;
+  border-radius: 0;
+  overflow-y: auto;
+  padding: calc(var(--space-3) + env(safe-area-inset-top, 0px)) var(--space-3)
+    calc(var(--space-3) + var(--safe-bottom));
+}
+.bot.open .bot-fab { display: none; }
+.bot.open .bot-log { flex: 1; max-height: none; }
+
+.bot-hint {
+  background: color-mix(in srgb, var(--card) 88%, transparent);
+  border: 1px solid var(--border);
+  color: var(--muted);
+  font-size: 0.68rem;
+  padding: 3px 8px;
+  border-radius: 999px;
+  white-space: nowrap;
+}
+
 .bot-head { display: flex; align-items: center; justify-content: space-between; font-weight: 700; }
 .bot-head span { display: inline-flex; align-items: center; gap: var(--space-1); }
 .bot-close { background: transparent; border: 0; color: var(--muted); font-size: 1.2rem; cursor: pointer; }

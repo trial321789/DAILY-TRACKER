@@ -290,9 +290,14 @@ export function renderPage(page, ui = {}) {
           'Allow notifications, alarms and full-screen alarms in Android settings - the page shows each one and opens the right setting.',
           'Use the test buttons to check that everything is allowed before relying on it.'
         ])}
-        ${tutorialStep('Backup, Google and updates', [
-          'A backup is written to Downloads when the app closes; restore it from Settings → Backup after a reinstall.',
-          'Optionally connect Google to keep a copy in your own Drive - it is the same backup file, synced by hand.',
+        ${tutorialStep('Home-screen widget', [
+          'Pin it from <b>Settings → Add notes widget</b>, or long-press the home screen → Widgets → Daily Tracker.',
+          'The chips pick what the list shows: Positive, Improve, Common, Learned, Office - and <b>Reminders</b> right after Office for upcoming reminders.',
+          'Tap <b>🎤 Speak</b> and say a note or a reminder (for example “6pm market” or “water done”); the bot understands English and Tamil and makes it for you.',
+          '<b>＋ Add note</b> opens a small dialog to type or speak one note. Tap any line in the list to open that category in the app.'
+        ])}
+        ${tutorialStep('Backup and updates', [
+          'A backup is written to Downloads when the app closes; restore it from Settings → Backup after a reinstall. You can also share the file to mail or Drive yourself.',
           'Settings → Check updates looks for a new version and offers to install it.'
         ])}
       </div>`;

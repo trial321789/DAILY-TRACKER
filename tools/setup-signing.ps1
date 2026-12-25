@@ -79,8 +79,10 @@ New-Item -ItemType Directory -Path $canonical -Force | Out-Null
 $targetKeystore = Join-Path $canonical $keystoreName
 Copy-Item $sourceKeystore $targetKeystore -Force
 
+# Forward slashes: Java .properties treats backslashes as escapes.
+$storeFileValue = $targetKeystore -replace '\\', '/'
 $lines = @(
-    "storeFile=$targetKeystore",
+    "storeFile=$storeFileValue",
     "storePassword=$($props['storePassword'])",
     "keyAlias=$($props['keyAlias'])",
     "keyPassword=$($props['keyPassword'])"

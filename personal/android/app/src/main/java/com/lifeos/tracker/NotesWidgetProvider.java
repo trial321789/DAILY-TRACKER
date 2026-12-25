@@ -86,13 +86,6 @@ public class NotesWidgetProvider extends AppWidgetProvider {
         views.setOnClickPendingIntent(
                 R.id.widget_title, PendingIntent.getActivity(context, 1, open, flags));
 
-        Intent mic = new Intent(context, QuickNoteActivity.class);
-        mic.putExtra(QuickNoteActivity.EXTRA_CATEGORY, selected);
-        mic.putExtra(QuickNoteActivity.EXTRA_VOICE, true);
-        mic.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
-        views.setOnClickPendingIntent(
-                R.id.widget_mic, PendingIntent.getActivity(context, 2, mic, flags));
-
         // The bell switches the list to upcoming reminders.
         Intent bell = new Intent(context, NotesWidgetProvider.class);
         bell.setAction(ACTION_SELECT);
@@ -102,14 +95,24 @@ public class NotesWidgetProvider extends AppWidgetProvider {
         views.setInt(R.id.widget_reminders, "setBackgroundColor",
                 REMINDERS.equals(selected) ? 0xFF334155 : 0x00000000);
 
-        // The bot: speak a command; the app acts on it when it opens next.
+        // One merged speak tap (mic + bot): speak a note or a reminder
+        // command; the app acts on it when it opens next.
         Intent bot = new Intent(context, QuickNoteActivity.class);
-        bot.putExtra(QuickNoteActivity.EXTRA_CATEGORY, "common");
+        bot.putExtra(QuickNoteActivity.EXTRA_CATEGORY, REMINDERS.equals(selected) ? "common" : selected);
         bot.putExtra(QuickNoteActivity.EXTRA_VOICE, true);
         bot.putExtra(QuickNoteActivity.EXTRA_COMMAND, true);
         bot.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
         views.setOnClickPendingIntent(
                 R.id.widget_bot, PendingIntent.getActivity(context, 6, bot, flags));
+
+        // Reminders chip, right after Office.
+        Intent remind = new Intent(context, NotesWidgetProvider.class);
+        remind.setAction(ACTION_SELECT);
+        remind.putExtra(EXTRA_CATEGORY, REMINDERS);
+        views.setOnClickPendingIntent(
+                R.id.chip_reminders, PendingIntent.getBroadcast(context, 35, remind, flags));
+        views.setInt(R.id.chip_reminders, "setBackgroundColor",
+                REMINDERS.equals(selected) ? 0xFF334155 : 0x00000000);
 
         for (int i = 0; i < CATEGORIES.length; i++) {
             Intent choose = new Intent(context, NotesWidgetProvider.class);

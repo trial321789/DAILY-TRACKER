@@ -46,8 +46,10 @@ public class QuickNoteActivity extends Activity {
         LinearLayout header = new LinearLayout(this);
         header.setGravity(Gravity.CENTER_VERTICAL);
 
+        boolean commandMode = getIntent().getBooleanExtra(EXTRA_COMMAND, false);
+
         TextView title = new TextView(this);
-        title.setText("New " + label(category) + " note");
+        title.setText(commandMode ? "Bot — speak or type" : "New " + label(category) + " note");
         title.setTextSize(18);
         title.setTypeface(Typeface.DEFAULT_BOLD);
         title.setLayoutParams(new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
@@ -61,7 +63,9 @@ public class QuickNoteActivity extends Activity {
         layout.addView(header);
 
         input = new EditText(this);
-        input.setHint("Type the note…");
+        input.setHint(commandMode
+                ? "Say or type a note or reminder, e.g. 6pm market"
+                : "Type the note…");
         input.setMinLines(3);
         input.setGravity(Gravity.TOP | Gravity.START);
         LinearLayout.LayoutParams inputParams = new LinearLayout.LayoutParams(

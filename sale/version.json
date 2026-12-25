@@ -1,6 +1,6 @@
 {
-    "versionCode":  95,
-    "versionName":  "2.84",
+    "versionCode":  96,
+    "versionName":  "2.85",
     "apkUrl":  "https://github.com/trial321789/DAILY-TRACKER/releases/latest/download/daily-tracker-sale.apk",
-    "notes":  "New signing key (the old one was public). Install once after uninstalling; Keep data restores the backup."
+    "notes":  "AM/PM in notifications, full-screen bot, widget tutorial, one merged speak tap on the widget."
 }

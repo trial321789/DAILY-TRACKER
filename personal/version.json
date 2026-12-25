@@ -1,6 +1,6 @@
 {
-    "versionCode":  92,
-    "versionName":  "2.81",
+    "versionCode":  93,
+    "versionName":  "2.82",
     "apkUrl":  "https://github.com/trial321789/DAILY-TRACKER/releases/latest/download/lifeos.apk",
-    "notes":  "New signing key (the old one was public). Install once after uninstalling; Keep data restores the backup."
+    "notes":  "AM/PM in notifications, full-screen bot, widget tutorial, one merged speak tap on the widget."
 }
