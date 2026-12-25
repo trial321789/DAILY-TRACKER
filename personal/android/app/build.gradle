@@ -1,5 +1,23 @@
 apply plugin: 'com.android.application'
 
+// Signing key resolution (the same on every PC — see SIGNING.md):
+//   1. $DAILY_TRACKER_SIGNING_DIR\keystore.properties (set once by tools/setup-signing.ps1)
+//   2. android\keystore.properties                     (legacy fallback)
+// The keystore itself is never committed. Package builds fail loudly
+// when no key is configured instead of silently using a debug key.
+def signingDir = System.getenv('DAILY_TRACKER_SIGNING_DIR')
+def keystorePropertiesFile = signingDir ? file("${signingDir}/keystore.properties") : rootProject.file('keystore.properties')
+def keystoreProperties = new Properties()
+if (keystorePropertiesFile.exists()) {
+    keystoreProperties.load(new FileInputStream(keystorePropertiesFile))
+} else if (signingDir) {
+    throw new GradleException("Signing properties not found: ${keystorePropertiesFile}. Run tools/setup-signing.ps1 once.")
+}
+def hasSigningKey = keystoreProperties['storeFile'] != null
+if (hasSigningKey && !file(keystoreProperties['storeFile']).exists()) {
+    throw new GradleException("Signing keystore not found: ${keystoreProperties['storeFile']}. Run tools/setup-signing.ps1 once.")
+}
+
 android {
     namespace = "com.lifeos.tracker"
     compileSdk = rootProject.ext.compileSdkVersion
@@ -16,16 +34,8 @@ android {
             ignoreAssetsPattern = '!.svn:!.git:!.ds_store:!*.scc:.*:!CVS:!thumbs.db:!picasa.ini:!*~'
         }
     }
-    // The signing key is never committed. Keep the keystore in android/app/
-    // and its passwords in android/keystore.properties (both git-ignored);
-    // without them the build falls back to the machine's debug key.
-    def keystorePropertiesFile = rootProject.file('keystore.properties')
-    def keystoreProperties = new Properties()
-    if (keystorePropertiesFile.exists()) {
-        keystoreProperties.load(new FileInputStream(keystorePropertiesFile))
-    }
-    def hasSigningKey = keystoreProperties['storeFile'] != null
-
+    // Signing key: resolved above ($DAILY_TRACKER_SIGNING_DIR, else
+    // android/keystore.properties). Never committed — see SIGNING.md.
     signingConfigs {
         if (hasSigningKey) {
             debug {
@@ -42,6 +52,21 @@ android {
             minifyEnabled false
             proguardFiles getDefaultProguardFile('proguard-android.txt'), 'proguard-rules.pro'
         }
+    }
+}
+
+// Permanent guard: packaging without the shared signing key used to
+// silently fall back to each PC's debug key, which broke updates.
+// Refuse instead (throwaway builds: -PallowUnsigned).
+gradle.taskGraph.whenReady { graph ->
+    def wantsPackage = graph.allTasks.any {
+        def name = it.name.toLowerCase()
+        name.startsWith('assemble') || name.startsWith('bundle')
+    }
+    if (wantsPackage && !hasSigningKey && !project.hasProperty('allowUnsigned')) {
+        throw new GradleException(
+            'No signing key configured, refusing to package with a debug key. ' +
+            'Run tools/setup-signing.ps1 once (see SIGNING.md), or pass -PallowUnsigned for a throwaway build.')
     }
 }
 
