@@ -1,6 +1,6 @@
 {
-    "versionCode":  87,
-    "versionName":  "2.76",
+    "versionCode":  93,
+    "versionName":  "2.82",
     "apkUrl":  "https://github.com/trial321789/DAILY-TRACKER/releases/latest/download/lifeos.apk",
-    "notes":  "Starter workout defaults trimmed: only Exercise and Walk carry calories burn."
+    "notes":  "AM/PM in notifications, full-screen bot, widget tutorial, one merged speak tap on the widget."
 }

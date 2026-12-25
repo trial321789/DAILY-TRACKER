@@ -15,7 +15,7 @@
  */
 
 import { isTaskVisible } from './domain/schedule.js';
-import { minutesOfTime } from './ui/format.js';
+import { minutesOfTime, prettyTimeRange } from './ui/format.js';
 
 export const NIGHTLY_ID = 1;
 
@@ -149,7 +149,7 @@ export function buildHealthNudgePlan(tables, now = new Date()) {
           eventAt: at,
           date: iso,
           title: `${icon} ${title}`,
-          body: `${hhmm(at)} · ${type === 'water' ? 'Drink water.' : type === 'break' ? 'Take a 5 minute break.' : title}`,
+          body: `${prettyTimeRange(hhmm(at))} · ${type === 'water' ? 'Drink water.' : type === 'break' ? 'Take a 5 minute break.' : title}`,
           type
         });
       }
@@ -272,7 +272,7 @@ export function buildNotificationPlan(tables, now = new Date(), options = {}) {
       add(
         TASK_BASE + offset * TASK_SPAN + index,
         task.area,
-        `Planned ${task.planned_time}${task.head ? ` · ${task.head}` : ''}`,
+        `Planned ${prettyTimeRange(task.planned_time)}${task.head ? ` · ${task.head}` : ''}`,
         at,
         { type: 'task', id: task.id, date: iso }
       );
@@ -357,7 +357,7 @@ export function buildReminderAlarmPlan(tables, now = new Date(), options = {}) {
 
   (tables.calendar_items || []).forEach((item, index) => {
     const title = item.title || 'Reminder';
-    const body = [item.notes, item.time].filter(Boolean).join(' · ') || 'Daily Tracker reminder';
+    const body = [item.notes, item.time ? prettyTimeRange(item.time) : ''].filter(Boolean).join(' · ') || 'Daily Tracker reminder';
     const clock = timeOf(item.time) || fallback;
     const remind = Math.max(0, Number(item.remind_min) || 0);
 

@@ -198,7 +198,7 @@ function botWidget(ui = {}) {
       <button type="button" class="bot-voice ${ui.jarvisOn ? 'on' : ''}" data-action="jarvis-toggle">${ui.jarvisOn ? '🎧 Jarvis on' : '🎧 Jarvis off'}</button>
 
            </div>`
-        : ''}
+        : `<span class="bot-hint">Tap &amp; speak: notes / reminders</span>`}
       <button class="bot-fab" data-action="bot-toggle" aria-label="Command bot">${ICONS.bot}</button>
     </div>`;
 }

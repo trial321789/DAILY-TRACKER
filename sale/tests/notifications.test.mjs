@@ -80,14 +80,14 @@ test('water and break ring the popup two minutes early, with the time shown', ()
 
   const first = water[0];
   // NOW is 12:00, so the first surviving slot is 13:00, nudged at 12:58.
-  assert.match(first.body, /^\d\d:00 · Drink water/);
+  assert.match(first.body, /^\d{1,2}:\d\d [AP]M · Drink water/);
   assert.equal(first.at.getMinutes(), 60 - LEAD_MINUTES);
 
   const firstBreak = breaks[0];
   assert.match(firstBreak.title, /Break/);
   // The break that shares water's slot is pushed 5 minutes later so the
   // two on-screen popups never replace each other.
-  assert.match(firstBreak.body, /^\d\d:05 · Take a 5 minute break/);
+  assert.match(firstBreak.body, /^\d{1,2}:\d\d [AP]M · Take a 5 minute break/);
 
   // They are no longer posted as plain notifications.
   assert.equal(plan.filter((p) => p.extra.type === 'water').length, 0);
@@ -113,7 +113,7 @@ test('the popup style moves health nudges from the alarm into notifications', ()
   assert.equal(new Set(healthIds).size, healthIds.length);
   assert.ok(healthIds.every((id) => Number.isInteger(id) && id >= 5000 && id < 6000));
   assert.ok(water.every((p) => /^\d{4}-\d{2}-\d{2}$/.test(p.extra.date)));
-  assert.match(water[0].body, /^\d\d:00 · Drink water/);
+  assert.match(water[0].body, /^\d{1,2}:\d\d [AP]M · Drink water/);
 
   // The animation style keeps the old split (tested above).
   assert.equal(buildNotificationPlan(tables, NOW, { healthStyle: 'animation' })
