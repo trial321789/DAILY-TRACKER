@@ -42,6 +42,9 @@ build/
 coverage/
 *.tsbuildinfo
 
+# Signing key transfer file (contains the shared key) — never commit
+OFFICE-KEY.md
+
 # Personal data exports / migration snapshots — never commit
 migration/
 exports/

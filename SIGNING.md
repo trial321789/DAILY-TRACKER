@@ -39,8 +39,10 @@ signatures and updates kept failing. That is fixed permanently:
 | SHA-1 | `pinned locally` |
 | SHA-256 | `pinned locally` |
 
-(SHA-256 above is the colonised form of the published APK digest; the
-SHA-1 is what `verify-signing.ps1` checks.)
+This is the shared key (`shared-key-alias`), adopted as the shared key
+so both PCs sign identically. The MD with the key data for the personal
+PC is `OFFICE-KEY.md` (local only — never commit it). The SHA-1 is what
+`verify-signing.ps1` checks.
 
 The same key signs both apps today. If the sale app ever gets its own
 keystore, give it its own folder (`DAILY_TRACKER_SIGNING_DIR` is shared,
