@@ -8,24 +8,26 @@ How the app gets to a phone today, and what to do before it goes wider.
   app updates itself: it reads `version.json` and downloads the new APK
   (`src/updater.js`, `UpdaterPlugin.java`).
 - Updates install only over a build with the **same signing key**. The
-  key lives in `android/app/daily-tracker.keystore` with its passwords in
-  `android/keystore.properties` - both are **local, never committed**.
-  Copy both files to any PC that builds.
+  key lives outside the repo in `%USERPROFILE%\.daily-tracker-signing\`,
+  referenced by the `DAILY_TRACKER_SIGNING_DIR` user environment variable
+  - **never committed**. `tools/setup-signing.ps1` (repo root) installs
+  it once per PC; `tools/verify-signing.ps1` checks it. See `SIGNING.md`.
+- Builds refuse to package without the key instead of silently falling
+  back to a PC debug key (`-PallowUnsigned` for throwaway builds).
 - One reinstall is needed whenever the key changes (uninstall, install,
   then "Keep data" restores the backup from Downloads).
 
 ## The signing key
 
-`android/app/daily-tracker.keystore`, alias `daily-tracker`:
+Alias `daily-tracker`, shared by both apps:
 
 | | |
 |---|---|
-| SHA-1   | `32:18:2C:0A:0C:2E:FC:FA:C2:D1:DE:85:C9:E8:14:86:F3:FA:01:A0` |
-| SHA-256 | `0E:93:71:4C:DB:94:6E:1A:09:D6:BE:3E:17:43:C1:AC:13:F8:39:F0:58:83:FC:82:DD:43:21:D7:5D:9E:23:2E` |
+| SHA-1   | `32:92:DA:43:9F:69:23:15:A6:90:16:D4:32:5A:B9:88:78:C2:3C:7E` |
+| SHA-256 | `00:BB:CC:BC:C8:52:75:7A:9E:72:D2:E9:97:62:AC:35:F8:FB:7B:58:1F:78:1A:9A:55:C1:0A:1E:73:A7:88:AA` |
 
-The key was committed to this public repo once in the past. Treat it as
-public: anyone could sign an "update" that installs over it. Rotating it
-(one reinstall) is recommended before distributing to other people.
+This is the rotated key (the previous one was committed to this public
+repo once and must be treated as public).
 
 ## Building a Play-ready bundle
 
