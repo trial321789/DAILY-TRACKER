@@ -103,8 +103,15 @@ if (-not $keytool) {
     Write-Warning 'keytool not found - fingerprint not verified. Run tools\verify-signing.ps1 after installing JDK 21.'
     exit 0
 }
-& $keytool -list -v -keystore $targetKeystore -alias $props['keyAlias'] `
+$out = & $keytool -list -v -keystore $targetKeystore -alias $props['keyAlias'] `
     -storepass $props['storePassword'] -keypass $props['keyPassword'] 2>&1 |
-    Select-String -Pattern 'SHA1:|SHA256:' | ForEach-Object { $_.Line.Trim() }
-Write-Host 'Expected SHA-1  : pinned locally'
-Write-Host 'If that differs, this is the wrong keystore - do not build releases with it.'
+    Out-String -Width 500
+$out -split "`n" | Where-Object { $_ -match 'SHA1:|SHA256:' } | ForEach-Object { $_.Trim() }
+
+# Pin locally (outside the repo) so verify-signing.ps1 can catch a wrong key.
+$sha1 = (($out -split "`n" | Where-Object { $_ -match 'SHA1:' } | Select-Object -First 1) -replace '.*SHA1:\s*', '').Trim()
+if ($sha1) {
+    $sha1 | Set-Content (Join-Path $canonical 'expected-sha1.txt') -Encoding ASCII
+    Write-Host "Pinned expected SHA-1 locally: $sha1"
+    Write-Host 'Compare it with apksigner on the published APK before the first release build from this PC.'
+}

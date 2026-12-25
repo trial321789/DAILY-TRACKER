@@ -19,15 +19,10 @@ How the app gets to a phone today, and what to do before it goes wider.
 
 ## The signing key
 
-Alias `daily-tracker`, shared by both apps:
-
-| | |
-|---|---|
-| SHA-1   | `pinned locally` |
-| SHA-256 | `pinned locally` |
-
-This is the rotated key (the previous one was committed to this public
-repo once and must be treated as public).
+The shared key's fingerprints are kept only in the local signing folder
+(`expected-sha1.txt`, written by `tools/setup-signing.ps1`) — never in
+this repo. Compare with `apksigner verify --print-certs` on the
+published APK. See `SIGNING.md` at the repo root.
 
 ## Building a Play-ready bundle
 

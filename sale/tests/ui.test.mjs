@@ -594,13 +594,15 @@ test('an available update renders a popup with update and later actions', () => 
   assert.doesNotMatch(plain, /Update available/);
 
   const html = renderApp(view, route, {
-    updateAvailable: { versionCode: 8, versionName: '1.7' },
+    updateAvailable: { versionCode: 8, versionName: '1.7', notes: 'Faster bot and a new widget.' },
     appVersion: '1.6'
   });
   assert.match(html, /class="modal"/);
   assert.match(html, /Update available/);
   assert.match(html, /Daily Tracker 1\.7 is ready to install/);
   assert.match(html, /You are on version 1\.6/);
+  assert.match(html, /What's new:/);
+  assert.match(html, /Faster bot and a new widget\./);
   assert.match(html, /data-action="update-now"/);
   assert.match(html, /data-action="update-later"/);
   assert.doesNotMatch(html, /github/i);

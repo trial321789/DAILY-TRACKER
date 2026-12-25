@@ -37,16 +37,24 @@ $out = & $keytool -list -v -keystore $keystore -alias $props['keyAlias'] `
 $sha1 = (($out -split "`n" | Where-Object { $_ -match 'SHA1:' } | Select-Object -First 1) -replace '.*SHA1:\s*', '').Trim()
 $sha256 = (($out -split "`n" | Where-Object { $_ -match 'SHA256:' } | Select-Object -First 1) -replace '.*SHA256:\s*', '').Trim()
 
-$expectedSha1 = 'pinned locally'
+# The expected fingerprint lives only in the local signing folder
+# (written by setup-signing.ps1) — never in this repo.
+$expectedPath = Join-Path $dir 'expected-sha1.txt'
+$expectedSha1 = if (Test-Path $expectedPath) { (Get-Content $expectedPath -Raw).Trim() } else { '' }
+
 Write-Host "Signing dir : $dir"
 Write-Host "Keystore    : $keystore"
 Write-Host "SHA-1       : $sha1"
 Write-Host "SHA-256     : $sha256"
 
-if ($sha1 -ne $expectedSha1) {
+if ($expectedSha1 -and $sha1 -ne $expectedSha1) {
     Write-Host "MISMATCH: expected SHA-1 $expectedSha1"
     Write-Host 'This PC would sign updates the phone refuses. Re-run tools\setup-signing.ps1 with the correct keystore.'
     exit 1
 }
-Write-Host 'OK: this PC signs with the shared release key.'
+if ($expectedSha1) {
+    Write-Host 'OK: this PC signs with the shared release key.'
+} else {
+    Write-Host 'No expected fingerprint pinned yet - run tools\setup-signing.ps1 once to pin this key locally.'
+}
 exit 0

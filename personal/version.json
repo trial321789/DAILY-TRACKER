@@ -1,6 +1,6 @@
 {
-    "versionCode":  93,
-    "versionName":  "2.82",
+    "versionCode":  94,
+    "versionName":  "2.83",
     "apkUrl":  "https://github.com/trial321789/DAILY-TRACKER/releases/latest/download/lifeos.apk",
-    "notes":  "AM/PM in notifications, full-screen bot, widget tutorial, one merged speak tap on the widget."
+    "notes":  "The update popup now shows what is new, and the update check uses mirror fallbacks so it works on WiFi too."
 }

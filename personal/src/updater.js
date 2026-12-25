@@ -21,7 +21,15 @@ export const APP_FLAVOR =
   typeof __APP_FLAVOR__ === 'string' ? __APP_FLAVOR__ : 'personal';
 
 // Each app reads its own manifest: they install different APKs.
-const MANIFEST_URL = `${REPOSITORY}/${APP_FLAVOR === 'sale' ? 'sale' : 'personal'}/version.json`;
+// Some WiFi/ISP DNS setups stall or block raw.githubusercontent.com
+// (mobile data works, WiFi does not), so mirrors are tried in order.
+const FLAVOR_PATH = APP_FLAVOR === 'sale' ? 'sale' : 'personal';
+export const MANIFEST_URLS = [
+  `${REPOSITORY}/${FLAVOR_PATH}/version.json`,
+  `https://cdn.jsdelivr.net/gh/trial321789/DAILY-TRACKER@main/${FLAVOR_PATH}/version.json`,
+  `https://github.com/trial321789/DAILY-TRACKER/raw/refs/heads/main/${FLAVOR_PATH}/version.json`
+];
+const MANIFEST_TIMEOUT_MS = 10000;
 
 export const APP_VERSION = {
   code: typeof __APP_VERSION_CODE__ === 'number' ? __APP_VERSION_CODE__ : 0,
@@ -42,11 +50,29 @@ function isNative() {
 }
 
 /** Read the published manifest. Throws with a readable message. */
-export async function checkForUpdate({ fetchImpl = fetch, manifestUrl = MANIFEST_URL } = {}) {
-  const response = await fetchImpl(manifestUrl, { cache: 'no-store' });
-  if (!response.ok) throw new Error(`Update check failed (${response.status})`);
-  const remote = await response.json();
-  return { update: isNewer(remote), remote };
+export async function checkForUpdate({ fetchImpl = fetch, manifestUrl } = {}) {
+  const urls = manifestUrl ? [manifestUrl] : MANIFEST_URLS;
+  let lastError = null;
+
+  for (const url of urls) {
+    const controller = typeof AbortController === 'function' ? new AbortController() : null;
+    const timer = controller ? setTimeout(() => controller.abort(), MANIFEST_TIMEOUT_MS) : null;
+    try {
+      const response = await fetchImpl(url, {
+        cache: 'no-store',
+        signal: controller ? controller.signal : undefined
+      });
+      if (!response.ok) throw new Error(`Update check failed (${response.status})`);
+      const remote = await response.json();
+      return { update: isNewer(remote), remote };
+    } catch (error) {
+      lastError = error;
+    } finally {
+      if (timer) clearTimeout(timer);
+    }
+  }
+
+  throw lastError || new Error('Update check failed');
 }
 
 /**
@@ -59,7 +85,7 @@ export async function runUpdateCheck({
   onStatus,
   onUpdateAvailable,
   fetchImpl = fetch,
-  manifestUrl = MANIFEST_URL
+  manifestUrl
 } = {}) {
   if (!isNative()) return { skipped: 'not-native' };
 

@@ -33,16 +33,11 @@ signatures and updates kept failing. That is fixed permanently:
 
 ## The key
 
-| | |
-|---|---|
-| Alias | `daily-tracker` |
-| SHA-1 | `pinned locally` |
-| SHA-256 | `pinned locally` |
-
-This is the shared key (`shared-key-alias`), adopted as the shared key
-so both PCs sign identically. The MD with the key data for the personal
-PC is `OFFICE-KEY.md` (local only — never commit it). The SHA-1 is what
-`verify-signing.ps1` checks.
+The shared key's fingerprints are **not recorded in this repo**. They
+live only in the local signing folder (`expected-sha1.txt`, written by
+`tools/setup-signing.ps1`); `tools/verify-signing.ps1` compares against
+that file. To confirm a keystore is the right one, compare its SHA-1
+with `apksigner verify --print-certs` on the published APK.
 
 The same key signs both apps today. If the sale app ever gets its own
 keystore, give it its own folder (`DAILY_TRACKER_SIGNING_DIR` is shared,
@@ -54,6 +49,5 @@ reinstall for that app.
 - Never commit the keystore or `keystore.properties` (both git-ignored).
 - Never build a release on a PC whose `verify-signing.ps1` doesn't pass.
 - Rotating the key is a one-time reinstall for users (uninstall →
-  install → Keep data), then update the fingerprints in this file and in
-  `tools/verify-signing.ps1`.
-# NOTE: keep the SHA-256 colonisation in sync with apksigner output when rotating.
+  install → Keep data), then re-run `tools/setup-signing.ps1` on every
+  PC so the local `expected-sha1.txt` pins the new key.

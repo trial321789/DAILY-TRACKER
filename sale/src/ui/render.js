@@ -56,6 +56,7 @@ function updateDialog(update, appVersion) {
       <h2 class="modal-title" id="update-title">Update available</h2>
       <p class="modal-text">Daily Tracker ${esc(update.versionName || '')} is ready to install.</p>
       <p class="modal-text muted">You are on version ${esc(appVersion || 'dev')}. Install the newer version to get the latest fixes.</p>
+      ${update.notes ? `<p class="modal-text"><b>What's new:</b> ${esc(update.notes)}</p>` : ''}
       <div class="modal-actions">
         <button class="ghost" data-action="update-later">Later</button>
         <button class="drawer-btn" data-action="update-now">Update</button>

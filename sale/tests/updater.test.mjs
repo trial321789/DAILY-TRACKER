@@ -42,6 +42,24 @@ test('manifest check reports up to date', async () => {
   assert.equal(result.update, false);
 });
 
+test('manifest check falls through mirrors when the first host fails', async () => {
+  const seen = [];
+  const fetchImpl = async (url) => {
+    seen.push(url);
+    if (seen.length === 1) throw new Error('blocked on this WiFi');
+    return {
+      ok: true,
+      json: async () => ({ versionCode: APP_VERSION.code + 1, versionName: '9.9' })
+    };
+  };
+
+  const { update, remote } = await checkForUpdate({ fetchImpl });
+  assert.equal(update, true);
+  assert.equal(remote.versionName, '9.9');
+  assert.equal(seen.length, 2);
+  assert.match(seen[1], /cdn\.jsdelivr\.net/);
+});
+
 test('manifest errors are readable', async () => {
   const fetchImpl = async () => ({ ok: false, status: 404 });
   await assert.rejects(() => checkForUpdate({ fetchImpl }), /404/);
