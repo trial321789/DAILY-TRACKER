@@ -37,7 +37,7 @@ $out = & $keytool -list -v -keystore $keystore -alias $props['keyAlias'] `
 $sha1 = (($out -split "`n" | Where-Object { $_ -match 'SHA1:' } | Select-Object -First 1) -replace '.*SHA1:\s*', '').Trim()
 $sha256 = (($out -split "`n" | Where-Object { $_ -match 'SHA256:' } | Select-Object -First 1) -replace '.*SHA256:\s*', '').Trim()
 
-$expectedSha1 = '32:92:DA:43:9F:69:23:15:A6:90:16:D4:32:5A:B9:88:78:C2:3C:7E'
+$expectedSha1 = 'EA:2F:DE:F3:54:83:D6:A1:DA:5B:75:C1:DA:09:64:FB:E6:0E:C2:1E'
 Write-Host "Signing dir : $dir"
 Write-Host "Keystore    : $keystore"
 Write-Host "SHA-1       : $sha1"

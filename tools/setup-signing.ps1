@@ -104,5 +104,5 @@ if (-not $keytool) {
 & $keytool -list -v -keystore $targetKeystore -alias $props['keyAlias'] `
     -storepass $props['storePassword'] -keypass $props['keyPassword'] 2>&1 |
     Select-String -Pattern 'SHA1:|SHA256:' | ForEach-Object { $_.Line.Trim() }
-Write-Host 'Expected SHA-1  : 32:92:DA:43:9F:69:23:15:A6:90:16:D4:32:5A:B9:88:78:C2:3C:7E'
+Write-Host 'Expected SHA-1  : EA:2F:DE:F3:54:83:D6:A1:DA:5B:75:C1:DA:09:64:FB:E6:0E:C2:1E'
 Write-Host 'If that differs, this is the wrong keystore - do not build releases with it.'

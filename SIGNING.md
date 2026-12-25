@@ -36,11 +36,13 @@ signatures and updates kept failing. That is fixed permanently:
 | | |
 |---|---|
 | Alias | `daily-tracker` |
-| SHA-1 | `32:92:DA:43:9F:69:23:15:A6:90:16:D4:32:5A:B9:88:78:C2:3C:7E` |
-| SHA-256 | `00:BB:CC:BC:C8:52:75:7A:9E:72:D2:E9:97:62:AC:35:F8:FB:7B:58:1F:78:1A:9A:55:C1:0A:1E:73:A7:88:AA` |
+| SHA-1 | `EA:2F:DE:F3:54:83:D6:A1:DA:5B:75:C1:DA:09:64:FB:E6:0E:C2:1E` |
+| SHA-256 | `C9:78:4D:AF:57:41:F0:A1:66:6A:83:AC:6B:20:C4:B6:43:28:3F:2E:5D:A4:C6:B8:90:00:1D:9A:96:E0:D4:D9` |
 
-(SHA-256 above is the colonised form of the published APK digest; the
-SHA-1 is what `verify-signing.ps1` checks.)
+This is the office PC key (`androiddebugkey`), adopted as the shared key
+so both PCs sign identically. The MD with the key data for the personal
+PC is `OFFICE-KEY.md` (local only — never commit it). The SHA-1 is what
+`verify-signing.ps1` checks.
 
 The same key signs both apps today. If the sale app ever gets its own
 keystore, give it its own folder (`DAILY_TRACKER_SIGNING_DIR` is shared,
