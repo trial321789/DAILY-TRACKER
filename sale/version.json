@@ -1,6 +1,6 @@
 {
-    "versionCode":  97,
-    "versionName":  "2.86",
+    "versionCode":  98,
+    "versionName":  "2.87",
     "apkUrl":  "https://github.com/trial321789/DAILY-TRACKER/releases/latest/download/daily-tracker-sale.apk",
-    "notes":  "The update popup now shows what is new, and the update check uses mirror fallbacks so it works on WiFi too."
+    "notes":  "Phone steps now count walks taken while the app was closed: Auto reports everything since the last tap."
 }

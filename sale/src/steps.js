@@ -1,7 +1,7 @@
 /**
- * Phone step counter (native only). The Steps plugin reads the Android
- * step sensor while the app is open; the count is the difference from
- * the last reset.
+ * Phone step counter (native only). The hardware counter keeps counting
+ * while the app is closed; the plugin persists its baseline, so a read
+ * reports every step since the previous read.
  */
 
 function isNative() {

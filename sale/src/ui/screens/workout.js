@@ -62,7 +62,7 @@ export function renderWorkout(view) {
             <input name="steps_total" type="number" readonly value="${Number(steps.total) || 0}">
           </label>
         </div>
-        <p class="muted small-note">Phone steps count only while this app is open - the sensor stops when it is closed. It works offline (no internet needed).</p>
+        <p class="muted small-note">Phone steps are read from the phone sensor — steps you walked while the app was closed are included when you tap Auto. It works offline (no internet needed).</p>
         ${activity}
       </form>
     </section>

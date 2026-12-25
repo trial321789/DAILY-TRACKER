@@ -1,6 +1,6 @@
 {
-    "versionCode":  94,
-    "versionName":  "2.83",
+    "versionCode":  95,
+    "versionName":  "2.84",
     "apkUrl":  "https://github.com/trial321789/DAILY-TRACKER/releases/latest/download/lifeos.apk",
-    "notes":  "The update popup now shows what is new, and the update check uses mirror fallbacks so it works on WiFi too."
+    "notes":  "Phone steps now count walks taken while the app was closed: Auto reports everything since the last tap."
 }

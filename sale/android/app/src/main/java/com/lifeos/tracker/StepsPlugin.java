@@ -2,6 +2,7 @@ package com.lifeos.tracker;
 
 import android.Manifest;
 import android.content.Context;
+import android.content.SharedPreferences;
 import android.hardware.Sensor;
 import android.hardware.SensorEvent;
 import android.hardware.SensorEventListener;
@@ -18,12 +19,18 @@ import com.getcapacitor.annotation.Permission;
 import com.getcapacitor.annotation.PermissionCallback;
 
 /**
- * Reads the phone's step counter while the app is open.
+ * Phone step counter (TYPE_STEP_COUNTER).
+ *
+ * The hardware value is cumulative since boot and keeps counting in the
+ * sensor hub while the app is closed. The baseline (last read value) is
+ * persisted, so tapping Auto reports every step since the previous tap —
+ * including steps walked with the app closed. On reboot the counter
+ * restarts from zero; then the steps since reboot are reported.
  *
  *   available() -> { available }
- *   start()     -> begins counting (asks for activity permission)
- *   read()      -> { steps } since the last reset
- *   reset()     -> makes "now" the new zero
+ *   start()     -> begins a one-shot read (asks for activity permission)
+ *   read()      -> { steps } since the last read (waits for a sensor event)
+ *   reset()     -> no-op kept for compatibility (read already advances)
  */
 @CapacitorPlugin(
     name = "Steps",
@@ -34,11 +41,16 @@ import com.getcapacitor.annotation.PermissionCallback;
 )
 public class StepsPlugin extends Plugin implements SensorEventListener {
 
+    private static final String PREFS = "lifeos_steps";
+    private static final String KEY_VALUE = "cumValue";
+    private static final String KEY_DATE = "cumDate";
+
     private SensorManager sensors;
     private Sensor counter;
-    private float baseline = -1;
-    private float latest = -1;
     private PluginCall startCall;
+    private PluginCall pendingRead;
+    private boolean listening;
+    private float captured = -1;
 
     @PluginMethod
     public void available(PluginCall call) {
@@ -72,32 +84,89 @@ public class StepsPlugin extends Plugin implements SensorEventListener {
     }
 
     private void begin(PluginCall call) {
-        SensorManager manager = sensors();
-        manager.registerListener(this, counter(), SensorManager.SENSOR_DELAY_NORMAL);
+        listen();
         call.resolve();
     }
 
     @PluginMethod
     public void read(PluginCall call) {
-        JSObject result = new JSObject();
-        result.put("steps", baseline >= 0 && latest >= 0 ? Math.max(0, Math.round(latest - baseline)) : 0);
-        call.resolve(result);
+        if (counter() == null) {
+            call.reject("This device has no step counter");
+            return;
+        }
+        if (captured >= 0) {
+            resolveRead(call, captured);
+            return;
+        }
+        listen();
+        pendingRead = call;
     }
 
     @PluginMethod
     public void reset(PluginCall call) {
-        if (latest >= 0) baseline = latest;
+        // The baseline already advanced when read() resolved.
         call.resolve();
     }
 
     @Override
     public void onSensorChanged(SensorEvent event) {
-        latest = event.values[0];
-        if (baseline < 0) baseline = latest;
+        captured = event.values[0];
+        if (pendingRead != null) {
+            PluginCall call = pendingRead;
+            pendingRead = null;
+            resolveRead(call, captured);
+        }
     }
 
     @Override
     public void onAccuracyChanged(Sensor sensor, int accuracy) { }
+
+    private void listen() {
+        if (listening) return;
+        captured = -1;
+        sensors().registerListener(this, counter(), SensorManager.SENSOR_DELAY_NORMAL);
+        listening = true;
+    }
+
+    private void stopListening() {
+        if (!listening) return;
+        sensors().unregisterListener(this);
+        listening = false;
+        captured = -1;
+    }
+
+    /** Steps since the last read; persists `latest` as the new baseline. */
+    private void resolveRead(PluginCall call, float latest) {
+        SharedPreferences prefs = getContext().getSharedPreferences(PREFS, Context.MODE_PRIVATE);
+        float baseline = prefs.getFloat(KEY_VALUE, -1f);
+
+        long steps;
+        if (baseline < 0) {
+            steps = 0; // first read ever: establish the baseline
+        } else if (latest < baseline) {
+            steps = Math.round(latest); // device rebooted: count since reboot
+        } else {
+            steps = Math.round(latest - baseline);
+        }
+
+        prefs.edit()
+                .putFloat(KEY_VALUE, latest)
+                .putString(KEY_DATE, new java.text.SimpleDateFormat("yyyy-MM-dd", java.util.Locale.US)
+                        .format(new java.util.Date()))
+                .apply();
+
+        stopListening();
+        JSObject result = new JSObject();
+        result.put("steps", steps);
+        call.resolve(result);
+    }
+
+    @Override
+    protected void handleOnDestroy() {
+        stopListening();
+        if (sensors != null) sensors.unregisterListener(this);
+        super.handleOnDestroy();
+    }
 
     private SensorManager sensors() {
         if (sensors == null) {
@@ -112,11 +181,5 @@ public class StepsPlugin extends Plugin implements SensorEventListener {
             counter = manager == null ? null : manager.getDefaultSensor(Sensor.TYPE_STEP_COUNTER);
         }
         return counter;
-    }
-
-    @Override
-    protected void handleOnDestroy() {
-        if (sensors != null) sensors.unregisterListener(this);
-        super.handleOnDestroy();
     }
 }
